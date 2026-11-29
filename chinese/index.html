@@ -94,6 +94,12 @@ button{font-family:inherit;cursor:pointer}
 .tools button{border:0;border-radius:99px;padding:9px 14px;font-size:14px;font-weight:800;background:#fff0f0;color:var(--subj)}
 .tools button.off{background:#f1f3f5;color:#868e96}
 .btns{display:flex;gap:10px;margin-top:18px}
+.nav3{display:flex;align-items:center;gap:10px;margin-top:18px}.nav3 .ar{flex:none;width:58px;height:58px;border-radius:50%;border:0;background:#fff;font-size:26px;color:var(--subj);box-shadow:0 3px 0 #e9dede}
+.nav3 .ar:disabled{opacity:.3}.nav3 .btns{flex:1;margin:0}
+.stars{display:flex;gap:8px;justify-content:center;margin-top:6px}.stars button{border:0;border-radius:16px;padding:10px 8px;background:#fff7e6;color:#8a5a00;font-family:"Jua";font-size:15px;line-height:1.25;min-width:96px;box-shadow:0 3px 0 #f0d9a8}
+.stars button b{display:block;font-size:22px;letter-spacing:1px}.stars button.on{background:#fff;box-shadow:0 0 0 3px #f59f00,0 3px 0 #e0a800;color:#e8590c}
+.mic.auto{width:auto;height:auto;padding:14px 22px;border-radius:99px;font-size:18px;font-family:"Jua"}
+.lvl{height:8px;width:70%;margin:10px auto 0;border-radius:4px;background:#ffe3e3;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:#fa5252;transition:width .08s}
 .btns button{flex:1;border:0;border-radius:18px;padding:17px 10px;font-family:"Jua";font-size:20px}
 .btns .main{color:#fff;background:linear-gradient(180deg,var(--subj-l),var(--subj));box-shadow:0 5px 0 var(--subj-s)}
 .btns .sub{background:#fff;color:#4a5170;box-shadow:0 3px 0 #e9dede}
@@ -402,7 +408,8 @@ let streak = store.get("streak") || {n:0,best:0,last:"",days:[]};
 let showPy = store.get("py"); if(showPy===null) showPy=true;
 let showKo = store.get("ko"); if(showKo===null) showKo=true;
 let book = store.get("book") || "";
-function save(){ store.set("rd",rd); store.set("daily",daily); store.set("streak",streak); }
+let stars = store.get("stars") || {};   // 문장별 별점 {id:{s:1~3,t,d}}
+function save(){ store.set("stars",stars); store.set("rd",rd); store.set("daily",daily); store.set("streak",streak); }
 const byId=id=>SENT.find(s=>s.id===id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -441,6 +448,7 @@ function applyRemote(o){
     if(r.d>daily.d) daily=r;
     else if(r.d===daily.d){ if((r.n||0)>daily.n){ daily.n=r.n; daily.ids=r.ids&&r.ids.length?r.ids:daily.ids; } daily.stamp=daily.stamp||!!r.stamp; }
   }
+  for(const [k,v] of Object.entries(o.st||{})) if(!stars[k]||(v&&(v.t||0)>(stars[k].t||0))) stars[k]=v;
   const s=o.sk||{};
   if((s.last||"")>(streak.last||"")){ streak.n=s.n; streak.last=s.last; }
   streak.best=Math.max(streak.best||0,s.best||0);
@@ -455,7 +463,7 @@ let pushT=null;
 function push(){
   clearTimeout(pushT);
   pushT=setTimeout(async()=>{
-    try{ const r=await fetch("/api/csync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rd,dy:daily,sk:streak})});
+    try{ const r=await fetch("/api/csync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rd,dy:daily,sk:streak,st:stars})});
       if(!r.ok) throw 0; applyRemote(await r.json()); syncState="맞춤"; }catch(e){ syncState="연결 안 됨"; }
   },1000);
 }
@@ -518,25 +526,28 @@ function stopSound(){ try{ AU.pause(); }catch(e){} try{ speechSynthesis.cancel()
 /* 아이패드는 처음 한 번 손으로 눌러야 소리를 낼 수 있어서, 첫 터치 때 빈 소리로 열어 둔다 */
 const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 let auOpen=false;
-function unlockAudio(){ if(auOpen||!AU.paused) return; auOpen=true; try{ AU.src=SILENT; const p=AU.play(); if(p&&p.catch) p.catch(()=>{ auOpen=false; }); }catch(e){ auOpen=false; } }
+function unlockAudio(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state!=="running") actx.resume(); }catch(e){} if(auOpen||!AU.paused) return; auOpen=true; try{ AU.src=SILENT; const p=AU.play(); if(p&&p.catch) p.catch(()=>{ auOpen=false; }); }catch(e){ auOpen=false; } }
 document.addEventListener("touchend",unlockAudio,{capture:true}); document.addEventListener("click",unlockAudio,{capture:true});
 
 /* 녹음: 아이패드 Safari의 MediaRecorder는 두 번째 녹음부터 빈 파일이 나오는 일이 있어,
    마이크 소리를 Web Audio로 직접 받아 WAV로 만든다. 녹음마다 마이크를 열고 끝나면 닫는다
    (마이크가 켜져 있으면 아이패드 스피커 소리가 작아지기 때문). */
+const vad={lvl:0,thr:0.02,spoke:0,last:0};
 let mic=null, recr=null, recT0=0, actx=null, rsrc=null, rproc=null, rbufs=[], rrate=44100;
 const canRec=()=>!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext||window.webkitAudioContext));
 async function recStart(){
   stopSound(); micOff();
   if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
-  try{ await actx.resume(); }catch(e){}
+  try{ await Promise.race([actx.resume(), wait(600)]); }catch(e){}
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   rrate=actx.sampleRate; rbufs=[];
   rsrc=actx.createMediaStreamSource(mic);
   rproc=actx.createScriptProcessor(4096,1,1);
-  rproc.onaudioprocess=e=>{ rbufs.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  rproc.onaudioprocess=e=>{ const d=e.inputBuffer.getChannelData(0); rbufs.push(new Float32Array(d));
+    let q=0; for(let i=0;i<d.length;i+=4) q+=d[i]*d[i]; const rms=Math.sqrt(q/(d.length/4)); vad.lvl=rms;
+    const now=Date.now(); if(rms>vad.thr){ vad.last=now; if(!vad.spoke && now-recT0>250) vad.spoke=now; } };
   rsrc.connect(rproc); rproc.connect(actx.destination);
-  recr={state:"recording"}; recT0=Date.now();
+  recr={state:"recording"}; recT0=Date.now(); vad.spoke=0; vad.last=0; vad.lvl=0;
 }
 function encodeWav(bufs, inRate, outRate=16000){
   let n=0; bufs.forEach(b=>n+=b.length);
@@ -613,12 +624,38 @@ async function cue(ms, my, label){
   await wait(ms); if(my===tok) c.classList.remove("show");
 }
 
+/* 삐 소리 */
+function beep(){ return new Promise(res=>{ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); actx.resume&&actx.resume();
+  const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime; o.type="sine"; o.frequency.value=880;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.4,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.28);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.3); }catch(e){} setTimeout(res,380); }); }
+/* 자동 녹음: 말을 시작했다가 1.3초 조용하면 끝, 말이 없으면 최대 시간에 끝 */
+function autoRec(s, alive){
+  return new Promise(async res=>{
+    try{ await recStart(); }catch(e){ return res(null); }
+    const max=Math.max(7000,[...s.zh].length*900), t0=Date.now();
+    setRec("on");
+    let stopped=false; const stop=async()=>{ if(stopped) return; stopped=true; clearInterval(recTimer); res(await recStop()); };
+    R.stopRec=stop;
+    clearInterval(recTimer);
+    recTimer=setInterval(()=>{
+      if(!alive()){ clearInterval(recTimer); stopped=true; try{ rsrc&&rsrc.disconnect(); rproc&&rproc.disconnect(); }catch(e){} recr=null; rbufs=[]; micOff(); return res(null); }
+      const el=document.getElementById("recSec"); if(el) el.textContent=Math.floor((Date.now()-t0)/1000)+"초";
+      const lv=document.querySelector("#recBox .lvl i"); if(lv) lv.style.width=Math.min(100,vad.lvl*900)+"%";
+      const now=Date.now();
+      if(vad.spoke && now-vad.last>1300 && now-vad.spoke>600) stop();
+      else if(now-t0>max) stop();
+    },100);
+  });
+}
+
 /* ===== 읽기 화면 =====
    R = {ids, i, kind:"daily"|"lesson", title} */
 let R=null;
 function openRead(ids, kind, title){
   if(!ids.length){ rollDay(); ids=daily.ids; if(!ids.length) return; }
-  R={ids, i: kind==="daily" ? Math.min(daily.n, ids.length) : 0, kind, title};
+  const today=ymd(), firstTodo=ids.findIndex(id=>!(stars[id]&&stars[id].d===today));
+  R={ids, i: kind==="daily" ? (firstTodo<0?ids.length:firstTodo) : 0, kind, title};
   prefetchMom(ids);
   document.getElementById("rd").hidden=false; document.body.style.overflow="hidden"; renderRead();
 }
@@ -659,8 +696,10 @@ function renderRead(){
         <button data-a="ko" class="${showKo?"":"off"}">뜻 ${showKo?"켬":"끔"}</button>
       </div>
     </div>
-    <div class="btns lock" id="btns"><button class="main" data-a="next">다 읽었어요 ✓</button></div>`;
-  R.rec=null; R.rs="wait"; run(s);
+    <div class="nav3"><button class="ar" data-a="prev" ${R.i===0?"disabled":""} aria-label="이전">◀</button>
+      <div class="btns lock" id="btns"><button class="main" data-a="next">다음 문장 ▶</button></div>
+      <button class="ar" data-a="skip" aria-label="다음">▶</button></div>`;
+  R.rec=null; R.rs="wait"; R.star=0; run(s);
 }
 /* 녹음 칸 */
 function setRec(st){
@@ -668,29 +707,56 @@ function setRec(st){
   const who=momIdx[R.ids[R.i]]?"👩 엄마":"🔊 선생님";
   el.innerHTML =
     st==="ready" ? `<button class="mic" data-a="recGo">🎙️</button><div class="rl">눌러서 녹음하고 따라 읽어요</div>` :
-    st==="on"    ? `<button class="mic on" data-a="recEnd">■</button><div class="rl">다 읽으면 눌러요 <b id="recSec">0초</b></div>` :
+    st==="on"    ? `<button class="mic on" data-a="recEnd">■</button><div class="lvl"><i></i></div><div class="rl">듣고 있어요! 다 읽으면 저절로 멈춰요 <b id="recSec">0초</b></div>` :
+    st==="rate"  ? `<div class="rl">${who} 목소리와 내 목소리, 얼마나 비슷했어요?</div><div class="stars">
+        <button data-a="star" data-s="3" class="${R.star===3?"on":""}"><b>⭐⭐⭐</b>완전 똑같아요</button>
+        <button data-a="star" data-s="2" class="${R.star===2?"on":""}"><b>⭐⭐</b>조금 어색해요</button>
+        <button data-a="star" data-s="1" class="${R.star===1?"on":""}"><b>⭐</b>많이 어색해요</button></div>
+        <div class="cmp" style="margin-top:10px"><button data-a="hearModel">▶ ${who}</button><button data-a="hearMine">▶ 내 목소리</button><button data-a="redo" class="re">🎙️ 다시 읽기</button></div>` :
     st==="done"  ? `<div class="cmp"><button data-a="hearModel">▶ ${who}</button><button data-a="hearMine">▶ 내 목소리</button><button data-a="recGo" class="re">🎙️ 다시</button></div>` :
     st==="nomic" ? `<div class="rl">마이크를 쓸 수 없어요. 소리 내어 따라 읽어 보세요.</div>` : "";
 }
 let recTimer=null;
 /* 한 문장: 듣기 → 🎙️ 따라 읽으며 녹음 → 선생님(엄마)과 내 목소리 비교 → 버튼 열림 */
 const doTxt=t=>{ const d=document.getElementById("do"); if(d) d.textContent=t; };
-async function run(s, rate=0.75){
+async function run(s, rate=0.75, from){
   const my=++tok, alive=()=>my===tok && R && !document.getElementById("rd").hidden;
-  if(R.rs!=="done") doTxt("잘 들어 보세요");
-  await karaoke(s, rate, my); if(!alive()) return;
-  if(R.rs==="wait"){
-    if(canRec()){ setRec("ready"); doTxt("🎙️ 버튼을 누르고 따라 읽어 보세요"); }
-    else { setRec("nomic"); doTxt("소리 내어 따라 읽어 보세요"); document.getElementById("btns").classList.remove("lock"); }
+  if(!from){
+    for(let k=1;k<=2;k++){
+      doTxt(`잘 들어 보세요 (${k}/2)`);
+      await karaoke(s, rate, my); if(!alive()) return;
+      await wait(600); if(!alive()) return;
+    }
   }
-}
-async function compare(s){
-  const my=++tok, alive=()=>my===tok && R;
-  doTxt(`${momIdx[s.id]?"엄마":"선생님"} 목소리와 내 목소리를 들어 봐요`);
+  if(!canRec()){ setRec("nomic"); doTxt("소리 내어 따라 읽어 보세요"); return rateNow(s, my); }
+  doTxt("삐 소리가 나면 따라 읽어요!"); setRec("");
+  await wait(500); if(!alive()) return;
+  await beep(); if(!alive()) return;
+  doTxt("🎙️ 소리 내어 읽어요!");
+  const rec=await autoRec(s, alive); if(!alive()) return;
+  if(!rec){ setRec("ready"); doTxt("소리가 안 들렸어요. 🎙️를 눌러 다시 해 봐요"); return; }
+  const old=R.rec; R.rec=rec;
+  sendKid(s.id, rec).then(ok=>{ if(ok && old && old.k) fetch("/api/cvoice?kind=kid&k="+encodeURIComponent(old.k),{method:"DELETE"}).catch(()=>{}); });
+  setRec("");
+  doTxt(`${momIdx[s.id]?"엄마":"선생님"} 목소리 한 번 더`);
+  await wait(400); if(!alive()) return;
   await karaoke(s, 0.75, my); if(!alive()) return;
-  await wait(300); if(!alive()) return;
-  if(R.rec) await playUrl(R.rec.url); if(!alive()) return;
-  doTxt("잘 읽었나요?");
+  await wait(400); if(!alive()) return;
+  doTxt("이번엔 내 목소리!");
+  await playUrl(rec.url); if(!alive()) return;
+  rateNow(s, my);
+}
+function rateNow(s, my){
+  if(my!==tok || !R) return;
+  doTxt("별점을 골라 봐요");
+  setRec("rate");
+}
+function doneStar(s, n){
+  R.star=n; stars[s.id]={s:n,t:Date.now(),d:ymd()};
+  rd[s.id]=(rd[s.id]||0)+1;
+  if(R.kind==="daily"){ daily.n=R.ids.filter(id=>stars[id]&&stars[id].d===ymd()).length; if(daily.n>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0); } }
+  save(); push(); setRec("rate");
+  doTxt(n===3?"완벽해요! 🎉":n===2?"좋아요! 조금만 더 연습해요 👍":"괜찮아요, 다시 읽어 봐도 좋아요 💪");
   document.getElementById("btns").classList.remove("lock");
 }
 document.getElementById("rd").addEventListener("click",e=>{
@@ -698,9 +764,14 @@ document.getElementById("rd").addEventListener("click",e=>{
   const a=b.dataset.a, s=R && byId(R.ids[R.i]);
   if(a==="close") return closeRead();
   if(a==="again"){ const ids=R.kind==="daily" ? R.ids : R.ids; R={...R, i:0, kind: R.kind==="daily"?"more":R.kind}; return renderRead(); }
-  if(a==="replay" && s){ return run(s); }
-  if(a==="slow" && s){ return run(s, 0.55); }
-  if(a==="recGo" && s){
+  if(a==="replay" && s){ const my=++tok; stopSound(); return karaoke(s,0.75,my); }
+  if(a==="slow" && s){ const my=++tok; stopSound(); return karaoke(s,0.55,my); }
+  if(a==="redo" && s){ return run(s, 0.75, "rec"); }
+  if(a==="star" && s){ return doneStar(s, +b.dataset.s); }
+  if(a==="prev" && R && R.i>0){ tok++; stopSound(); clearInterval(recTimer); micOff(); R.i--; return renderRead(); }
+  if(a==="skip" && R){ tok++; stopSound(); clearInterval(recTimer); micOff(); R.i++; return renderRead(); }
+  if(a==="recGo" && s){ return run(s, 0.75, "rec"); }
+  if(a==="recGoOld" && s){
     tok++; stopSound();
     recStart().then(()=>{
       setRec("on"); doTxt("🎙️ 듣고 있어요. 소리 내어 읽어요!");
@@ -710,7 +781,8 @@ document.getElementById("rd").addEventListener("click",e=>{
     }).catch(()=>{ setRec("nomic"); doTxt("소리 내어 따라 읽어 보세요"); document.getElementById("btns").classList.remove("lock"); });
     return;
   }
-  if(a==="recEnd" && s){
+  if(a==="recEnd" && R && R.stopRec){ return R.stopRec(); }
+  if(a==="recEndOld" && s){
     clearInterval(recTimer);
     recStop().then(rec=>{ if(!R) return; if(!rec){ setRec("ready"); alertBox("녹음이 안 됐어요. 한 번 더 눌러 주세요."); return; }
       const old=R.rec; R.rec=rec; setRec("done");
@@ -727,11 +799,9 @@ document.getElementById("rd").addEventListener("click",e=>{
   if(a==="next" && s){
     if(b.closest(".lock")) return;
     tok++; stopSound(); clearInterval(recTimer);
-    R.rec=null;                                      // 녹음은 멈출 때 이미 올렸다
-    rd[s.id]=(rd[s.id]||0)+1;
-    R.i++;
-    if(R.kind==="daily"){ daily.n=Math.max(daily.n,R.i); if(daily.n>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0); } }
-    save(); push(); renderRead();
+    R.rec=null; R.i++;
+    if(R.kind==="daily" && R.i>=R.ids.length){ const todo=R.ids.findIndex(id=>!(stars[id]&&stars[id].d===ymd())); if(todo>=0){ R.i=todo; alertBox("아직 별점을 안 준 문장이 있어요"); } }
+    renderRead();
   }
 });
 

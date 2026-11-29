@@ -11,7 +11,7 @@ async function kv(path, opts = {}) {
   });
   return r.json();
 }
-const EMPTY = { rd: {}, dy: null, sk: { n: 0, best: 0, last: "", days: [] } };
+const EMPTY = { rd: {}, dy: null, sk: { n: 0, best: 0, last: "", days: [] }, st: {} };
 async function read() {
   const j = await kv(`get/${KEY}`);
   if (!j || !j.result) return { ...EMPTY };
@@ -29,6 +29,11 @@ function mergeDaily(a, b) {
   if (a.d !== b.d) return b.d > a.d ? b : a;
   const w = (b.n || 0) > (a.n || 0) ? b : a;
   return { d: a.d, n: Math.max(a.n || 0, b.n || 0), ids: (w.ids && w.ids.length ? w.ids : a.ids || b.ids || []), stamp: !!(a.stamp || b.stamp) };
+}
+function mergeStars(a = {}, b = {}) {
+  const o = { ...a };
+  for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v && (v.t || 0) > (o[k].t || 0))) o[k] = v;
+  return o;
 }
 function mergeStreak(a = {}, b = {}) {
   const days = [...new Set([...(a.days || []), ...(b.days || [])])].sort().slice(-120);
@@ -48,6 +53,7 @@ export default async function handler(req, res) {
         rd: replace ? body.rd || {} : mergeMax(cur.rd, body.rd),
         dy: replace ? body.dy || null : mergeDaily(cur.dy, body.dy),
         sk: replace ? body.sk || EMPTY.sk : mergeStreak(cur.sk, body.sk),
+        st: replace ? body.st || {} : mergeStars(cur.st, body.st),
       };
       await kv(`set/${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(merged) });
       return res.status(200).json(merged);
