@@ -3256,7 +3256,7 @@ document.getElementById("list").addEventListener("click", e=>{
 /* 기기에 아이 목소리는 따로 없어서, 밝은 여자 목소리를 골라 높게 낸다 */
 let _kv=null;
 /* ---------- AI 음성 (Azure) : 되면 이걸 쓰고, 안 되면 기기 음성 ---------- */
-let AZ=null; const AZV=()=>{ try{ return localStorage.getItem("ttsv")||"ana" }catch(e){ return "ana" } };
+let AZ=null; const AZV=()=>{ try{ return localStorage.getItem("ttsv")||"aria" }catch(e){ return "aria" } };
 const AU=new Audio(); AU.preload="auto"; const AZBLOB={};
 fetch("/api/tts?ping=1").then(r=>r.json()).then(j=>{ AZ=!!(j&&j.key) }).catch(()=>{ AZ=false });
 (function(){ const un=()=>{ try{ AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; AU.play().catch(()=>{}) }catch(e){} document.removeEventListener("pointerdown",un,true) }; document.addEventListener("pointerdown",un,true) })();

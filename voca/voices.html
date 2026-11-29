@@ -8,7 +8,7 @@ h1{font-size:22px}.v{display:flex;gap:10px;align-items:center;background:#fff;bo
 <script>
 const V=[["ana","Ana","어린 여자아이 목소리"],["ava","Ava","밝은 젊은 여성"],["emma","Emma","또박또박 선생님"],["jenny","Jenny","친근한 여성"],["aria","Aria","차분한 여성"]];
 const T="The high-pitched sounds from the violin must travel easily through the ceiling.";
-const au=new Audio(); let cur=localStorage.getItem("ttsv")||"ana";
+const au=new Audio(); let cur=localStorage.getItem("ttsv")||"aria";
 function draw(){ L.innerHTML=V.map(([k,n,d])=>`<div class="v"><b>${n}<small>${d}</small></b><button class="p" data-p="${k}">▶</button><button class="s ${k===cur?"on":""}" data-s="${k}">${k===cur?"선택됨":"선택"}</button></div>`).join("") }
 L.onclick=async e=>{ const p=e.target.dataset.p, s=e.target.dataset.s;
   if(p){ msg.textContent=""; const r=await fetch(`/api/tts?v=${p}&r=0.92&t=${encodeURIComponent(T)}`); if(!r.ok){ msg.textContent="아직 AI 음성이 연결되지 않았어요 ("+r.status+")"; return } au.src=URL.createObjectURL(await r.blob()); au.play() }

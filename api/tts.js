@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   if (!KEY) return res.status(503).json({ error: "no-key" });
   const text = String(q.t || "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim().slice(0, 400);
   if (!text) return res.status(400).json({ error: "no-text" });
-  const voice = VOICES[q.v] || VOICES.ana;
+  const voice = VOICES[q.v] || VOICES.aria;
   const rate = Math.max(0.5, Math.min(1.3, parseFloat(q.r) || 1));
   const id = crypto.createHash("sha1").update(`${voice}|${rate.toFixed(2)}|${text}`).digest("hex");
   const key = `tts:${id}`;
