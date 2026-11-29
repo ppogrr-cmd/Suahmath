@@ -3256,8 +3256,10 @@ let _kv=null;
 function kidVoice(){
   if(_kv) return _kv;
   const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
-  const pref=["Samantha","Ava","Allison","Susan","Nicky","Google US English","Microsoft Ana","Microsoft Jenny","Microsoft Aria","Microsoft Zira"];
-  for(const p of pref){ const v=vs.find(v=>v.name.includes(p)); if(v) return _kv=v; }
+  const q=v=>/premium|프리미엄/i.test(v.name)?3:(/enhanced|향상/i.test(v.name)?2:(/natural|online|neural/i.test(v.name)?2:0));
+  const pref=["Ava","Zoe","Allison","Samantha","Nicky","Susan","Microsoft Jenny","Microsoft Aria","Google US English","Microsoft Ana","Microsoft Zira"];
+  const rank=v=>{ const i=pref.findIndex(p=>v.name.includes(p)); return q(v)*100+(i<0?0:50-i) };
+  const best=vs.slice().sort((a,b)=>rank(b)-rank(a))[0]; if(best&&rank(best)>0) return _kv=best;
   return _kv = vs.find(v=>/female|woman/i.test(v.name)) || vs[0] || null;
 }
 if("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged",()=>{ _kv=null; });
@@ -3265,8 +3267,8 @@ function say(w){
   if(!("speechSynthesis" in window)) return;
   const u=new SpeechSynthesisUtterance(w); u.lang="en-US";
   const v=kidVoice(); if(v) u.voice=v;
-  u.pitch = 1.6;                                  // 목소리를 높여 또래 여자아이처럼
-  u.rate = w.trim().includes(" ") ? 0.95 : 0.85;  // 문장은 조금 덜 느리게
+  u.pitch = 1.08;                                 // 살짝만 밝게 (너무 높이면 기계음처럼 들림)
+  u.rate = w.trim().includes(" ") ? 0.92 : 0.82;  // 문장은 조금 덜 느리게
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
@@ -3947,7 +3949,7 @@ function speakP(text, rate, onb){
   return new Promise(res=>{
     if(!("speechSynthesis" in window)){ setTimeout(res, 600+text.length*70/rate); return; }
     const u=new SpeechSynthesisUtterance(text); u.lang="en-US";
-    const v=kidVoice(); if(v) u.voice=v; u.pitch=1.6; u.rate=rate;
+    const v=kidVoice(); if(v) u.voice=v; u.pitch=1.08; u.rate=rate;
     let done=false; const t0=Date.now(), minT=400+text.length*55/rate;
     const fin=()=>{ if(done) return; done=true; setTimeout(res, Math.max(0, minT-(Date.now()-t0))); };   // 소리가 안 나는 기기에서도 너무 빨리 넘어가지 않게
     u.onend=fin; u.onerror=fin; if(onb) u.onboundary=onb;
