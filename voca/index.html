@@ -3153,10 +3153,12 @@ document.getElementById("reader").addEventListener("click", e=>{
   if(sp) say(sp.dataset.say);
 });
 
-function readLesson(id){
-  if(!("speechSynthesis" in window)) return;
+let rdTok=0;
+async function readLesson(id){
   const [b,l] = id.split("|");
   const L = readerData(b).find(x=>x.l===l); if(!L) return;
+  if(AZ){ const tk=++rdTok; stopVoice(); for(const P of L.pages) for(const x of P.lines){ if(tk!==rdTok) return; try{ await azPlay(x.text,0.9) }catch(e){ return } } return; }
+  if(!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   L.pages.forEach(P=>P.lines.forEach(x=>{
     const u=new SpeechSynthesisUtterance(x.text); u.lang="en-US"; u.rate=0.9;
@@ -3253,6 +3255,32 @@ document.getElementById("list").addEventListener("click", e=>{
 
 /* 기기에 아이 목소리는 따로 없어서, 밝은 여자 목소리를 골라 높게 낸다 */
 let _kv=null;
+/* ---------- AI 음성 (Azure) : 되면 이걸 쓰고, 안 되면 기기 음성 ---------- */
+let AZ=null; const AZV=()=>{ try{ return localStorage.getItem("ttsv")||"ana" }catch(e){ return "ana" } };
+const AU=new Audio(); AU.preload="auto"; const AZBLOB={};
+fetch("/api/tts?ping=1").then(r=>r.json()).then(j=>{ AZ=!!(j&&j.key) }).catch(()=>{ AZ=false });
+(function(){ const un=()=>{ try{ AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; AU.play().catch(()=>{}) }catch(e){} document.removeEventListener("pointerdown",un,true) }; document.addEventListener("pointerdown",un,true) })();
+function azUrl(text,rate){ return "/api/tts?v="+AZV()+"&r="+(+rate||1).toFixed(2)+"&t="+encodeURIComponent(text.replace(/\*\*/g,"")) }
+async function azSrc(text,rate){
+  const u=azUrl(text,rate); if(AZBLOB[u]) return AZBLOB[u];
+  const r=await fetch(u); if(!r.ok) throw new Error("tts "+r.status);
+  const b=URL.createObjectURL(await r.blob()); AZBLOB[u]=b; return b;
+}
+function azPlay(text, rate, onb){
+  return new Promise(async (res,rej)=>{
+    try{
+      const src=await azSrc(text,rate);
+      AU.onended=null; AU.ontimeupdate=null; AU.onerror=null;
+      AU.src=src; AU.currentTime=0;
+      let done=false; const fin=()=>{ if(done) return; done=true; AU.ontimeupdate=null; res() };
+      AU.onended=fin; AU.onerror=()=>{ if(!done){ done=true; rej(new Error("audio")) } };
+      if(onb) AU.ontimeupdate=()=>{ const d=AU.duration; if(!d||!isFinite(d)) return; const f=Math.max(0,(AU.currentTime-0.08)/(d-0.25)); onb({name:"word",charIndex:Math.floor(Math.min(1,f)*text.length)}) };
+      await AU.play();
+      setTimeout(()=>{ if(!done&&AU.paused) fin() }, 15000+text.length*120);
+    }catch(e){ rej(e) }
+  });
+}
+function stopVoice(){ try{ AU.pause() }catch(e){} try{ speechSynthesis.cancel() }catch(e){} }
 function kidVoice(){
   if(_kv) return _kv;
   const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
@@ -3264,6 +3292,8 @@ function kidVoice(){
 }
 if("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged",()=>{ _kv=null; });
 function say(w){
+  const rt = w.trim().includes(" ") ? 0.92 : 0.82;
+  if(AZ){ stopVoice(); azPlay(w, rt).catch(()=>{ AZ=false; say(w) }); return; }
   if(!("speechSynthesis" in window)) return;
   const u=new SpeechSynthesisUtterance(w); u.lang="en-US";
   const v=kidVoice(); if(v) u.voice=v;
@@ -3297,7 +3327,7 @@ document.getElementById("pracnav").addEventListener("click", e=>{
   const b=e.target.closest("[data-prac]"); if(b) setMode(b.dataset.prac);
 });
 function setMode(m){
-  if(mode!==m && "speechSynthesis" in window) speechSynthesis.cancel();
+  if(mode!==m){ rdTok++; stopVoice(); }
   if(spOn) spStop();                       // 다른 화면으로 가면 녹음을 멈춘다
   if(PRACS.includes(m)) lastPrac = m;
   mode=m; revealed=false;
@@ -3887,7 +3917,7 @@ function vBar(){
   return h;
 }
 function openVMis(){ rollDay(); vq=null; vx = daily.stamp ? {nw:0,qz:0,ids:[],round:1} : null; document.getElementById("vMis").hidden=false; document.body.style.overflow="hidden"; renderVMis(); }
-function closeVMis(){ vcTok++; speechSynthesis&&speechSynthesis.cancel(); document.getElementById("vMis").hidden=true; document.body.style.overflow=""; vq=null; vx=null; vc=null; setMode("today"); }
+function closeVMis(){ vcTok++; rdTok++; stopVoice(); document.getElementById("vMis").hidden=true; document.body.style.overflow=""; vq=null; vx=null; vc=null; setMode("today"); }
 function vQHTML(q, chip, last){
     const opts=q.opts.map(o=>{
       let c=q.en?"en":""; if(q.pick!=null){ if(o===q.ans) c+=" ok"; else if(o===q.pick) c+=" no"; }
@@ -3946,6 +3976,7 @@ let vcTok=0;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* 읽어 주고, 끝나면 돌아온다. 끝 신호가 안 와도 예상 시간이 지나면 넘어간다. */
 function speakP(text, rate, onb){
+  if(AZ) return azPlay(text, rate, onb).catch(()=>{ AZ=false; return speakP(text, rate, onb) });
   return new Promise(res=>{
     if(!("speechSynthesis" in window)){ setTimeout(res, 600+text.length*70/rate); return; }
     const u=new SpeechSynthesisUtterance(text); u.lang="en-US";
