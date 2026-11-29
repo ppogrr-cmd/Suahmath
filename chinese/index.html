@@ -656,7 +656,7 @@ function openRead(ids, kind, title){
   if(!ids.length){ rollDay(); ids=daily.ids; if(!ids.length) return; }
   const today=ymd(), firstTodo=ids.findIndex(id=>!(stars[id]&&stars[id].d===today));
   R={ids, i: kind==="daily" ? (firstTodo<0?ids.length:firstTodo) : 0, kind, title};
-  prefetchMom(ids);
+  loadMomIdx().then(()=>prefetchMom(ids));
   document.getElementById("rd").hidden=false; document.body.style.overflow="hidden"; renderRead();
 }
 /* 수아 녹음 올리기 — 실패하면 기기에 모아 두고 다음에 열 때 다시 보낸다 */
@@ -704,7 +704,7 @@ function renderRead(){
 /* 녹음 칸 */
 function setRec(st){
   if(!R) return; R.rs=st; const el=document.getElementById("recBox"); if(!el) return;
-  const who=momIdx[R.ids[R.i]]?"👩 엄마":"🔊 선생님";
+  const who="👩 엄마";
   el.innerHTML =
     st==="ready" ? `<button class="mic" data-a="recGo">🎙️</button><div class="rl">눌러서 녹음하고 따라 읽어요</div>` :
     st==="on"    ? `<button class="mic on" data-a="recEnd">■</button><div class="lvl"><i></i></div><div class="rl">듣고 있어요! 다 읽으면 저절로 멈춰요 <b id="recSec">0초</b></div>` :
@@ -721,6 +721,8 @@ let recTimer=null;
 const doTxt=t=>{ const d=document.getElementById("do"); if(d) d.textContent=t; };
 async function run(s, rate=0.75, from){
   const my=++tok, alive=()=>my===tok && R && !document.getElementById("rd").hidden;
+  if(!momIdx[s.id]) await loadMomIdx();
+  if(momIdx[s.id]) await momUrl(s.id); if(!alive()) return;
   if(!from){
     for(let k=1;k<=2;k++){
       doTxt(`잘 들어 보세요 (${k}/2)`);
@@ -738,7 +740,7 @@ async function run(s, rate=0.75, from){
   const old=R.rec; R.rec=rec;
   sendKid(s.id, rec).then(ok=>{ if(ok && old && old.k) fetch("/api/cvoice?kind=kid&k="+encodeURIComponent(old.k),{method:"DELETE"}).catch(()=>{}); });
   setRec("");
-  doTxt(`${momIdx[s.id]?"엄마":"선생님"} 목소리 한 번 더`);
+  doTxt(`엄마 목소리 한 번 더`);
   await wait(400); if(!alive()) return;
   await karaoke(s, 0.75, my); if(!alive()) return;
   await wait(400); if(!alive()) return;
