@@ -397,7 +397,7 @@ const SENT=[
 ];
 
 /* ===== 저장 ===== */
-const DAY_N=5;
+const DAY_N=10;
 const store={ get(k){ try{ return JSON.parse(localStorage.getItem("zh-"+k)); }catch(e){ return null; } },
               set(k,v){ try{ localStorage.setItem("zh-"+k, JSON.stringify(v)); }catch(e){} } };
 function ymd(d=new Date()){ const z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
@@ -413,7 +413,7 @@ function save(){ store.set("stars",stars); store.set("rd",rd); store.set("daily"
 const byId=id=>SENT.find(s=>s.id===id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-/* 오늘 읽을 5문장: 아직 안 읽은 문장을 책 순서대로, 다 읽었으면 적게 읽은 문장부터 */
+/* 오늘 읽을 10문장: 아직 안 읽은 문장을 책 순서대로, 다 읽었으면 적게 읽은 문장부터 */
 function rollDay(){
   /* 같은 날이라도 문장이 비어 있으면(교재를 넣기 전에 열었던 날) 다시 고른다 */
   const ok = daily.d===ymd() && daily.ids.length && daily.ids.every(id=>byId(id));
