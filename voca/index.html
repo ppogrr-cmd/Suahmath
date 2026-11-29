@@ -3916,7 +3916,21 @@ function vBar(){
   for(let i=0;i<G_QZ;i++) h+=`<i class="qz ${i<C.qz?"on":""} ${G_NEW+i===step?"now":""}"></i>`;
   return h;
 }
-function openVMis(){ rollDay(); vq=null; vx = daily.stamp ? {nw:0,qz:0,ids:[],round:1} : null; document.getElementById("vMis").hidden=false; document.body.style.overflow="hidden"; renderVMis(); }
+function openVMis(){ rollDay(); vq=null; vx = daily.stamp ? {nw:0,qz:0,ids:[],round:1} : null; document.getElementById("vMis").hidden=false; document.body.style.overflow="hidden"; renderVMis();  setTimeout(azWarm,300); }
+/* 미션을 열면 오늘 나올 수 있는 단어·예문 소리를 미리 만들어 둔다 (처음 한 번 1~2초 기다림 없애기) */
+let azWarming=false;
+async function azWarm(){
+  if(azWarming) return; if(AZ===null){ setTimeout(azWarm,800); return; } if(!AZ) return; azWarming=true;
+  try{
+    const free=d=>!daily.ids.includes(d.id);
+    const pool=[...WORDS.filter(d=>stageOf(d.id)===1 && free(d)), ...WORDS.filter(d=>stageOf(d.id)===0 && free(d)).slice(0,20)].slice(0,40);
+    const cur=vNewWord(); if(cur) pool.unshift(cur);
+    for(const d of pool){
+      if(document.getElementById("vMis").hidden) break;
+      try{ await azSrc(d.w,0.8); if(d.s){ await azSrc(marksOf(d.s).plain,0.7); } }catch(e){ break }
+    }
+  } finally { azWarming=false }
+}
 function closeVMis(){ vcTok++; rdTok++; stopVoice(); document.getElementById("vMis").hidden=true; document.body.style.overflow=""; vq=null; vx=null; vc=null; setMode("today"); }
 function vQHTML(q, chip, last){
     const opts=q.opts.map(o=>{
