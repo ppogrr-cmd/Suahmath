@@ -329,7 +329,7 @@
   .cm h3{font-family:'Jua';margin:2px 4px 10px;font-size:20px;color:#2b2b33}
   .cm .pn{display:flex;align-items:flex-end;gap:10px;margin:0 0 10px;padding:10px;border:3px solid #2b2b33;border-radius:14px;background:#fff;animation:cmIn .35s both}
   .cm .pn.r{flex-direction:row-reverse;background:#f3f8ff}
-  .cm .pn img,.cm .pn .ph{width:84px;height:84px;flex:none;border-radius:14px;object-fit:cover;object-position:top;background:#ffe3ec;display:grid;place-items:center;font-size:44px}
+  .cm .pn img,.cm .pn .ph{width:96px;height:96px;flex:none;border-radius:16px;border:2.5px solid #2b2b33;object-fit:cover;object-position:center 30%;background:#ffe3ec;display:grid;place-items:center;font-size:44px}
   .cm .pn.r img,.cm .pn.r .ph{background:#dbeaff}
   .cm .bb{position:relative;flex:1;background:#fff;border:2.5px solid #2b2b33;border-radius:18px;padding:10px 12px;font-size:16px;line-height:1.55;color:#24242c}
   .cm .bb:after{content:'';position:absolute;bottom:12px;left:-11px;border:8px solid transparent;border-right-color:#2b2b33}
@@ -2524,7 +2524,7 @@ function kGoTab(t){
 
 /* ===== 📒 오답노트 + 아빠 만화 설명 ===== */
 var NOTE_TXT={}; // n: {why:[[who,text],...], how:[...]}  (직접 써 넣은 설명이 있으면 우선)
-var CM_IMG={dad:"/comic/dad_talk.webp",dad2:"/comic/dad_smile.webp",suah:"/comic/suah_think.webp",suah2:"/comic/suah_happy.webp"};
+var CM_IMG={dad:"/comic/dad_talk.webp?v=1",dad2:"/comic/dad_smile.webp?v=1",suah:"/comic/suah_think.webp?v=1",suah2:"/comic/suah_happy.webp?v=1"};
 var CM_EMO={dad:"👨🏻",dad2:"👨🏻",suah:"👧🏻",suah2:"👧🏻"};
 function conceptOf(n){
   var c=CMAP[n]; if(!c) return null; var u=c.split(":")[0], k=c.split(":")[1];
