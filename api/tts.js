@@ -4,7 +4,7 @@
 import crypto from "crypto";
 const BASE = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const VOICES = { ana: "en-US-AnaNeural", ava: "en-US-AvaNeural", jenny: "en-US-JennyNeural", emma: "en-US-EmmaNeural", aria: "en-US-AriaNeural" };
+const VOICES = { ana: "en-US-AnaNeural", ava: "en-US-AvaNeural", jenny: "en-US-JennyNeural", emma: "en-US-EmmaNeural", aria: "en-US-AriaNeural", andrew: "en-US-AndrewNeural" };
 async function kv(cmd) {
   const r = await fetch(BASE(), { method: "POST", headers: { Authorization: `Bearer ${TOKEN()}`, "Content-Type": "application/json" }, body: JSON.stringify(cmd) });
   return r.json();

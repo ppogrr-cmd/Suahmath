@@ -6,7 +6,7 @@ h1{font-size:22px}.v{display:flex;gap:10px;align-items:center;background:#fff;bo
 .p{background:#4f7cff;color:#fff}.s{background:#eceef5;color:#1f2a4d}.s.on{background:#2f9e44;color:#fff}#msg{color:#c92a2a;font-size:14px}</style></head><body>
 <h1>🔊 영어 목소리 고르기</h1><p>▶로 들어 보고 마음에 드는 목소리를 <b>선택</b>하세요. 이 기기에 저장돼요.</p><div id="msg"></div><div id="L"></div>
 <script>
-const V=[["ana","Ana","어린 여자아이 목소리"],["ava","Ava","밝은 젊은 여성"],["emma","Emma","또박또박 선생님"],["jenny","Jenny","친근한 여성"],["aria","Aria","차분한 여성"]];
+const V=[["aria","Aria","차분하고 또렷한 여성"],["emma","Emma","또박또박 선생님"],["ana","Ana","어린 여자아이"],["andrew","Andrew","따뜻한 남성"]];
 const T="The high-pitched sounds from the violin must travel easily through the ceiling.";
 const au=new Audio(); let cur=localStorage.getItem("ttsv")||"aria";
 function draw(){ L.innerHTML=V.map(([k,n,d])=>`<div class="v"><b>${n}<small>${d}</small></b><button class="p" data-p="${k}">▶</button><button class="s ${k===cur?"on":""}" data-s="${k}">${k===cur?"선택됨":"선택"}</button></div>`).join("") }

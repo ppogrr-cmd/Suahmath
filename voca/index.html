@@ -3931,8 +3931,19 @@ function bookList(){
   return Object.entries(m).sort((a,b)=>b[1]-a[1]);
 }
 
+/* 영어 목소리 4가지 (기기에 저장) */
+const VOICE4=[["aria","Aria","차분하고 또렷한 여성"],["emma","Emma","또박또박 선생님"],["ana","Ana","어린 여자아이"],["andrew","Andrew","따뜻한 남성"]];
+const VOICE_DEMO="Hello, Suah! Let's read the story together.";
+function voiceHTML(){
+  const cur=AZV();
+  return `<div class="backup"><h4>영어 목소리</h4><p>▶로 들어 보고 마음에 드는 목소리를 고르세요. 이 기기에 저장돼요.</p>
+    ${VOICE4.map(([k,n,d])=>`<div class="bt" style="align-items:center;margin-top:8px">
+      <span style="flex:1;min-width:0"><b>${n}</b> <small style="color:#7a8099">${d}</small></span>
+      <button style="flex:none;width:56px" data-vp="${k}" aria-label="${n} 들어 보기">▶</button>
+      <button style="flex:none;width:88px" data-vs="${k}" aria-pressed="${k===cur}">${k===cur?"선택됨":"선택"}</button></div>`).join("")}</div>`;
+}
 function renderSettings(){
-  document.getElementById("settings").innerHTML=`
+  document.getElementById("settings").innerHTML=voiceHTML()+`
     <div class="info">
       <div><span>최종 업데이트</span><b>${UPDATED}</b></div>
       <div><span>단어</span><b>${WORDS.length}개</b></div>
@@ -3994,6 +4005,10 @@ function applyCode(code){
   saveLearned(); saveCities(); saveReacts();
 }
 document.getElementById("settings").addEventListener("click", e=>{
+  const vp=e.target.closest("[data-vp]"), vs=e.target.closest("[data-vs]");
+  if(vp){ stopVoice(); fetch("/api/tts?v="+vp.dataset.vp+"&r=0.92&t="+encodeURIComponent(VOICE_DEMO)).then(r=>{ if(!r.ok) throw 0; return r.blob() })
+            .then(b=>{ AU.src=URL.createObjectURL(b); AU.currentTime=0; AU.play().catch(()=>{}) }).catch(()=>{}); return; }
+  if(vs){ try{ localStorage.setItem("ttsv",vs.dataset.vs) }catch(_){} renderSettings(); return; }
   if(e.target.closest("#bookRow")){ booksOpen=!booksOpen; renderSettings(); return; }
   if(e.target.closest("#syncBtn")){
     syncState="맞추는 중…"; renderSettings();
