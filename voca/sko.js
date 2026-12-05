@@ -1517,5 +1517,15 @@ window.SKO={
 "Omniman fights the germ with toothpaste.": "옴니맨은 치약으로 세균과 싸워요.",
 "Then I'll brush you away with a toothbrush!": "그럼 칫솔로 너를 싹 닦아 버리겠어!",
 "Bubbles start to form as Omniman brushes.": "옴니맨이 이를 닦자 거품이 생기기 시작해요.",
-"Omniman rinses out Noah's mouth with water.": "옴니맨은 물로 노아의 입을 헹궈요."
+"Omniman rinses out Noah's mouth with water.": "옴니맨은 물로 노아의 입을 헹궈요.",
+"Noah, Lucas, and Aiden are troublemakers.": "노아, 루카스, 에이든은 말썽꾸러기예요.",
+"And they always run around.": "그리고 늘 뛰어다녀요.",
+"One day, Mom calls out to Hannah and her little brothers.": "어느 날, 엄마가 해나와 남동생들을 불러요.",
+"Will you pick these up from the supermarket?": "슈퍼마켓에서 이것 좀 사 올래?",
+"On the way to the supermarket, they pass through a park.": "슈퍼마켓에 가는 길에 그들은 공원을 지나가요.",
+"Noah, stop fooling around!": "노아, 장난 그만 쳐!",
+"Suddenly, something drips onto her shoulder.": "갑자기 뭔가가 해나의 어깨 위로 뚝뚝 떨어져요.",
+"Lucas is holding a wet mop.": "루카스가 젖은 대걸레를 들고 있어요.",
+"The girl has tripped over Aiden's bag.": "여자아이가 에이든의 가방에 걸려 넘어졌어요.",
+"We had to keep Hannah safe.": "우리는 해나를 안전하게 지켜야 했어."
 };
