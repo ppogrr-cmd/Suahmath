@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/voca/sko.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -542,6 +543,7 @@ body.makemode .tools{display:none}
 .vm-play{width:96px;height:96px;border-radius:50%;border:0;background:#e7f5ff;font-size:44px}
 .vm-tip{color:#6b7394;margin-top:8px;font-size:14px}
 .vm-sent{font-family:"Newsreader",Georgia,serif;font-size:22px;color:#1f2a4d;line-height:1.5}
+.vm-ko{margin-top:8px;font-size:15px;color:#6b7390;line-height:1.5}
 .vm-sent u{text-decoration:none;border-bottom:3px solid var(--subj);display:inline-block;min-width:70px}
 .vm-m.big{font-size:32px;margin-top:0}
 .vm-why{background:#fff;border-radius:18px;padding:14px 16px;margin-top:12px;font-size:17px;color:#1f2a4d}
@@ -3598,7 +3600,10 @@ async function azSrc(text,rate){
 function azPlay(text, rate, onb){
   return new Promise(async (res,rej)=>{
     try{
-      const src=await azSrc(text,rate);
+      /* 아직 안 만든 소리도 기다리지 않고 바로 주소로 재생한다.
+         (fetch를 기다렸다 재생하면 아이패드가 '사용자가 누른 소리'로 안 쳐서 막는다) */
+      const u=azUrl(text,rate), src=AZBLOB[u]||u;
+      if(!AZBLOB[u]) azSrc(text,rate).catch(()=>{});
       AU.onended=null; AU.ontimeupdate=null; AU.onerror=null;
       AU.src=src; AU.currentTime=0;
       let done=false; const fin=()=>{ if(done) return; done=true; AU.ontimeupdate=null; res() };
@@ -3622,7 +3627,7 @@ function kidVoice(){
 if("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged",()=>{ _kv=null; });
 function say(w){
   const rt = w.trim().includes(" ") ? 0.92 : 0.82;
-  if(AZ){ stopVoice(); azPlay(w, rt).catch(()=>{ AZ=false; say(w) }); return; }
+  if(AZ){ stopVoice(); azPlay(w, rt).catch(()=>{ const a=AZ; AZ=false; say(w); AZ=a; }); return; }
   if(!("speechSynthesis" in window)) return;
   const u=new SpeechSynthesisUtterance(w); u.lang="en-US";
   const v=kidVoice(); if(v) u.voice=v;
@@ -4297,7 +4302,7 @@ function vQHTML(q, chip, last){
     const card = q.t==="listen"
       ? `<div class="vm-card"><button class="vm-play" data-vm="say" data-w="${esc(q.d.w)}">🔊</button><div class="vm-tip">눌러서 다시 듣기</div></div>`
       : q.t==="blank"
-      ? `<div class="vm-card"><div class="vm-sent">${esc(q.ask).replace("____","<u>　　　　</u>")}</div>
+      ? `<div class="vm-card"><div class="vm-sent">${esc(q.ask).replace("____","<u>　　　　</u>")}</div>${q.sko?`<div class="vm-ko">${esc(q.sko)}</div>`:""}
            <button class="vm-say" data-vm="say" data-w="${esc(q.ask.replace("____","..."))}">🔊 문장 듣기</button></div>`
       : q.t==="word"
       ? `<div class="vm-card"><div class="vm-m big">${esc(q.ask)}</div></div>`
@@ -4345,7 +4350,7 @@ let vcTok=0;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* 읽어 주고, 끝나면 돌아온다. 끝 신호가 안 와도 예상 시간이 지나면 넘어간다. */
 function speakP(text, rate, onb){
-  if(AZ) return azPlay(text, rate, onb).catch(()=>{ AZ=false; return speakP(text, rate, onb) });
+  if(AZ) return azPlay(text, rate, onb).catch(()=>{ const a=AZ; AZ=false; const p=speakP(text, rate, onb); AZ=a; return p; });
   return new Promise(res=>{
     if(!("speechSynthesis" in window)){ setTimeout(res, 600+text.length*70/rate); return; }
     const u=new SpeechSynthesisUtterance(text); u.lang="en-US";
@@ -4713,7 +4718,9 @@ function makeQ(d){
   if(t==="word")    return {d,t, sub:"영어로 뭘까?", ask:d.m, ko:true, en:true,
                             opts:shuffle([d.w, ...distract(d,"w",3)]), ans:d.w};
   const sp = mk.spans[0], word = mk.plain.slice(sp[0], sp[1]);
-  return {d, t, sub:"빈칸에 들어갈 말은?", sm:true, en:true,
+  const askTxt = mk.plain.slice(0,sp[0])+"____"+mk.plain.slice(sp[1]);
+  try{ if(AZ) azSrc(askTxt.replace("____","..."), 0.92).catch(()=>{}); }catch(e){}   // 문장 듣기 소리를 미리 만들어 둔다
+  return {d, t, sub:"빈칸에 들어갈 말은?", sm:true, en:true, sko:(window.SKO||{})[mk.plain.trim()]||"",
           ask: mk.plain.slice(0,sp[0])+"____"+mk.plain.slice(sp[1]),
           opts: shuffle([word, ...distract(d,"w",3).map(x=>/^[A-Z]/.test(word)?x[0].toUpperCase()+x.slice(1):x)]), ans: word};
 }
@@ -4762,7 +4769,7 @@ function renderQuiz(){
   const ask = q.t==="listen"
     ? `<button class="qplay" data-say="${esc(q.say)}">${ICON_SOUND}소리 듣기</button>`
     : `<div class="qq ${q.sm?"sm":q.ko?"ko":""}">${
-         q.sm ? esc(q.ask).replace("____","<u>____</u>") : esc(q.ask)}</div>`;
+         q.sm ? esc(q.ask).replace("____","<u>____</u>") : esc(q.ask)}</div>${q.sm&&q.sko?`<div class="vm-ko" style="text-align:center">${esc(q.sko)}</div>`:""}`;
   const opts = q.opts.map(o=>{
     let cls = q.en ? "en" : "", tick = "";
     if(pick!=null){
