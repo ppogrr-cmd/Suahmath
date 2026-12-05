@@ -1509,5 +1509,13 @@ window.SKO={
 "Now all of Eddie's friends are hovering around him.": "이제 에디의 친구들이 모두 에디 주위를 맴돌아요.",
 "All of a sudden, Eddie realizes something.": "갑자기 에디는 무언가를 깨달아요.",
 "The robot is too precious to him!": "로봇은 에디에게 너무 소중해요!",
-"Sorry, it's not for sale!": "미안, 이건 파는 게 아니야!"
+"Sorry, it's not for sale!": "미안, 이건 파는 게 아니야!",
+"Let's poke here and there.": "여기저기 찔러 보자.",
+"Omniman is getting smaller and smaller.": "옴니맨이 점점 더 작아지고 있어요.",
+"Stop bothering Noah!": "노아를 그만 괴롭혀!",
+"No way. Catch me if you can!": "싫어. 잡을 수 있으면 잡아 봐!",
+"Omniman fights the germ with toothpaste.": "옴니맨은 치약으로 세균과 싸워요.",
+"Then I'll brush you away with a toothbrush!": "그럼 칫솔로 너를 싹 닦아 버리겠어!",
+"Bubbles start to form as Omniman brushes.": "옴니맨이 이를 닦자 거품이 생기기 시작해요.",
+"Omniman rinses out Noah's mouth with water.": "옴니맨은 물로 노아의 입을 헹궈요."
 };
