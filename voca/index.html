@@ -3595,7 +3595,7 @@ document.getElementById("list").addEventListener("click", e=>{
 /* 기기에 아이 목소리는 따로 없어서, 밝은 여자 목소리를 골라 높게 낸다 */
 let _kv=null;
 /* ---------- AI 음성 (Azure) : 되면 이걸 쓰고, 안 되면 기기 음성 ---------- */
-let AZ=null; const AZV=()=>{ try{ return localStorage.getItem("ttsv")||"aria" }catch(e){ return "aria" } };
+let AZ=null; const AZV=()=>{ try{ return localStorage.getItem("ttsv")||"andrew" }catch(e){ return "andrew" } };
 const AU=new Audio(); AU.preload="auto"; const AZBLOB={};
 fetch("/api/tts?ping=1").then(r=>r.json()).then(j=>{ AZ=!!(j&&j.key) }).catch(()=>{ AZ=false });
 (function(){ const un=()=>{ try{ AU.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; AU.play().catch(()=>{}) }catch(e){} document.removeEventListener("pointerdown",un,true) }; document.addEventListener("pointerdown",un,true) })();
@@ -4022,7 +4022,7 @@ function bookList(){
 }
 
 /* 영어 목소리 4가지 (기기에 저장) */
-const VOICE4=[["aria","Aria","차분하고 또렷한 여성"],["emma","Emma","또박또박 선생님"],["ana","Ana","어린 여자아이"],["andrew","Andrew","따뜻한 남성"]];
+const VOICE4=[["andrew","Andrew","따뜻한 남성 · 수아 추천"],["aria","Aria","차분하고 또렷한 여성"],["emma","Emma","또박또박 선생님"],["ana","Ana","어린 여자아이"]];
 const VOICE_DEMO="Hello, Suah! Let's read the story together.";
 function voiceHTML(){
   const cur=AZV();
