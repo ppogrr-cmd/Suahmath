@@ -11,9 +11,11 @@
 <meta name="apple-mobile-web-app-title" content="한자 급수">
 <title>한자 급수 도전</title>
 <script src="/hanzi-writer.min.js"></script>
-<script src="/strokes.js?v=2"></script>
+<script src="/strokes.js?v=3"></script>
 <script src="/data7.js?v=1"></script>
+<script src="/data6.js?v=1"></script>
 <script src="/words.js?v=1"></script>
+<script src="/kaemi.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -50,11 +52,11 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .streak b{color:var(--ink);font-size:16px}
 .week{margin-left:auto;display:flex;gap:5px}.week i{width:11px;height:11px;border-radius:50%;background:#ece7fb}.week i.on{background:var(--subj)}
 .bar{height:10px;border-radius:6px;background:#ece7fb;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--subj);border-radius:6px}
-.tabs{display:flex;gap:6px;margin:4px 0 10px}
-.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:800;color:#4a5170}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 11px;font-size:13px;font-weight:800;color:#4a5170}
 .tabs button.on{background:var(--subj);border-color:var(--subj);color:#fff}
-.lvsel{display:flex;gap:6px;margin-top:12px}
-.lvsel button{border:0;border-radius:99px;padding:7px 14px;font-size:14px;font-weight:800;background:rgba(255,255,255,.18);color:#fff}
+.lvsel{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.lvsel button{border:0;border-radius:99px;padding:7px 12px;font-size:14px;font-weight:800;background:rgba(255,255,255,.18);color:#fff}
 .lvsel button.on{background:#fff;color:var(--subj-s)}
 .chars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .chars button{border:0;border-radius:16px;padding:8px 2px 7px;background:#f5f2ff;text-align:center}
@@ -89,6 +91,8 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .words span{border-radius:14px;background:#f8f7fc;border:1px solid var(--line);padding:7px 11px;font-size:14px}
 .words span .hz{font-size:20px;margin-right:5px}
 .words span small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
+.kmtag{margin-top:12px;font-size:12px;font-weight:800;color:var(--soft);text-align:left}
+.kmtag+.words{margin-top:6px}
 .pad{position:relative;margin:14px auto 0;width:min(100%,300px);aspect-ratio:1;border-radius:22px;background:#fff;box-shadow:0 0 0 2px #e3ddf7 inset;overflow:hidden;touch-action:none}
 .pad .hz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(66vw,220px);color:#ece7fb;pointer-events:none;user-select:none}
 .pad .cross{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#f1edfd,#f1edfd) center/1px 100% no-repeat,linear-gradient(#f1edfd,#f1edfd) center/100% 1px no-repeat}
@@ -197,18 +201,25 @@ const ORI={"一": ["지사", "막대기 하나를 가로로 놓은 모양이에�
 const SIX={"상형":"물건 모양을 본떠 그린 글자","지사":"점이나 선으로 생각을 표시한 글자","회의":"두 글자의 뜻을 합친 글자","형성":"뜻 부분 + 소리 부분을 합친 글자","가차":"소리가 같아서 빌려 쓰는 글자"};
 /* 7급Ⅱ·7급 붙이기 — h[6]: 급 (8, 7.5=7급Ⅱ, 7) */
 H.forEach(h=>{ h[6]=8 });
-if(window.H7){
-  H7.H.forEach(h=>H.push(h));
-  const have=new Set(W.map(w=>w[0])); H7.W.forEach(w=>{ if(!have.has(w[0])) W.push(w) });
-  Object.assign(ORI,H7.ORI); Object.assign(NOTE,H7.NOTE);
-}
-if(window.WX){ const hv=new Set(W.map(w=>w[0])); WX.forEach(w=>{ if(!hv.has(w[0])) W.push(w) }); }
-const PAIRS=(window.H7&&H7.PAIRS)||[];
-const LVN={8:"8급",7.5:"7급Ⅱ",7:"7급"};
+const addW=ws=>{ const hv=new Set(W.map(w=>w[0])); (ws||[]).forEach(w=>{ if(!hv.has(w[0])){ W.push(w); hv.add(w[0]); } }) };
+const PAIRS=[], SYN=[];
+[window.H7,window.H6].forEach(D=>{ if(!D) return;      // 7급Ⅱ·7급(data7.js), 6급Ⅱ·6급(data6.js)
+  D.H.forEach(h=>H.push(h)); addW(D.W);
+  Object.assign(ORI,D.ORI||{}); Object.assign(NOTE,D.NOTE||{});
+  (D.PAIRS||[]).forEach(p=>PAIRS.push(p)); (D.SYN||[]).forEach(p=>SYN.push(p));
+});
+addW(window.WX);
+addW(window.KM&&KM.W);                                   // 깨미쌤 자료 단어
+const KMC=(window.KM&&KM.C)||{};                         // 글자별 깨미쌤 '오늘의 단어'
+const LVS=[8,7.5,7,6.5,6];
+const LVN={8:"8급",7.5:"7급Ⅱ",7:"7급",6.5:"6급Ⅱ",6:"6급"};
 /* 급수별 시험: 문항 수, 합격선, 유형별 문항 */
 const EXAM={8:{n:50,pass:35,mix:{word:24,hun:24,order:2}},
             7.5:{n:60,pass:42,mix:{word:22,hun:30,pair:2,fill:2,mean:2,order:2}},
-            7:{n:70,pass:49,mix:{word:32,hun:30,pair:2,fill:2,mean:2,order:2}}};
+            7:{n:70,pass:49,mix:{word:32,hun:30,pair:2,fill:2,mean:2,order:2}},
+            6.5:{n:80,pass:56,write:8,mix:{word:32,hun:29,write:10,pair:2,fill:2,mean:2,order:3}},
+            6:{n:90,pass:63,write:7,mix:{word:33,hun:22,write:20,pair:3,fill:3,syn:2,sound:2,mean:2,order:3}}};
+const WM=Object.fromEntries(W.map(w=>[w[0],w]));
 const HM=Object.fromEntries(H.map(h=>[h[0],h]));
 const hunum=h=>h[1]+" "+h[2];
 
@@ -285,7 +296,19 @@ function qFill(w){ const i=Math.floor(Math.random()*w[0].length), c=w[0][i];
     fb:`<b class="hz">${w[0]}</b> (${w[1]}) — ${esc(w[2])}`} }
 function qMean(w){ const pool=shuffle(W.filter(x=>x[2]!==w[2]&&x[0]!==w[0])).slice(0,3).map(x=>x[2]);
   return {t:"뜻풀이",ask:w[0],big:true,word:true,opts:shuffle([w[2],...pool]),ans:w[2],cs:[...w[0]],fb:`<b class="hz">${w[0]}</b> = ${w[1]} — ${esc(w[2])}`} }
+// 6급Ⅱ부터: 한자 쓰기(읽기·뜻을 보고 알맞은 한자어 고르기) · 동의어 · 동음이의어
+function qWrite(w){ let pool=shuffle(W.filter(x=>x[0]!==w[0]&&x[0].length===w[0].length&&x[1]!==w[1])).map(x=>x[0]);
+  const near1=pool.filter(x=>[...x].some(ch=>w[0].includes(ch))); pool=[...new Set([...near1.slice(0,2),...pool])].slice(0,3);
+  return {t:"한자 쓰기",ask:w[1],sub:w[2],word:true,opts:shuffle([w[0],...pool]),ans:w[0],cs:[...w[0]],hz:true,fb:`${w[1]} = <b class="hz">${w[0]}</b> <span style="color:var(--soft)">(${esc(w[2])})</span>`} }
+function qSyn(p){ const [a,b]=Math.random()<.5?p:[p[1],p[0]]; const pool=near(HM[b]).filter(x=>x[0]!==a&&x[0]!==b&&!SYN.some(q=>q.includes(a)&&q.includes(x[0]))).slice(0,3).map(x=>x[0]);
+  return {t:"뜻이 비슷한 한자",ask:a,big:true,opts:shuffle([b,...pool]),ans:b,c:a,cs:[a,b],hz:true,fb:`<b class="hz">${a}</b>(${hunum(HM[a])}) ≒ <b class="hz">${b}</b>(${hunum(HM[b])})`} }
+function qSound(h,set){ const same=shuffle(H.filter(x=>x[0]!==h[0]&&x[2]===h[2]&&x[1]!==h[1]&&(!set||set.has(x[0]))));
+  if(!same.length) return qHun(h);
+  const b=same[0], pool=near(h).filter(x=>x[2]!==h[2]).slice(0,3).map(x=>x[0]);
+  return {t:"소리가 같은 한자",ask:h[0],big:true,opts:shuffle([b[0],...pool]),ans:b[0],c:h[0],cs:[h[0],b[0]],hz:true,fb:`<b class="hz">${h[0]}</b>(${hunum(h)}) · <b class="hz">${b[0]}</b>(${hunum(b)}) — 소리는 ‘${h[2]}’로 같고 뜻이 달라요`} }
 const pairsIn=set=>PAIRS.filter(p=>set.has(p[0])&&set.has(p[1]));
+const synIn=set=>SYN.filter(p=>set.has(p[0])&&set.has(p[1]));
+const soundIn=cs=>{ const set=new Set(cs.map(h=>h[0])); return cs.filter(h=>cs.some(x=>x[0]!==h[0]&&x[2]===h[2]&&x[1]!==h[1])) };
 function quizFor(n,focus){
   const L=learned(); if(!L.length) return [];
   const set=new Set(L.map(h=>h[0]));
@@ -303,6 +326,9 @@ function quizFor(n,focus){
   if(S.goal<8&&n>=8){ const ps=pairsIn(set); const ex=[];
     if(ps.length) ex.push(qPair(ps[Math.floor(Math.random()*ps.length)]));
     if(ws.length) ex.push(Math.random()<.5?qFill(ws[(wi+1)%ws.length]):qMean(ws[(wi+2)%ws.length]));
+    if(S.goal<7&&n>=10){ const ss=synIn(set), wl=wordsFor(new Set(lvChars(EXAM[S.goal].write).filter(h=>set.has(h[0])).map(h=>h[0])));
+      if(S.goal<=6&&ss.length&&Math.random()<.5) ex.push(qSyn(ss[Math.floor(Math.random()*ss.length)]));
+      else if(wl.length) ex.push(qWrite(wl[Math.floor(Math.random()*wl.length)])); }
     ex.forEach((q,k)=>{ qs[n-2-k]=q }); }
   const oc=pick.filter(h=>nStroke(h[0])>=3).slice(0,6);
   if(n>=6&&oc.length){ qs[n-1]=qOrder(oc[Math.floor(Math.random()*oc.length)]); }
@@ -319,6 +345,10 @@ function examQs(g){
   for(let i=0;i<(m.pair||0);i++) qs.push(ps.length?qPair(ps[i%ps.length]):qHun(H_()));
   for(let i=0;i<(m.fill||0);i++) qs.push(qFill(W_()));
   for(let i=0;i<(m.mean||0);i++) qs.push(qMean(W_()));
+  if(m.write){ const wset=new Set(lvChars(E.write).map(h=>h[0])); const wl=shuffle(wordsFor(wset));
+    for(let i=0;i<m.write;i++) qs.push(wl.length?qWrite(wl[i%wl.length]):qChar(H_())); }
+  const ss=shuffle(synIn(set)); for(let i=0;i<(m.syn||0);i++) qs.push(ss.length?qSyn(ss[i%ss.length]):qHun(H_()));
+  const sd=shuffle(soundIn(cs)); for(let i=0;i<(m.sound||0);i++) qs.push(sd.length?qSound(sd[i%sd.length],set):qHun(H_()));
   const oc=hs.filter(h=>nStroke(h[0])>=3);
   for(let i=0;i<m.order;i++) qs.push(qOrder(oc[i]));
   return qs;
@@ -350,7 +380,8 @@ document.getElementById("msX").onclick=close;
 function progHTML(){ const n=M.items.length; return Array.from({length:n},(_,i)=>`<i class="${i<M.i?"on":i===M.i?"now":""}"></i>`).join("") }
 
 function cardHTML(h,step){
-  const note=NOTE[h[0]], ws=W.filter(w=>w[0].includes(h[0])).slice(0,4);
+  const note=NOTE[h[0]], km=(KMC[h[0]]||[]).map(x=>WM[x]).filter(Boolean);
+  const ws=km.concat(W.filter(w=>w[0].includes(h[0])&&!km.includes(w)).slice(0,Math.max(0,4-km.length)));
   return `<span class="chip">새 한자 ${step}</span>
   <div class="mdo">소리 내어 읽고, 따라 써 봐요</div>
   <div class="big">
@@ -358,6 +389,7 @@ function cardHTML(h,step){
     <div class="hun">${h[1]} <em>${h[2]}</em></div>
     <button class="say" data-say="${esc(hunum(h))}">🔊 듣기</button>
     ${note?`<div class="tip" style="margin-top:8px">💡 ${esc(note)}</div>`:""}
+    ${km.length?`<div class="kmtag">📒 깨미쌤 오늘의 단어</div>`:""}
     ${ws.length?`<div class="words">${ws.map(w=>`<span><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
   </div>
   ${ORI[h[0]]?`<div class="ori"><span class="tg">${ORI[h[0]][0]}</span><b>왜 이런 모양일까?</b><br>${esc(ORI[h[0]][1])}<small>${ORI[h[0]][0]}: ${SIX[ORI[h[0]][0]]}</small></div>`:""}
@@ -373,7 +405,7 @@ function qHTML(q,label){
     return `<button class="${c}" data-pick="${esc(x)}">${q.hz?`<span class="hz">${x}</span>`:esc(x)}</button>` }).join("");
   const askHTML=q.svg?q.svg:q.big?`<div class="hz g" style="font-size:${q.word?(q.ask.length>2?64:84):120}px">${q.ask}</div>`:`<div class="hun" style="font-size:36px">${esc(q.ask)}</div>`;
   return `<span class="chip qz">${label} · ${q.t}</span>
-  <div class="mdo">${q.t==="훈음 고르기"?"이 한자의 뜻과 소리는?":q.t==="한자 찾기"?"알맞은 한자를 골라요":q.t==="필순"?"빨간 획은 몇 번째로 쓸까요?":q.t==="상대어"?"뜻이 반대(상대)되는 한자는?":q.t==="한자어 완성"?"□에 알맞은 한자는?":q.t==="뜻풀이"?"이 한자어의 뜻은?":"한자어를 어떻게 읽을까요?"}</div>
+  <div class="mdo">${q.t==="훈음 고르기"?"이 한자의 뜻과 소리는?":q.t==="한자 찾기"?"알맞은 한자를 골라요":q.t==="필순"?"빨간 획은 몇 번째로 쓸까요?":q.t==="상대어"?"뜻이 반대(상대)되는 한자는?":q.t==="한자어 완성"?"□에 알맞은 한자는?":q.t==="뜻풀이"?"이 한자어의 뜻은?":q.t==="한자 쓰기"?"이 낱말을 한자로 쓰면?":q.t==="뜻이 비슷한 한자"?"뜻이 비슷한 한자는?":q.t==="소리가 같은 한자"?"소리는 같고 뜻이 다른 한자는?":"한자어를 어떻게 읽을까요?"}</div>
   <div class="big">${askHTML}${q.sub?`<div class="hun" style="font-size:24px;color:var(--soft)">(${esc(q.sub)})</div>`:""}</div>
   <div class="opts ${q.hz||q.t==="필순"?"grid2":""}" style="${q.t==="뜻풀이"?"font-size:17px":""}">${o}</div>
   ${M.pick!=null?`<div class="fb">${M.pick===q.ans?"⭕ 맞았어요! ":"❌ 다시 보자! "}${q.fb}</div><button class="go" data-next>${M.i+1<M.items.length?"다음 →":"끝내기"}</button>`:""}`;
@@ -484,12 +516,12 @@ document.getElementById("lvsel").addEventListener("click",e=>{ const b=e.target.
   if(S.dy&&S.dy.d===ymd()&&!S.dy.stamp&&!(S.dy.step>0)) S.dy=null;   // 아직 시작 안 했으면 오늘 새 한자를 다시 고른다
   save(); render(); });
 document.getElementById("lvTabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(!b) return; viewLv=+b.dataset.v; render(); });
-const desc={8:"독음 24 · 훈음 24 · 필순 2",7.5:"독음 22 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2",7:"독음 32 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2"};
+const desc={6.5:"독음 32 · 훈음 29 · 한자 쓰기 10 · 상대어 2 · 완성 2 · 뜻풀이 2 · 필순 3",6:"독음 33 · 훈음 22 · 한자 쓰기 20 · 상대어 3 · 완성 3 · 동의어 2 · 동음이의어 2 · 뜻풀이 2 · 필순 3",8:"독음 24 · 훈음 24 · 필순 2",7.5:"독음 22 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2",7:"독음 32 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2"};
 function render(){
   const t=ymd(), d=(S.dy&&S.dy.d===t)?S.dy:null, g=S.goal, E=EXAM[g];
   const cs=lvChars(g), got=cs.filter(h=>S.kn[h[0]]).length, left=cs.length-got;
   document.getElementById("heroP").innerHTML=`한국어문회 한자능력검정시험 <b>${LVN[g]}</b> (한자 ${cs.length}자) 준비<br>매일 새 한자 5자 + 복습 퀴즈 10문제, 10분이면 끝나요.`;
-  document.getElementById("lvsel").innerHTML=[8,7.5,7].map(x=>`<button class="${x===g?"on":""}" data-g="${x}">${LVN[x]}</button>`).join("");
+  document.getElementById("lvsel").innerHTML=LVS.map(x=>`<button class="${x===g?"on":""}" data-g="${x}">${LVN[x]}</button>`).join("");
   const last=[...S.ex].reverse().find(x=>(x.lv||8)===g);
   document.getElementById("goal").innerHTML=`<span>🎯 합격선 ${E.pass}/${E.n}</span><span>📖 ${got}/${cs.length}자</span>${last?`<span>📝 최근 모의시험 ${last.n}점</span>`:""}`;
   document.getElementById("exInfo").innerHTML=`실제 ${LVN[g]}처럼 <b>${E.n}문제</b> (${desc[g]}). <b>${E.pass}개 이상</b> 맞으면 합격이에요. ${cs.length}자를 다 배운 뒤에 보면 좋아요.`;
@@ -497,10 +529,10 @@ function render(){
   document.getElementById("todayLabel").textContent=t.slice(5).replace("-","월 ")+"일";
   document.getElementById("todayN").innerHTML=d&&d.stamp?"<b style='color:#087f5b'>완료 ✓</b>":"약 10분";
   const nn=d?d.news.length:Math.min(5,left), s1=d?Math.min(d.step||0,d.news.length):0;
-  const qtypes=g<8?"훈음 · 독음 · 상대어 · 뜻풀이 · 필순":"훈음 · 한자 찾기 · 한자어 읽기 · 필순";
+  const qtypes=g<7?"훈음 · 독음 · 한자 쓰기 · 상대어 · 필순":g<8?"훈음 · 독음 · 상대어 · 뜻풀이 · 필순":"훈음 · 한자 찾기 · 한자어 읽기 · 필순";
   document.getElementById("steps").innerHTML=nn?
     `<div class="${d&&s1>=d.news.length?"ok":""}">① 새 한자 ${nn}자<small>${d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>${qtypes}</small></div>`:
-    `<div class="${d&&d.stamp?"ok":""}">① ${LVN[g]} ${cs.length}자 다 배웠어요!<small>${g>7?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>약한 한자 먼저 나와요</small></div>`;
+    `<div class="${d&&d.stamp?"ok":""}">① ${LVN[g]} ${cs.length}자 다 배웠어요!<small>${g>6?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>약한 한자 먼저 나와요</small></div>`;
   const b=document.getElementById("goBtn");
   b.textContent=d&&d.stamp?"✓ 오늘 완료 — 한 번 더 복습하기":(d&&d.step?"이어서 하기":"오늘 미션 시작");
   b.className="go"+(d&&d.stamp?" done":"");
@@ -508,9 +540,9 @@ function render(){
   const n=(S.sk.last===t||S.sk.last===y)?S.sk.n:0;
   document.getElementById("stN").textContent=n; document.getElementById("pStreak").textContent="🔥 "+n+"일";
   document.getElementById("week").innerHTML=Array.from({length:7},(_,i)=>{ const dd=ymd(new Date(Date.now()-(6-i)*864e5)); return `<i class="${days.has(dd)?"on":""}"></i>` }).join("");
-  const v=viewLv||(lvChars(8).every(h=>S.kn[h[0]])&&g<8?(H.filter(h=>h[6]===7.5).every(h=>S.kn[h[0]])&&g<7.5?7:7.5):8);
+  const v=viewLv||LVS.find(x=>x<=8&&x>=g&&!H.filter(h=>h[6]===x).every(h=>S.kn[h[0]]))||g;
   const vs=H.filter(h=>h[6]===v), vg=vs.filter(h=>S.kn[h[0]]).length;
-  document.getElementById("lvTabs").innerHTML=[8,7.5,7].map(x=>{ const xs=H.filter(h=>h[6]===x); return `<button class="${x===v?"on":""}" data-v="${x}">${LVN[x]} ${xs.filter(h=>S.kn[h[0]]).length}/${xs.length}</button>` }).join("");
+  document.getElementById("lvTabs").innerHTML=LVS.map(x=>{ const xs=H.filter(h=>h[6]===x); return `<button class="${x===v?"on":""}" data-v="${x}">${LVN[x]} ${xs.filter(h=>S.kn[h[0]]).length}/${xs.length}</button>` }).join("");
   document.getElementById("allN").textContent=vg; document.getElementById("allBar").style.width=(vg/vs.length*100)+"%";
   document.querySelector("#allN").parentElement.lastChild.textContent=" / "+vs.length;
   document.getElementById("chars").innerHTML=vs.map(h=>`<button class="l${lv(h[0])}" data-c="${h[0]}"><span class="hz">${h[0]}</span><small>${S.kn[h[0]]?hunum(h):"?"}</small></button>`).join("");
