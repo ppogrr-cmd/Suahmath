@@ -236,7 +236,7 @@ fetch("/api/hsync").then(r=>r.ok?r.json():null).then(j=>{ if(j){ merge(j); save(
 const AU=new Audio(); AU.preload="auto";
 function sayKo(t){
   try{ AU.pause() }catch(e){}
-  AU.src="/api/tts?v=sunhi&r=0.9&t="+encodeURIComponent(t);
+  AU.src="https://suahstudy.vercel.app/api/tts?v=sunhi&r=0.9&t="+encodeURIComponent(t);
   AU.play().catch(()=>{ if("speechSynthesis" in window){ const u=new SpeechSynthesisUtterance(t); u.lang="ko-KR"; u.rate=.9; speechSynthesis.cancel(); speechSynthesis.speak(u) } });
 }
 
