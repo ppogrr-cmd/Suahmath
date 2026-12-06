@@ -93,6 +93,8 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .words span small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .kmtag{margin-top:12px;font-size:12px;font-weight:800;color:var(--soft);text-align:left}
 .kmtag+.words{margin-top:6px}
+.words span.km{background:#fff9db;border-color:#ffe066}
+.kmk{background:#fff9db;border:1px solid #ffe066;border-radius:6px;padding:0 4px}
 .pad{position:relative;margin:14px auto 0;width:min(100%,300px);aspect-ratio:1;border-radius:22px;background:#fff;box-shadow:0 0 0 2px #e3ddf7 inset;overflow:hidden;touch-action:none}
 .pad .hz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(66vw,220px);color:#ece7fb;pointer-events:none;user-select:none}
 .pad .cross{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#f1edfd,#f1edfd) center/1px 100% no-repeat,linear-gradient(#f1edfd,#f1edfd) center/100% 1px no-repeat}
@@ -381,7 +383,7 @@ function progHTML(){ const n=M.items.length; return Array.from({length:n},(_,i)=
 
 function cardHTML(h,step){
   const note=NOTE[h[0]], km=(KMC[h[0]]||[]).map(x=>WM[x]).filter(Boolean);
-  const ws=km.concat(W.filter(w=>w[0].includes(h[0])&&!km.includes(w)).slice(0,Math.max(0,4-km.length)));
+  const ws=km.concat(W.filter(w=>w[0].includes(h[0])&&!km.includes(w)));   // 깨미쌤 단어 먼저, 나머지 모두
   return `<span class="chip">새 한자 ${step}</span>
   <div class="mdo">소리 내어 읽고, 따라 써 봐요</div>
   <div class="big">
@@ -389,8 +391,7 @@ function cardHTML(h,step){
     <div class="hun">${h[1]} <em>${h[2]}</em></div>
     <button class="say" data-say="${esc(hunum(h))}">🔊 듣기</button>
     ${note?`<div class="tip" style="margin-top:8px">💡 ${esc(note)}</div>`:""}
-    ${km.length?`<div class="kmtag">📒 깨미쌤 오늘의 단어</div>`:""}
-    ${ws.length?`<div class="words">${ws.map(w=>`<span><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
+    ${ws.length?`<div class="kmtag">활용 단어 ${ws.length}개${km.length?` · <span class="kmk">노란 칸</span> = 깨미쌤 오늘의 단어`:""}</div><div class="words">${ws.map(w=>`<span class="${km.includes(w)?"km":""}"><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
   </div>
   ${ORI[h[0]]?`<div class="ori"><span class="tg">${ORI[h[0]][0]}</span><b>왜 이런 모양일까?</b><br>${esc(ORI[h[0]][1])}<small>${ORI[h[0]][0]}: ${SIX[ORI[h[0]][0]]}</small></div>`:""}
   <div class="sec">✍️ 쓰는 순서 <small>모두 ${nStroke(h[0])}획</small></div>
