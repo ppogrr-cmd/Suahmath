@@ -41,7 +41,8 @@ export default async function handler(req, res) {
     if (req.method === "POST") {
       const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
       const cur = await read();
-      const merged = { kn: mergeNew(cur.kn, b.kn), dy: mergeDaily(cur.dy, b.dy), sk: mergeStreak(cur.sk, b.sk), ex: mergeEx(cur.ex, b.ex) };
+      const g = (b.gt || 0) > (cur.gt || 0) ? b : cur;   // 목표 급수: 나중에 바꾼 쪽
+      const merged = { kn: mergeNew(cur.kn, b.kn), dy: mergeDaily(cur.dy, b.dy), sk: mergeStreak(cur.sk, b.sk), ex: mergeEx(cur.ex, b.ex), goal: g.goal || 8, gt: g.gt || 0 };
       await kv(`set/${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(merged) });
       return res.status(200).json(merged);
     }
