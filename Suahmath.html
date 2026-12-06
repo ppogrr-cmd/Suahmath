@@ -2495,7 +2495,7 @@ var UNITLOOK={"곱셈":["×","#5c7cfa","#4263eb"],"나눗셈":["÷","#4f9dff","#
   "규칙 찾기":["⋯","#66d9e8","#1098ad"],"분수의 덧셈과 뺄셈":["+½","#da77f2","#ae3ec9"],
   "삼각형":["△","#ff922b","#e8590c"],"소수의 덧셈과 뺄셈":["0.1","#4dabf7","#1c7ed6"],"사각형":["▱","#94d82d","#5c940d"],
   "꺾은선그래프":["📈","#f783ac","#d6336c"],"다각형":["⬠","#9775fa","#6741d9"]};
-var MIS_N=5, REWARD=10, kTab="home", kClosetTab="all", S=null;
+var MIS_N=10, REWARD=10, kTab="home", kClosetTab="all", S=null;
 
 function G(){
   if(!prog._g) prog._g={coins:20,inv:[],v:2,streak:0,lastDay:"",mDay:"",mIds:[],mI:0,mDone:false,last:0};
@@ -2543,14 +2543,14 @@ function renderKid(){
   ensureMission();
   var g=G(), all=items(), st=stars(all);
   $("kStreak").textContent="🔥 "+streakNow()+"일";
-  var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, md=g.mDone?MIS_N:done, td=logRange(0,0);
+  var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, md=g.mDone?tot:done, td=logRange(0,0);
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
   $("kBubble").textContent=!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":
-    (done===MIS_N-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":sn>=2?sn+"일째 이어 오고 있어":"수아야, 오늘도 해볼까?");
+    (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":sn>=2?sn+"일째 이어 오고 있어":"수아야, 오늘도 해볼까?");
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
   function ms(lb,v,gl){ return '<div class="ms '+(v>=gl?"ok":"")+'"><div class="n">'+Math.min(v,gl)+'<span>/'+gl+'</span></div><div class="lb">'+lb+'</div></div>' }
-  $("kMiss").innerHTML=ms("미션 문제",md,MIS_N)+ms("맞힌 문제",td.r||0,MIS_N)+ms("⭐ 정복",td.c||0,1);
+  $("kMiss").innerHTML=ms("미션 문제",md,tot||MIS_N)+ms("맞힌 문제",td.r||0,tot||MIS_N)+ms("⭐ 정복",td.c||0,1);
   var wk=""; for(var i=-6;i<=0;i++){ var L=(g.log||{})[dayStr(i)]; wk+='<i class="'+(L&&L.s?"on":"")+'"></i>' }
   $("kStk").innerHTML='<b><em>'+sn+'</em>일 연속</b><span>최고 '+Math.max(g.best||0,sn)+'일</span><span class="wk">'+wk+'</span>';
   $("kGo").textContent=g.mDone?"한 세트 더":(done?"이어서 풀기":"미션 시작");
