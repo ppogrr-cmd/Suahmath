@@ -12,8 +12,9 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/hanja/hanzi-writer.min.js"></script>
-<script src="/hanja/strokes.js?v=2"></script>
+<script src="/hanja/strokes.js?v=3"></script>
 <script src="/hanja/data7.js?v=1"></script>
+<script src="/hanja/data6.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -50,11 +51,11 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .streak b{color:var(--ink);font-size:16px}
 .week{margin-left:auto;display:flex;gap:5px}.week i{width:11px;height:11px;border-radius:50%;background:#ece7fb}.week i.on{background:var(--subj)}
 .bar{height:10px;border-radius:6px;background:#ece7fb;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--subj);border-radius:6px}
-.tabs{display:flex;gap:6px;margin:4px 0 10px}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
 .tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:800;color:#4a5170}
 .tabs button.on{background:var(--subj);border-color:var(--subj);color:#fff}
-.lvsel{display:flex;gap:6px;margin-top:12px}
-.lvsel button{border:0;border-radius:99px;padding:7px 14px;font-size:14px;font-weight:800;background:rgba(255,255,255,.18);color:#fff}
+.lvsel{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.lvsel button{border:0;border-radius:99px;padding:7px 12px;font-size:14px;font-weight:800;background:rgba(255,255,255,.18);color:#fff}
 .lvsel button.on{background:#fff;color:var(--subj-s)}
 .chars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .chars button{border:0;border-radius:16px;padding:8px 2px 7px;background:#f5f2ff;text-align:center}
@@ -88,6 +89,8 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .words span{border-radius:14px;background:#f8f7fc;border:1px solid var(--line);padding:7px 11px;font-size:14px}
 .words span .hz{font-size:20px;margin-right:5px}
+.words span.kw{background:#fff9db;border-color:#ffe066}.words span.kw .hz::before{content:"📘";font-size:12px;margin-right:2px}
+.kwl{font-size:11px;color:var(--soft);margin-top:6px}
 .words span small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .pad{position:relative;margin:14px auto 0;width:min(100%,300px);aspect-ratio:1;border-radius:22px;background:#fff;box-shadow:0 0 0 2px #e3ddf7 inset;overflow:hidden;touch-action:none}
 .pad .hz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(66vw,220px);color:#ece7fb;pointer-events:none;user-select:none}
@@ -202,12 +205,24 @@ if(window.H7){
   const have=new Set(W.map(w=>w[0])); H7.W.forEach(w=>{ if(!have.has(w[0])) W.push(w) });
   Object.assign(ORI,H7.ORI); Object.assign(NOTE,H7.NOTE);
 }
-const PAIRS=(window.H7&&H7.PAIRS)||[];
-const LVN={8:"8급",7.5:"7급Ⅱ",7:"7급"};
+if(window.H6){
+  H6.H.forEach(h=>H.push(h));
+  const have=new Set(W.map(w=>w[0])); H6.W.forEach(w=>{ if(!have.has(w[0])) W.push(w) });
+  Object.assign(ORI,H6.ORI); Object.assign(NOTE,H6.NOTE);
+}
+const KW=(window.H6&&H6.KW)||{};                       // 교재 「오늘의 단어」
+const ODD=new Set([...((window.H6&&H6.ODD)||"")]);      // 한국 쓰기와 획수가 다른 글자
+const PAIRS=[...((window.H7&&H7.PAIRS)||[]),...((window.H6&&H6.PAIRS)||[])];
+const LVS=[8,7.5,7,6.5,6];
+const LVN={8:"8급",7.5:"7급Ⅱ",7:"7급",6.5:"6급Ⅱ",6:"6급"};
 /* 급수별 시험: 문항 수, 합격선, 유형별 문항 */
 const EXAM={8:{n:50,pass:35,mix:{word:24,hun:24,order:2}},
             7.5:{n:60,pass:42,mix:{word:22,hun:30,pair:2,fill:2,mean:2,order:2}},
-            7:{n:70,pass:49,mix:{word:32,hun:30,pair:2,fill:2,mean:2,order:2}}};
+            7:{n:70,pass:49,mix:{word:32,hun:30,pair:2,fill:2,mean:2,order:2}},
+            6.5:{n:80,pass:56,mix:{word:32,hun:29,write:10,pair:2,fill:2,mean:2,order:3}},
+            6:{n:90,pass:63,mix:{word:33,hun:25,write:20,pair:3,fill:3,mean:3,order:3}}};
+/* 쓰기 배정 한자: 6급Ⅱ는 8급 50자, 6급은 7급까지 150자 */
+const WRITE_LV={6.5:8,6:7};
 const HM=Object.fromEntries(H.map(h=>[h[0],h]));
 const hunum=h=>h[1]+" "+h[2];
 
@@ -303,7 +318,8 @@ function quizFor(n,focus){
     if(ps.length) ex.push(qPair(ps[Math.floor(Math.random()*ps.length)]));
     if(ws.length) ex.push(Math.random()<.5?qFill(ws[(wi+1)%ws.length]):qMean(ws[(wi+2)%ws.length]));
     ex.forEach((q,k)=>{ qs[n-2-k]=q }); }
-  const oc=pick.filter(h=>nStroke(h[0])>=3).slice(0,6);
+  if(WRITE_LV[S.goal]&&n>=8){ const wc=L.filter(h=>h[6]>=WRITE_LV[S.goal]&&(window.HJS||{})[h[0]]); if(wc.length) qs[0]=qWrite(wc[Math.floor(Math.random()*wc.length)]); }
+  const oc=pick.filter(h=>nStroke(h[0])>=3&&!ODD.has(h[0])).slice(0,6);
   if(n>=6&&oc.length){ qs[n-1]=qOrder(oc[Math.floor(Math.random()*oc.length)]); }
   return qs;
 }
@@ -318,10 +334,17 @@ function examQs(g){
   for(let i=0;i<(m.pair||0);i++) qs.push(ps.length?qPair(ps[i%ps.length]):qHun(H_()));
   for(let i=0;i<(m.fill||0);i++) qs.push(qFill(W_()));
   for(let i=0;i<(m.mean||0);i++) qs.push(qMean(W_()));
-  const oc=hs.filter(h=>nStroke(h[0])>=3);
+  for(let i=0;i<(m.write||0);i++){ const ws_=shuffle(lvChars(WRITE_LV[g]).filter(h=>(window.HJS||{})[h[0]])); qs.push(qWrite(ws_[i%ws_.length])); }
+  const oc=hs.filter(h=>nStroke(h[0])>=3&&!ODD.has(h[0]));
   for(let i=0;i<m.order;i++) qs.push(qOrder(oc[i]));
   return qs;
 }
+
+/* 한자 쓰기: 훈음을 보고 빈 칸에 직접 쓴다 (본보기 없이) */
+function qWrite(h){ const ws=W.filter(w=>w[0].includes(h[0])&&w[0].length>1);
+  const w=ws.length?ws[Math.floor(Math.random()*ws.length)]:null;
+  return {t:"한자 쓰기",write:true,c:h[0],ans:h[0],ask:hunum(h),sub:w?`${w[1]} — ${w[0].replace(h[0],"□")}`:"",
+    fb:`<b class="hz">${h[0]}</b> (${hunum(h)})${w?` · ${w[0]} ${w[1]}`:""}`} }
 
 /* ===== 획 그림 (1024칸 좌표, 위아래 뒤집힘) ===== */
 const nStroke=c=>((window.HJS||{})[c]||{strokes:[]}).strokes.length;
@@ -332,7 +355,7 @@ function strokeSVG(c,upto,hi,cls){
 }
 const orderSVGs=c=>Array.from({length:nStroke(c)},(_,i)=>strokeSVG(c,i,i)).join("");
 function qOrder(h){
-  const n=nStroke(h[0]); if(n<3) return qHun(h);
+  const n=nStroke(h[0]); if(n<3||ODD.has(h[0])) return qHun(h);
   const k=1+Math.floor(Math.random()*(n-1));
   const ans=String(k+1), set=new Set([ans]);
   while(set.size<Math.min(4,n)){ set.add(String(1+Math.floor(Math.random()*n))); }
@@ -349,7 +372,9 @@ document.getElementById("msX").onclick=close;
 function progHTML(){ const n=M.items.length; return Array.from({length:n},(_,i)=>`<i class="${i<M.i?"on":i===M.i?"now":""}"></i>`).join("") }
 
 function cardHTML(h,step){
-  const note=NOTE[h[0]], ws=W.filter(w=>w[0].includes(h[0])).slice(0,3);
+  const note=NOTE[h[0]], WM=new Map(W.map(w=>[w[0],w]));
+  const kw=(KW[h[0]]||[]).map(x=>WM.get(x)).filter(Boolean);
+  const ws=[...kw,...W.filter(w=>w[0].includes(h[0])&&!kw.includes(w))].slice(0,Math.max(4,kw.length));
   return `<span class="chip">새 한자 ${step}</span>
   <div class="mdo">소리 내어 읽고, 따라 써 봐요</div>
   <div class="big">
@@ -358,10 +383,11 @@ function cardHTML(h,step){
     <button class="say" data-say="${esc(hunum(h))}">🔊 듣기</button>
     ${note?`<div class="tip" style="margin-top:8px">💡 ${esc(note)}</div>`:""}
     <div><span class="zhc">중국어 <b>${h[3]||h[0]}</b> ${h[4]}${h[3]?" · 획을 줄인 글자":""}</span></div>
-    ${ws.length?`<div class="words">${ws.map(w=>`<span><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
+    ${ws.length?`<div class="words">${ws.map(w=>`<span class="${kw.includes(w)?"kw":""}"><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>${kw.length?`<div class="kwl">📘 = 교재 「오늘의 단어」</div>`:""}`:""}
   </div>
   ${ORI[h[0]]?`<div class="ori"><span class="tg">${ORI[h[0]][0]}</span><b>왜 이런 모양일까?</b><br>${esc(ORI[h[0]][1])}<small>${ORI[h[0]][0]}: ${SIX[ORI[h[0]][0]]}</small></div>`:""}
-  <div class="sec">✍️ 쓰는 순서 <small>모두 ${nStroke(h[0])}획</small></div>
+  ${nStroke(h[0])?`<div class="sec">✍️ 쓰는 순서 <small>모두 ${nStroke(h[0])}획</small></div>`:`<div class="tip">이 글자는 아직 획순 그림이 없어요. 교재를 보고 써 봐요.</div>`}
+  ${ODD.has(h[0])?`<div class="tip" style="margin:-4px 0 8px">⚠️ 그림은 중국식 모양이라, 우리 교과서(${"道近運速通遠".includes(h[0])?"辶은 점이 둘":"示 모양"})로 쓰면 ${nStroke(h[0])+1}획이에요.</div>`:""}
   <div class="order">${orderSVGs(h[0])}</div>
   <div class="sec">✏️ 직접 써 보기 <small>순서가 틀리면 다시 알려 줘요</small></div>
   <div class="wr" id="wr"></div>
@@ -369,8 +395,14 @@ function cardHTML(h,step){
   <button class="go" data-next>${M&&M.view?"닫기":"다 썼어요 →"}</button>`;
 }
 function qHTML(q,label){
-  const o=q.opts.map(x=>{ let c=""; if(M.pick!=null){ if(x===q.ans) c="ok"; else if(x===M.pick) c="no"; }
+  const o=(q.opts||[]).map(x=>{ let c=""; if(M.pick!=null){ if(x===q.ans) c="ok"; else if(x===M.pick) c="no"; }
     return `<button class="${c}" data-pick="${esc(x)}">${q.hz?`<span class="hz">${x}</span>`:esc(x)}</button>` }).join("");
+  if(q.write) return `<span class="chip qz">${label} · ${q.t}</span>
+  <div class="mdo">뜻과 소리에 맞는 한자를 직접 써요</div>
+  <div class="big"><div class="hun" style="font-size:34px">${esc(q.ask)}</div>${q.sub?`<div class="tip" style="margin-top:6px">${esc(q.sub)}</div>`:""}</div>
+  <div class="wr" id="qwr"></div>
+  <div class="padbar"><span id="qwMsg">${M.pick!=null?"":"1획부터 써 보세요"}</span><span style="flex:1"></span>${M.pick==null?`<button data-giveup>모르겠어요</button>`:""}</div>
+  ${M.pick!=null?`<div class="fb">${M.pick===q.ans?"⭕ 잘 썼어요! ":"❌ 이렇게 써요! "}${q.fb}</div><button class="go" data-next>${M.i+1<M.items.length?"다음 →":"끝내기"}</button>`:""}`;
   const askHTML=q.svg?q.svg:q.big?`<div class="hz g" style="font-size:${q.word?(q.ask.length>2?64:84):120}px">${q.ask}</div>`:`<div class="hun" style="font-size:36px">${esc(q.ask)}</div>`;
   return `<span class="chip qz">${label} · ${q.t}</span>
   <div class="mdo">${q.t==="훈음 고르기"?"이 한자의 뜻과 소리는?":q.t==="한자 찾기"?"알맞은 한자를 골라요":q.t==="필순"?"빨간 획은 몇 번째로 쓸까요?":q.t==="상대어"?"뜻이 반대(상대)되는 한자는?":q.t==="한자어 완성"?"□에 알맞은 한자는?":q.t==="뜻풀이"?"이 한자어의 뜻은?":"한자어를 어떻게 읽을까요?"}</div>
@@ -385,20 +417,16 @@ function draw(){
   if(it.k==="new") mb.innerHTML=cardHTML(HM[it.c],`${M.i+1} / ${M.nNew}`);
   else mb.innerHTML=qHTML(it.q, M.exam?`${M.i+1} / ${M.items.length}`:`퀴즈 ${M.i-M.nNew+1} / ${M.items.length-M.nNew}`);
   if(it.k==="new"){ setupWriter(it.c); if(!M.heard){ M.heard=1; setTimeout(()=>sayKo(hunum(HM[it.c])),250) } }
+  if(it.k==="q"&&it.q.write) setupQWrite(it.q);
   mb.scrollTop=0; ms.scrollTop=0;
 }
 mb.addEventListener("click",e=>{
   const s=e.target.closest("[data-say]"); if(s) return sayKo(s.dataset.say);
   if(e.target.closest("#wrAni")) return HW&&HW.animateCharacter();
   if(e.target.closest("#wrQuiz")) return (wrRound=0,startWQuiz());
+  if(e.target.closest("[data-giveup]")&&M.pick==null) return answer("?");
   const p=e.target.closest("[data-pick]");
-  if(p&&M.pick==null){
-    const it=M.items[M.i], q=it.q; M.pick=p.dataset.pick; const ok=M.pick===q.ans;
-    if(ok) M.right++; else M.wrong.push(q);
-    if(!M.exam){ (q.cs||[q.c]).forEach(c=>{ if(S.kn[c]) touch(c,ok) }); }
-    if(q.t!=="한자어 읽기"&&!M.exam) sayKo(HM[q.c]?hunum(HM[q.c]):"");
-    return draw();
-  }
+  if(p&&M.pick==null) return answer(p.dataset.pick);
   if(e.target.closest("[data-next]")){
     if(M.view) return close();
     const it=M.items[M.i];
@@ -410,6 +438,15 @@ mb.addEventListener("click",e=>{
     M.i++; M.pick=null; draw();
   }
 });
+function answer(v){
+  {
+    const it=M.items[M.i], q=it.q; M.pick=v; const ok=M.pick===q.ans;
+    if(ok) M.right++; else M.wrong.push(q);
+    if(!M.exam){ (q.cs||[q.c]).forEach(c=>{ if(S.kn[c]) touch(c,ok) }); }
+    if(q.t!=="한자어 읽기"&&!M.exam) sayKo(HM[q.c]?hunum(HM[q.c]):"");
+    return draw();
+  }
+}
 function finish(){
   prog.innerHTML=progHTML();
   if(M.exam){
@@ -431,6 +468,21 @@ function finish(){
 
 /* 직접 써 보기 — 획 순서까지 확인해 준다 (hanzi-writer) */
 let HW=null;
+/* 쓰기 문제 판: 본보기 없이 쓰고, 틀린 횟수가 적으면 정답 */
+let QW=null;
+function setupQWrite(q){
+  const el=document.getElementById("qwr"); QW=null; if(!el||!window.HanziWriter||!(window.HJS||{})[q.c]) return;
+  const w=Math.round(el.getBoundingClientRect().width)||280, done=M.pick!=null;
+  QW=HanziWriter.create(el,q.c,{width:w,height:w,padding:Math.round(w*.08),showOutline:done,showCharacter:done,
+    strokeColor:"#1f2a4d",outlineColor:"#e3ddf7",drawingColor:"#5435b8",drawingWidth:Math.max(14,w/18),highlightColor:"#f59f00",
+    strokeAnimationSpeed:1.2,delayBetweenStrokes:200,charDataLoader:(ch,ok)=>ok(HJS[ch])});
+  if(done){ if(M.pick!==q.ans) QW.animateCharacter(); return; }
+  const n=nStroke(q.c), lim=Math.max(2,Math.floor(n/3)), me=QW, msg=document.getElementById("qwMsg");
+  QW.quiz({showHintAfterMisses:3,leniency:1.2,
+    onCorrectStroke:d=>{ if(msg) msg.textContent=`${d.strokeNum+1} / ${n}획 ✓` },
+    onMistake:d=>{ if(msg) msg.textContent=d.totalMistakes>lim?"조금 어려웠지? 끝까지 써 보자":"다시 생각해 봐요 ✍️" },
+    onComplete:d=>{ if(QW!==me||M.pick!=null) return; setTimeout(()=>answer(d.totalMistakes<=lim?q.ans:"?"),500) }});
+}
 const WR_N=3;   // 한 글자를 3번 써 본다
 let wrRound=0;
 function setupWriter(c){
@@ -484,12 +536,13 @@ document.getElementById("lvsel").addEventListener("click",e=>{ const b=e.target.
   if(S.dy&&S.dy.d===ymd()&&!S.dy.stamp&&!(S.dy.step>0)) S.dy=null;   // 아직 시작 안 했으면 오늘 새 한자를 다시 고른다
   save(); render(); });
 document.getElementById("lvTabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(!b) return; viewLv=+b.dataset.v; render(); });
-const desc={8:"독음 24 · 훈음 24 · 필순 2",7.5:"독음 22 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2",7:"독음 32 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2"};
+const desc={8:"독음 24 · 훈음 24 · 필순 2",7.5:"독음 22 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2",7:"독음 32 · 훈음 30 · 상대어 2 · 한자어 완성 2 · 뜻풀이 2 · 필순 2",
+  6.5:"독음 32 · 훈음 29 · 한자 쓰기 10 · 상대어 2 · 완성 2 · 뜻풀이 2 · 필순 3",6:"독음 33 · 훈음 25 · 한자 쓰기 20 · 상대어 3 · 완성 3 · 뜻풀이 3 · 필순 3"};
 function render(){
   const t=ymd(), d=(S.dy&&S.dy.d===t)?S.dy:null, g=S.goal, E=EXAM[g];
   const cs=lvChars(g), got=cs.filter(h=>S.kn[h[0]]).length, left=cs.length-got;
   document.getElementById("heroP").innerHTML=`한국어문회 한자능력검정시험 <b>${LVN[g]}</b> (한자 ${cs.length}자) 준비<br>매일 새 한자 5자 + 복습 퀴즈 10문제, 10분이면 끝나요.`;
-  document.getElementById("lvsel").innerHTML=[8,7.5,7].map(x=>`<button class="${x===g?"on":""}" data-g="${x}">${LVN[x]}</button>`).join("");
+  document.getElementById("lvsel").innerHTML=LVS.map(x=>`<button class="${x===g?"on":""}" data-g="${x}">${LVN[x]}</button>`).join("");
   const last=[...S.ex].reverse().find(x=>(x.lv||8)===g);
   document.getElementById("goal").innerHTML=`<span>🎯 합격선 ${E.pass}/${E.n}</span><span>📖 ${got}/${cs.length}자</span>${last?`<span>📝 최근 모의시험 ${last.n}점</span>`:""}`;
   document.getElementById("exInfo").innerHTML=`실제 ${LVN[g]}처럼 <b>${E.n}문제</b> (${desc[g]}). <b>${E.pass}개 이상</b> 맞으면 합격이에요. ${cs.length}자를 다 배운 뒤에 보면 좋아요.`;
@@ -497,10 +550,10 @@ function render(){
   document.getElementById("todayLabel").textContent=t.slice(5).replace("-","월 ")+"일";
   document.getElementById("todayN").innerHTML=d&&d.stamp?"<b style='color:#087f5b'>완료 ✓</b>":"약 10분";
   const nn=d?d.news.length:Math.min(5,left), s1=d?Math.min(d.step||0,d.news.length):0;
-  const qtypes=g<8?"훈음 · 독음 · 상대어 · 뜻풀이 · 필순":"훈음 · 한자 찾기 · 한자어 읽기 · 필순";
+  const qtypes=g<7?"쓰기 · 훈음 · 독음 · 상대어 · 필순":g<8?"훈음 · 독음 · 상대어 · 뜻풀이 · 필순":"훈음 · 한자 찾기 · 한자어 읽기 · 필순";
   document.getElementById("steps").innerHTML=nn?
     `<div class="${d&&s1>=d.news.length?"ok":""}">① 새 한자 ${nn}자<small>${d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>${qtypes}</small></div>`:
-    `<div class="${d&&d.stamp?"ok":""}">① ${LVN[g]} ${cs.length}자 다 배웠어요!<small>${g>7?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>약한 한자 먼저 나와요</small></div>`;
+    `<div class="${d&&d.stamp?"ok":""}">① ${LVN[g]} ${cs.length}자 다 배웠어요!<small>${g>6?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>약한 한자 먼저 나와요</small></div>`;
   const b=document.getElementById("goBtn");
   b.textContent=d&&d.stamp?"✓ 오늘 완료 — 한 번 더 복습하기":(d&&d.step?"이어서 하기":"오늘 미션 시작");
   b.className="go"+(d&&d.stamp?" done":"");
@@ -508,9 +561,9 @@ function render(){
   const n=(S.sk.last===t||S.sk.last===y)?S.sk.n:0;
   document.getElementById("stN").textContent=n; document.getElementById("pStreak").textContent="🔥 "+n+"일";
   document.getElementById("week").innerHTML=Array.from({length:7},(_,i)=>{ const dd=ymd(new Date(Date.now()-(6-i)*864e5)); return `<i class="${days.has(dd)?"on":""}"></i>` }).join("");
-  const v=viewLv||(lvChars(8).every(h=>S.kn[h[0]])&&g<8?(H.filter(h=>h[6]===7.5).every(h=>S.kn[h[0]])&&g<7.5?7:7.5):8);
+  const v=viewLv||LVS.find(x=>x>=g&&!H.filter(h=>h[6]===x).every(h=>S.kn[h[0]]))||g;
   const vs=H.filter(h=>h[6]===v), vg=vs.filter(h=>S.kn[h[0]]).length;
-  document.getElementById("lvTabs").innerHTML=[8,7.5,7].map(x=>{ const xs=H.filter(h=>h[6]===x); return `<button class="${x===v?"on":""}" data-v="${x}">${LVN[x]} ${xs.filter(h=>S.kn[h[0]]).length}/${xs.length}</button>` }).join("");
+  document.getElementById("lvTabs").innerHTML=LVS.map(x=>{ const xs=H.filter(h=>h[6]===x); return `<button class="${x===v?"on":""}" data-v="${x}">${LVN[x]} ${xs.filter(h=>S.kn[h[0]]).length}/${xs.length}</button>` }).join("");
   document.getElementById("allN").textContent=vg; document.getElementById("allBar").style.width=(vg/vs.length*100)+"%";
   document.querySelector("#allN").parentElement.lastChild.textContent=" / "+vs.length;
   document.getElementById("chars").innerHTML=vs.map(h=>`<button class="l${lv(h[0])}" data-c="${h[0]}"><span class="hz">${h[0]}</span><small>${S.kn[h[0]]?hunum(h):"?"}</small></button>`).join("");
