@@ -26,7 +26,7 @@
 | `data6.js` | 6급Ⅱ·6급 150자: `window.H6 = {H, W, ORI, NOTE, PAIRS, SYN}` (SYN = 동의어 쌍) |
 | `kaemi.js` | 깨미쌤(스쿨닷츠) 「초등 어휘력의 기초 필수 한자 180자」 1~36강 '오늘의 단어': `window.KM = {C: {글자: [단어…]}, W: [[한자어, 읽기, 뜻], …]}` |
 | `words.js` | kjw 전용 추가 활용 단어 186개 `window.WX = [[한자어, 읽기, 뜻], …]` — 한자마다 단어가 4개 이상 되게 채운 것 |
-| `strokes.js` | 300자 획 데이터 `window.HJS = {글자: {strokes, medians}}` (hanzi-writer-data 2.0.1, 한국 필순으로 일부 수정 — 7장 참고) |
+| `strokes.js` | 300자 획 데이터 `window.HJS = {글자: {strokes, medians}}` (animCJK 한국 한자 graphicsKo — 7장 참고) |
 | `hanzi-writer.min.js` | hanzi-writer 3.7.3 (MIT). 따라 쓰기·획순 |
 | `api/hsync.js` | 기록 동기화 API. Upstash 키 **`hanja-kjw`** |
 | `api/tts.js` | 한국어 AI 목소리 (Azure Neural TTS, `ko-KR-SunHiNeural`). 만든 소리는 Upstash `tts:<sha1>`에 캐시 |
@@ -76,11 +76,11 @@
 - 수정 후 확인: `kjw/` 폴더에서 `python3 -m http.server`로 띄우고 Playwright로 열어 본다 (`/api/**`는 막고 테스트). `<script>` 블록은 `node --check`.
 
 ## 7. 남은 일 / 참고
-- 필순: hanzi-writer 데이터는 중국 표준이라, 깨미쌤 자료(1~36강, 한국 필순)와 한 글자씩 대조해 고쳤다 (2026-12-06).
-  - 획 순서 변경: 右·有(丿 먼저), 長(丨 먼저), 出(가운데 丨 먼저), 萬·藥(艹을 一丨一丨 순서로)
-  - 艹를 4획으로 쪼갬: 花·草·英·苦 (가로획을 가운데에서 잘라 두 획으로)
-  - 데이터에 없는 글자: 窓 = 窗의 穴 + 公의 厶 + 思의 心을 이어 붙임, 飮 = 飲, 淸 = 清 획 사용
-  - 깨미쌤 자료에 없는 6급 글자는 데이터 그대로 (다르면 strokes.js에서 순서만 바꾸면 된다)
+- 필순: `strokes.js`는 **animCJK 한국 한자 데이터**(graphicsKo.txt, https://github.com/parsimonhi/animCJK, Arphic PL·LGPL)로 300자를 만든다 (2026-12-06). 형식은 hanzi-writer-data와 같다.
+  - 艹는 깨미쌤 교재처럼 4획(一丨一丨)으로 쪼갬: 花 草 英 苦 萬 藥 (graphicsKo는 3획)
+  - 教는 graphicsKo에 없어서 敎 데이터를 씀
+  - 한국식이라 辶(道 近 運 速 通 遠)·礻(祖 社 神 禮)·阝(部 郡 陽)·廴(庭) 등은 중국 데이터보다 1획 많다
+  - 새 급수를 넣을 때도 graphicsKo에서 가져온다 (8·7·6·5급, 4급 일부 등 약 535자)
 - 깨미쌤 자료 142자 중 6급 밖의 12자(好 耳 鼻 己 羊 魚 犬 牛 馬 氷 雨 雷)와 漢은 글자 카드가 없다. 그 단어는 들어 있는 다른 글자 카드에 보인다.
 - 나중에 저장소까지 완전히 나누고 싶으면: 새 GitHub 저장소를 만들고 `kjw/` 내용을 루트로 옮긴 뒤, Vercel kjwstudy의 Git 연결을 새 저장소로 바꾸고 Root Directory를 `./`로 바꾸면 된다.
-- 다음 급수(5급Ⅱ 등)를 넣을 때는 data6.js와 같은 형식으로 데이터 파일을 만들어 index.html의 `[window.H7,window.H6]` 목록에 더하고, `strokes.js`에 획 데이터를 추가(`npm pack hanzi-writer-data@2.0.1`), `LVS`·`LVN`·`EXAM`·`desc`를 늘린다.
+- 다음 급수(5급Ⅱ 등)를 넣을 때는 data6.js와 같은 형식으로 데이터 파일을 만들어 index.html의 `[window.H7,window.H6]` 목록에 더하고, `strokes.js`에 획 데이터를 추가(animCJK graphicsKo.txt), `LVS`·`LVN`·`EXAM`·`desc`를 늘린다.
