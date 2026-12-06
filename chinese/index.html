@@ -119,6 +119,14 @@ button{font-family:inherit;cursor:pointer}
 .ptabs button{flex:1;border:0;border-radius:99px;padding:9px;font-weight:800;font-size:14px;background:none;color:#7a8099}
 .ptabs button.on{background:var(--subj);color:#fff}
 .pnote{margin:14px 2px 10px;font-size:14px;color:#4a5170;line-height:1.5}
+.crit{margin-top:8px;background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 0 0 1px #f0dada inset}
+.crit summary{font-weight:800;color:var(--subj);cursor:pointer}
+.crit p{margin:6px 0;font-size:13px}
+.prow.kr{align-items:flex-start}
+.mrate{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mrate button{border:0;border-radius:99px;background:#fff5f5;box-shadow:0 0 0 1px #ffc9c9 inset;padding:6px 10px;font-size:13px}
+.mrate button.on{background:#e03131;box-shadow:none}
+.momst{font-size:13px;font-weight:700;color:#c92a2a;margin-bottom:6px}
 .prow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(31,42,77,.05)}
 .prow.has{box-shadow:0 0 0 2px #ffc9c9 inset}
 .pz{flex:1;font-family:"Noto Sans SC","PingFang SC",sans-serif;font-size:19px;line-height:1.3}
@@ -796,7 +804,29 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 /* 미션 순서는 난이도 순: 쉬운 교재 → 쉬운 그림책 → 어려운 교재 → 어려운 그림책 (책 안에서는 원래 순서 유지) */
 const LEVEL={"轻松学中文|1a":1,"轻松学中文|1b":2,"301구|上":3,"爷爷一定有办法":3.5,"饺子":4,"301구|下":5,"米食乐":6,"妈妈的一碗汤":7,"陀螺":8,"豆腐":8.5,"瓷器":9,"茶":10};
 function lvOf(s){ return LEVEL[s.b+"|"+s.l] ?? LEVEL[s.b] ?? 50; }
-/* 오늘 읽을 10문장: 아직 안 읽은 문장을 난이도 순서대로, 다 읽었으면 적게 읽은 문장부터 */
+/* ===== 별점과 복습 =====
+   별점은 두 가지: 수아가 스스로 매긴 것(s, d=날짜)과 엄마가 녹음을 듣고 매긴 것(m, md=그 녹음 날짜).
+   엄마 평가가 있으면 엄마 것이 먼저. 단, 엄마가 들은 녹음보다 뒤에 수아가 또 읽었으면 엄마가 새 녹음을 들을 때까지 수아 것을 쓴다.
+   ⭐⭐⭐ 엄마랑 똑같아요 → 다시 안 나옴 / ⭐⭐ 조금 어색해요 → 3일 뒤 / ⭐ 많이 어색해요 → 다음 날 */
+function mergeStar(a,b){
+  if(!b) return a; a=a||{};
+  const kid=(b.t||0)>(a.t||0)?b:a, mom=(b.mt||0)>(a.mt||0)?b:a;
+  const n={s:kid.s,t:kid.t,d:kid.d}; if(mom.mt) Object.assign(n,{m:mom.m,mt:mom.mt,md:mom.md,mk:mom.mk}); return n;
+}
+function score(id){
+  const x=stars[id]; if(!x) return null;
+  if(x.m && (!x.d || (x.md||"")>=x.d)) return {n:x.m, by:"mom", d:x.md};
+  return x.s ? {n:x.s, by:"kid", d:x.d} : null;
+}
+const GAP={1:1, 2:3};          // 별 1개는 1일 뒤, 2개는 3일 뒤 다시
+function dueReview(){
+  const t=ymd();
+  return SENT.filter(s=>{ const c=score(s.id); return c && c.n<3 && c.d && dayDiff(c.d,t)>=GAP[c.n]; })
+    .sort((a,b)=>score(a.id).n-score(b.id).n || (score(a.id).d<score(b.id).d?-1:1));
+}
+function dayDiff(a,b){ return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5); }
+const REVIEW_MAX=5;            // 하루 10문장 중 복습은 최대 5문장
+/* 오늘 읽을 10문장: 복습할 문장(별 1·2개) 먼저 최대 5개 → 나머지는 아직 안 읽은 문장을 난이도 순서대로 */
 function rollDay(){
   /* 같은 날이라도 문장이 비어 있으면(교재를 넣기 전에 열었던 날) 다시 고른다 */
   const ok = daily.d===ymd() && daily.ids.length && daily.ids.every(id=>byId(id));
@@ -804,9 +834,11 @@ function rollDay(){
   if(daily.d===ymd() && daily.stamp) return;
   const fresh=SENT.map((s,i)=>[s,i]).filter(([s])=>!rd[s.id])
     .sort((a,b)=>lvOf(a[0])-lvOf(b[0]) || a[1]-b[1]).map(([s])=>s);
-  let ids=fresh.slice(0,DAY_N).map(s=>s.id);
+  let ids=dueReview().slice(0,REVIEW_MAX).map(s=>s.id);
+  ids=ids.concat(fresh.filter(s=>!ids.includes(s.id)).slice(0,DAY_N-ids.length).map(s=>s.id));
   if(ids.length<DAY_N){
-    const old=[...SENT].filter(s=>!ids.includes(s.id)).sort((a,b)=>(rd[a.id]||0)-(rd[b.id]||0));
+    const done=id=>{ const c=score(id); return c && c.n>=3; };   // 엄마랑 똑같은 문장은 다시 안 나옴
+    const old=[...SENT].filter(s=>!ids.includes(s.id)&&!done(s.id)).sort((a,b)=>(rd[a.id]||0)-(rd[b.id]||0));
     ids=ids.concat(old.slice(0,DAY_N-ids.length).map(s=>s.id));
   }
   daily={d:ymd(),n:0,ids,stamp:false}; save(); push();
@@ -832,7 +864,7 @@ function applyRemote(o){
     if(r.d>daily.d) daily=r;
     else if(r.d===daily.d){ if((r.n||0)>daily.n){ daily.n=r.n; daily.ids=r.ids&&r.ids.length?r.ids:daily.ids; } daily.stamp=daily.stamp||!!r.stamp; }
   }
-  for(const [k,v] of Object.entries(o.st||{})) if(!stars[k]||(v&&(v.t||0)>(stars[k].t||0))) stars[k]=v;
+  for(const [k,v] of Object.entries(o.st||{})) stars[k]=mergeStar(stars[k],v);
   const s=o.sk||{};
   if((s.last||"")>(streak.last||"")){ streak.n=s.n; streak.last=s.last; }
   streak.best=Math.max(streak.best||0,s.best||0);
@@ -1092,7 +1124,7 @@ function setRec(st){
   el.innerHTML =
     st==="ready" ? `<button class="mic" data-a="recGo">🎙️</button><div class="rl">눌러서 녹음하고 따라 읽어요</div>` :
     st==="on"    ? `<button class="mic on" data-a="recEnd">■</button><div class="lvl"><i></i></div><div class="rl">듣고 있어요! 다 읽으면 저절로 멈춰요 <b id="recSec">0초</b></div>` :
-    st==="rate"  ? `<div class="rl">${who} 목소리와 내 목소리, 얼마나 비슷했어요?</div><div class="stars">
+    st==="rate"  ? `${(()=>{ const x=R&&stars[R.ids[R.i]]; return x&&x.m?`<div class="momst">👩 지난번 엄마 평가 ${"⭐".repeat(x.m)}</div>`:"" })()}<div class="rl">${who} 목소리와 내 목소리, 얼마나 비슷했어요?</div><div class="stars">
         <button data-a="star" data-s="3" class="${R.star===3?"on":""}"><b>⭐⭐⭐</b>완전 똑같아요</button>
         <button data-a="star" data-s="2" class="${R.star===2?"on":""}"><b>⭐⭐</b>조금 어색해요</button>
         <button data-a="star" data-s="1" class="${R.star===1?"on":""}"><b>⭐</b>많이 어색해요</button></div>
@@ -1138,7 +1170,7 @@ function rateNow(s, my){
   setRec("rate");
 }
 function doneStar(s, n){
-  R.star=n; stars[s.id]={s:n,t:Date.now(),d:ymd()};
+  R.star=n; stars[s.id]={...(stars[s.id]||{}), s:n, t:Date.now(), d:ymd()};
   rd[s.id]=(rd[s.id]||0)+1;
   if(R.kind==="daily"){ daily.n=R.ids.filter(id=>stars[id]&&stars[id].d===ymd()).length; if(daily.n>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0); } }
   save(); push(); setRec("rate");
@@ -1268,17 +1300,32 @@ function renderPa(){
   if(!PA.kid){ el.innerHTML=tabs+`<div class="pnote">불러오는 중…</div>`;
     fetch("/api/cvoice?list=kid",{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{ PA.kid=Array.isArray(j)?j:[]; renderPa(); }); return; }
   const days=[...new Set(PA.kid.map(x=>x.d))];
-  el.innerHTML=tabs+(days.length?`<div class="pnote">날짜를 누르면 그날 수아가 따라 읽은 녹음을 들을 수 있어요. (60일 보관)</div>`:`<div class="pnote">아직 수아 녹음이 없어요.</div>`)+
+  const todo=PA.kid.filter(x=>{ const st=stars[x.id]||{}; return !(st.mk===x.k); }).length;
+  el.innerHTML=tabs+(days.length?`<div class="pnote">날짜를 누르면 수아 녹음을 듣고 <b>엄마가 별점</b>을 줄 수 있어요. 엄마 별점이 수아 별점보다 먼저 쓰이고, 복습 순서를 정해요. (60일 보관)
+      <details class="crit"><summary>별점 기준 보기</summary>
+      <p><b>⭐⭐⭐ 엄마랑 똑같아요</b> — 성조가 모두 맞고, 글자를 빠뜨리지 않고, 멈추지 않고 자연스럽게 읽음 → <b>다시 안 나와요</b></p>
+      <p><b>⭐⭐ 조금 어색해요</b> — 뜻은 통하지만 성조 1~2개가 틀리거나, 한두 번 멈칫하거나 너무 느림 → <b>3일 뒤 다시</b></p>
+      <p><b>⭐ 많이 어색해요</b> — 성조가 여러 개 틀리거나, 글자를 빠뜨리거나 잘못 읽거나, 끝까지 못 읽음 → <b>다음 날 다시</b></p></details>
+      <div style="margin-top:6px">아직 엄마가 평가 안 한 녹음 <b>${todo}개</b></div></div>`:`<div class="pnote">아직 수아 녹음이 없어요.</div>`)+
     days.map(d=>{ const list=PA.kid.filter(x=>x.d===d), open=PA.day===d;
-      return `<button class="pday ${open?"on":""}" data-p="day" data-d="${d}">${d} · ${list.length}개 ${open?"▲":"▼"}</button>`+
+      const left=list.filter(x=>(stars[x.id]||{}).mk!==x.k).length;
+      return `<button class="pday ${open?"on":""}" data-p="day" data-d="${d}">${d} · ${list.length}개${left?` · <b style="color:#e8590c">평가 ${left}개 남음</b>`:" · ✓ 평가 끝"} ${open?"▲":"▼"}</button>`+
         (open?list.map(x=>{ const s=byId(x.id), ready=!!urlCache["k:"+x.k];
-          return `<div class="prow"><div class="pz">${esc(s?s.zh:x.id)}<small>${fmtT(x.at)} · ${Math.round((x.ms||0)/1000)}초</small></div>
+          const st=stars[x.id]||{}, mine=st.mk===x.k?st.m:0, kidS=st.d===x.d?st.s:0;
+          return `<div class="prow kr"><div class="pz">${esc(s?s.zh:x.id)}<small>${fmtT(x.at)} · ${Math.round((x.ms||0)/1000)}초${kidS?` · 수아 평가 ${"⭐".repeat(kidS)}`:""}</small>
+              <div class="mrate">${[3,2,1].map(n=>`<button class="${mine===n?"on":""}" data-p="mrate" data-k="${x.k}" data-n="${n}">${"⭐".repeat(n)}</button>`).join("")}</div></div>
             <div class="pb"><button data-p="kplay" data-k="${x.k}">${ready?"▶":PA.busy["k"+x.k]?"…":"▶"}</button></div></div>`; }).join(""):""); }).join("");
 }
 document.getElementById("pa").addEventListener("click",e=>{
   const b=e.target.closest("[data-p]"); if(!b) return;
   const p=b.dataset.p, id=b.dataset.id, x=id&&byId(id);
   if(p==="close") return closePa();
+  if(p==="mrate"){
+    const x=(PA.kid||[]).find(r=>r.k===b.dataset.k); if(!x) return;
+    const cur=stars[x.id]||{}, n=+b.dataset.n;
+    stars[x.id]={...cur, m:n, mt:Date.now(), md:x.d, mk:x.k};
+    save(); push(); return renderPa();
+  }
   if(p==="tab"){ PA.tab=b.dataset.t; PA.del=null; if(PA.tab==="kid") PA.kid=null; return renderPa(); }
   if(p==="play" && x){ stopSound(); const u=cachedMom(id); if(u) playUrl(u); else speakP(x.zh,0.75); return; }
   if(p==="rec" && x){

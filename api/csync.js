@@ -30,9 +30,18 @@ function mergeDaily(a, b) {
   const w = (b.n || 0) > (a.n || 0) ? b : a;
   return { d: a.d, n: Math.max(a.n || 0, b.n || 0), ids: (w.ids && w.ids.length ? w.ids : a.ids || b.ids || []), stamp: !!(a.stamp || b.stamp) };
 }
+/* 별점: 수아 평가(s,t,d)와 엄마 평가(m,mt,md,mk)는 각각 더 최근 것이 이긴다 */
 function mergeStars(a = {}, b = {}) {
   const o = { ...a };
-  for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v && (v.t || 0) > (o[k].t || 0))) o[k] = v;
+  for (const [k, v] of Object.entries(b || {})) {
+    if (!v) continue;
+    const c = o[k] || {};
+    const kid = (v.t || 0) > (c.t || 0) ? v : c;
+    const mom = (v.mt || 0) > (c.mt || 0) ? v : c;
+    const n = { s: kid.s, t: kid.t, d: kid.d };
+    if (mom.mt) Object.assign(n, { m: mom.m, mt: mom.mt, md: mom.md, mk: mom.mk });
+    o[k] = n;
+  }
   return o;
 }
 function mergeStreak(a = {}, b = {}) {
