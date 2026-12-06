@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/hanja/hanzi-writer.min.js"></script>
+<script src="/hanja/strokes.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -97,6 +99,17 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .opts button.no{background:#fff5f5;box-shadow:0 0 0 2px #ff8787 inset;color:#c92a2a}
 .fb{margin-top:12px;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.55;background:#fff;box-shadow:0 0 0 1px var(--line) inset}
 .fb b{color:var(--subj-s)}
+.ori{margin-top:12px;text-align:left;border-radius:18px;background:#fff9db;padding:12px 14px;font-size:15px;line-height:1.6}
+.ori .tg{display:inline-block;border-radius:8px;background:#f59f00;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;margin-right:6px;vertical-align:1px}
+.ori small{display:block;color:#8a6d00;font-size:12px;margin-top:2px}
+.sec{font-family:"Jua";font-size:19px;margin:18px 2px 6px;display:flex;align-items:center;gap:8px}
+.sec small{font-family:"Pretendard Variable",sans-serif;font-size:13px;color:var(--soft);font-weight:600}
+.order{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.order svg{width:48px;height:48px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px var(--line) inset}
+.wr{margin:6px auto 0;width:min(100%,300px);aspect-ratio:1;border-radius:22px;background:#fff;box-shadow:0 0 0 2px #e3ddf7 inset;
+  background-image:linear-gradient(#f1edfd,#f1edfd),linear-gradient(#f1edfd,#f1edfd);background-size:1px 100%,100% 1px;background-position:center;background-repeat:no-repeat;touch-action:none}
+.wr svg{display:block}
+.fsvg{width:170px;height:170px;margin:0 auto;display:block}
 .end{text-align:center;padding-top:30px}
 .end .em{font-size:80px}
 .end h2{font-family:"Jua";font-weight:400;font-size:30px;margin:8px 0}
@@ -122,7 +135,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 
   <div class="card">
     <h3>🎯 실전 모의시험</h3>
-    <p class="tip" style="margin-top:0">실제 8급처럼 <b>50문제</b> (한자어 읽기 24 · 훈음 24 · 마지막 2문제). 실제 시험의 마지막 2문제는 <b>필순(획 순서)</b>이라 문제집으로 따로 연습해요. <b>35개 이상</b> 맞으면 합격이에요. 50자를 다 배운 뒤에 보면 좋아요.<br>실제 시험은 답을 직접 쓰니까, 고르기 전에 머릿속으로 먼저 말해 보세요.</p>
+    <p class="tip" style="margin-top:0">실제 8급처럼 <b>50문제</b> (한자어 읽기 24 · 훈음 24 · 필순 2). <b>35개 이상</b> 맞으면 합격이에요. 50자를 다 배운 뒤에 보면 좋아요.<br>실제 시험은 답을 직접 쓰니까, 고르기 전에 머릿속으로 먼저 말해 보세요.</p>
     <button class="go sub" id="exBtn">모의시험 보기</button>
     <div id="exList" style="margin-top:10px"></div>
   </div>
@@ -133,7 +146,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
     <div class="lb"><span>외운 한자</span><span><b id="allN">0</b> / 50</span></div>
     <div class="chars" id="chars" style="margin-top:12px"></div>
     <div class="legend"><span><i style="background:#ebfbee"></i>잘 알아요</span><span><i style="background:#fff4e6"></i>배우는 중</span><span><i style="background:#f5f2ff"></i>아직</span></div>
-    <p class="tip">한자를 누르면 크게 보고 소리를 들을 수 있어요. <b>중국어 칸</b>은 엄마랑 배우는 중국어 글자와 비교해 보는 거예요 — 중국어는 획을 줄인 글자(简体字)를 쓰는 게 많아요.</p>
+    <p class="tip">한자를 누르면 글자가 만들어진 이유와 쓰는 순서를 볼 수 있어요. <b>중국어 칸</b>은 엄마랑 배우는 중국어 글자와 비교해 보는 거예요 — 중국어는 획을 줄인 글자(简体字)를 쓰는 게 많아요.</p>
   </div>
 </div>
 
@@ -153,12 +166,12 @@ const H=[
  ["東","동녘","동","东","dōng",5],["西","서녘","서","","xī",5],["南","남녘","남","","nán",5],["北","북녘","북","","běi",5],["門","문","문","门","mén",5],
  ["大","큰","대","","dà",6],["小","작을","소","","xiǎo",6],["人","사람","인","","rén",6],["民","백성","민","","mín",6],["王","임금","왕","","wáng",6],
  ["父","아비","부","","fù",7],["母","어미","모","","mǔ",7],["兄","형","형","","xiōng",7],["弟","아우","제","","dì",7],["女","계집","녀","","nǚ",7],
- ["外","바깥","외","","wài",8],["寸","마디","촌","","cùn",8],["先","먼저","선","","xiān",8],["生","날","생","","shēng",8],["青","푸를","청","","qīng",8],
+ ["外","바깥","외","","wài",8],["寸","마디","촌","","cùn",8],["先","먼저","선","","xiān",8],["生","날","생","","shēng",8],["靑","푸를","청","青","qīng",8],
  ["白","흰","백","","bái",9],["萬","일만","만","万","wàn",9],["長","긴","장","长","cháng",9],["軍","군사","군","军","jūn",9],["韓","한국","한","韩","hán",9],
  ["國","나라","국","国","guó",10],["學","배울","학","学","xué",10],["校","학교","교","","xiào",10],["教","가르칠","교","","jiào",10],["室","집","실","","shì",10]
 ];
 const NOTE={"金":"성씨일 때는 ‘김’ (金先生 김선생)","六":"六月은 ‘육월’이 아니라 ‘유월’로 읽어요","十":"十月은 ‘십월’이 아니라 ‘시월’로 읽어요",
-  "女":"낱말 맨 앞에서는 ‘여’ (女王 여왕)","年":"낱말 맨 앞에서는 ‘연’ (年長 연장)","六 ":"","北":"‘달아날 배’라는 뜻도 있어요 (8급은 ‘북녘 북’)","韓":"‘나라 한’이라고도 해요"};
+  "女":"낱말 맨 앞에서는 ‘여’ (女王 여왕)","年":"낱말 맨 앞에서는 ‘연’ (年長 연장)","六 ":"","北":"‘달아날 배’라는 뜻도 있어요 (8급은 ‘북녘 북’)","韓":"‘나라 한’이라고도 해요","教":"시험지에는 옛 모양 敎(왼쪽이 爻+子)로 나오기도 해요. 같은 글자예요","靑":"중국어에서는 青으로 써요 (아래가 月)"};
 /* 한자어 [한자, 읽기, 뜻] — 모두 8급 한자로만 된 낱말 */
 const W=[
  ["一月","일월","1월"],["二月","이월","2월"],["三月","삼월","3월"],["四月","사월","4월"],["五月","오월","5월"],["六月","유월","6월"],["七月","칠월","7월"],["八月","팔월","8월"],["九月","구월","9월"],["十月","시월","10월"],
@@ -168,11 +181,14 @@ const W=[
  ["東門","동문","동쪽 문"],["西門","서문","서쪽 문"],["南門","남문","남쪽 문"],["北門","북문","북쪽 문"],["東西","동서","동쪽과 서쪽"],["南北","남북","남쪽과 북쪽"],["西山","서산","서쪽 산"],["大門","대문","집의 큰 문"],
  ["大小","대소","크고 작음"],["人生","인생","사람의 삶"],["大王","대왕","훌륭한 임금"],["王國","왕국","임금이 다스리는 나라"],["國民","국민","나라의 백성"],["民生","민생","국민의 생활"],["小人","소인","어린이"],
  ["父母","부모","아버지와 어머니"],["兄弟","형제","형과 아우"],["母女","모녀","엄마와 딸"],["父女","부녀","아빠와 딸"],["女王","여왕","여자 임금"],["王女","왕녀","임금의 딸"],["長女","장녀","첫째 딸"],["生母","생모","낳아 주신 어머니"],
- ["外國","외국","다른 나라"],["外三寸","외삼촌","엄마의 남자 형제"],["先生","선생","가르치는 분"],["學生","학생","배우는 사람"],["青年","청년","젊은 사람"],["青山","청산","푸른 산"],["先金","선금","미리 내는 돈"],
+ ["外國","외국","다른 나라"],["外三寸","외삼촌","엄마의 남자 형제"],["先生","선생","가르치는 분"],["學生","학생","배우는 사람"],["靑年","청년","젊은 사람"],["靑山","청산","푸른 산"],["先金","선금","미리 내는 돈"],
  ["白人","백인","피부가 흰 사람"],["萬年","만년","아주 오랜 세월"],["萬一","만일","혹시"],["長大","장대","길고 큼"],["國軍","국군","나라의 군대"],["軍人","군인","군대의 사람"],["女軍","여군","여자 군인"],["韓國","한국","우리나라"],["南韓","남한","휴전선 남쪽"],["北韓","북한","휴전선 북쪽"],
  ["中國","중국","중국 나라"],["大學","대학","가장 높은 학교"],["學校","학교","공부하는 곳"],["校門","교문","학교 문"],["校長","교장","학교의 가장 높은 선생님"],["教室","교실","공부하는 방"],["王室","왕실","임금의 집안"],["母校","모교","내가 다닌 학교"],
  ["學年","학년","배우는 해의 단계"],["中學生","중학생","중학교 학생"],["大韓民國","대한민국","우리나라 이름"],["東大門","동대문","서울의 동쪽 큰 문"],["南大門","남대문","서울의 남쪽 큰 문"],["教生","교생","실습하러 온 선생님"],["室長","실장","방의 책임자"]
 ];
+/* 글자가 만들어진 방법 (육서) */
+const ORI={"一": ["지사", "막대기 하나를 가로로 놓은 모양이에요. 그래서 ‘하나’예요."], "二": ["지사", "막대기 두 개를 나란히 놓았어요. ‘둘’이에요."], "三": ["지사", "막대기 세 개! ‘셋’이에요. 가운데 획이 제일 짧아요."], "四": ["가차", "아주 옛날에는 막대기 네 개(亖)로 썼는데 三과 헷갈려서, 다른 모양을 빌려 와 ‘넷’으로 쓰게 됐어요."], "五": ["지사", "하늘(위 가로선)과 땅(아래 가로선) 사이에 X 표시를 한 모양에서 왔어요. ‘다섯’이에요."], "六": ["가차", "원래 지붕이 있는 작은 집 모양이었는데, 소리가 같아서 숫자 ‘여섯’으로 빌려 썼어요."], "七": ["가차", "원래는 十처럼 생긴 ‘자르다’라는 글자였어요. 十과 헷갈리지 않게 아래 끝을 오른쪽으로 구부렸어요."], "八": ["지사", "두 갈래로 쫙 갈라지는 모양이에요. ‘나누다’에서 숫자 ‘여덟’이 됐어요."], "九": ["가차", "구부러진 팔 모양이라는 이야기가 있어요. 소리를 빌려 ‘아홉’으로 써요."], "十": ["지사", "옛날에는 세로 막대 하나로 ‘열’을 나타냈어요. 가운데 점이 점점 길어져서 十이 됐어요."], "月": ["상형", "하늘에 뜬 초승달 모양이에요. 둥근 해(日)와 구별하려고 달은 이지러진 모양으로 그렸어요."], "火": ["상형", "활활 타오르는 불꽃 모양이에요. 양쪽 점 두 개는 튀는 불똥이에요."], "水": ["상형", "가운데로 흐르는 큰 물줄기와 양옆으로 튀는 물방울 모양이에요."], "木": ["상형", "나무 모양! 가로선은 가지, 세로선은 줄기, 아래로 뻗은 두 획은 뿌리예요."], "金": ["형성", "흙(土) 속에 반짝이는 쇠붙이 알갱이(양쪽 점)가 묻혀 있는 모양이에요. 위쪽은 소리를 알려 줘요."], "土": ["상형", "땅(아래 가로선) 위에 흙덩이가 불룩 솟아 있는 모양이에요."], "日": ["상형", "동그란 해 모양이에요. 가운데 선은 해가 빛나는 모습이에요. 네모가 된 건 붓으로 동그라미 그리기가 어려워서예요."], "年": ["형성", "사람이 다 익은 벼를 지고 가는 모양에서 왔어요. 벼를 한 번 거두는 데 걸리는 시간이 ‘한 해’예요."], "山": ["상형", "뾰족한 봉우리 세 개가 솟은 산 모양이에요."], "中": ["지사", "네모 한가운데를 세로선이 쭉 꿰뚫었어요. 그래서 ‘가운데’예요."], "東": ["회의", "해(日)가 나무(木) 사이로 떠오르는 모양이에요. 해가 뜨는 쪽이 ‘동쪽’이죠."], "西": ["상형", "새 둥지 모양이에요. 해가 질 때 새가 둥지로 돌아가서, 해 지는 쪽 ‘서쪽’이 됐어요."], "南": ["가차", "원래 매달아 두드리는 악기 모양이었는데, 방향 ‘남쪽’을 나타내는 데 빌려 썼어요."], "北": ["회의", "두 사람이 서로 등을 맞대고 있는 모양이에요. 해를 바라보고 앉으면 등 뒤가 ‘북쪽’이에요."], "門": ["상형", "양쪽으로 여닫는 문짝 두 개 모양이에요."], "大": ["상형", "사람이 두 팔과 두 다리를 크게 쫙 벌린 모양이에요. 그래서 ‘크다’예요."], "小": ["상형", "작은 알갱이 세 개 모양이에요. 그래서 ‘작다’예요."], "人": ["상형", "옆에서 본 사람이 걸어가는 모양이에요."], "民": ["상형", "글자 모양이 많이 바뀌어서 그림을 알아보기 어려워요. ‘나라를 이루는 많은 사람들(백성)’이라고 기억해요."], "王": ["지사", "하늘·사람·땅을 뜻하는 가로선 세 개를 세로선 하나로 꿰뚫었어요. 셋을 모두 다스리는 사람이 ‘임금’이에요."], "父": ["상형", "손에 도구(돌도끼)를 든 모양이에요. 일하고 가족을 지키는 ‘아버지’예요."], "母": ["상형", "여자(女) 모양에 점 두 개를 더했어요. 아기에게 젖을 먹여 키우는 ‘어머니’예요."], "兄": ["회의", "입(口)을 크게 벌린 사람(儿) 모양이에요. 동생들에게 이것저것 말해 주는 ‘형’이에요."], "弟": ["상형", "막대에 끈을 차례차례 감은 모양이에요. 차례가 뒤인 사람, ‘아우(동생)’예요."], "女": ["상형", "무릎을 꿇고 두 손을 모으고 앉은 여자 모양이에요."], "外": ["회의", "저녁(夕)에 점(卜)을 치는 건 평소와 다른 일이라는 데서, ‘바깥’이라는 뜻이 됐어요."], "寸": ["지사", "손 아래쪽에 점을 찍었어요. 손목에서 맥이 뛰는 곳까지가 손가락 한 마디쯤이라 ‘마디’예요."], "先": ["회의", "사람(儿) 위에 발 모양이 있어요. 남보다 앞서 걸어가니까 ‘먼저’예요."], "生": ["상형", "땅(土)에서 새싹이 쏙 돋아나는 모양이에요. 그래서 ‘나다, 살다’예요."], "靑": ["형성", "새싹(生)처럼 싱싱한 빛깔을 나타내요. 아래쪽은 소리를 알려 줘요. 그래서 ‘푸르다’예요."], "白": ["상형", "해(日) 위로 빛이 비치는 모양이라는 설명이 많아요. 환하게 빛나서 ‘희다’예요."], "萬": ["가차", "원래 전갈 모양이었어요. 전갈은 알을 아주 많이 낳아서 큰 수 ‘만’으로 빌려 썼어요."], "長": ["상형", "머리카락이 길게 자란 할아버지 모양이에요. 그래서 ‘길다’, ‘어른’이에요."], "軍": ["회의", "수레(車)를 빙 둘러싼(冖) 모양이에요. 수레를 지키며 싸우는 ‘군사’예요."], "韓": ["형성", "해가 떠오르는 모양을 담은 부분이 소리를 알려 줘요. 우리나라 ‘한국’의 한이에요."], "國": ["회의", "큰 테두리(囗) 안에서 창(戈)을 들고 땅과 사람을 지키는 모양이에요. 그래서 ‘나라’예요."], "學": ["회의", "두 손으로 가르쳐 주고, 지붕 아래 아이(子)가 배우는 모양이에요. 그래서 ‘배우다’예요."], "校": ["형성", "나무(木)로 지은 집에 사람들이 모여(交) 배우는 곳이에요. 交가 ‘교’ 소리를 알려 줘요."], "教": ["회의", "아이(子)에게 회초리 든 손(攵)으로 가르치는 모양이에요. 그래서 ‘가르치다’예요."], "室": ["형성", "집(宀) 안에 사람이 와서(至) 머무는 곳, ‘방’이에요. 至가 소리를 알려 줘요."]};
+const SIX={"상형":"물건 모양을 본떠 그린 글자","지사":"점이나 선으로 생각을 표시한 글자","회의":"두 글자의 뜻을 합친 글자","형성":"뜻 부분 + 소리 부분을 합친 글자","가차":"소리가 같아서 빌려 쓰는 글자"};
 const HM=Object.fromEntries(H.map(h=>[h[0],h]));
 const hunum=h=>h[1]+" "+h[2];
 
@@ -250,13 +266,32 @@ function quizFor(n,focus){
     if(r===2&&ws.length) qs.push(qWord(ws[wi++%ws.length]));
     else qs.push(r===0?qHun(h):qChar(h));
   }
+  const oc=pick.filter(h=>nStroke(h[0])>=3).slice(0,6);
+  if(n>=6&&oc.length){ qs[n-1]=qOrder(oc[Math.floor(Math.random()*oc.length)]); }
   return qs;
 }
 function examQs(){
   const set=new Set(H.map(h=>h[0])); const ws=shuffle(W);
   const qs=[]; for(let i=0;i<24;i++) qs.push(qWord(ws[i]));
   const hs=shuffle(H); for(let i=0;i<24;i++) qs.push(qHun(hs[i]));
-  qs.push(qChar(hs[24]),qChar(hs[25])); return qs;
+  qs.push(qOrder(hs[24]),qOrder(hs[25])); return qs;
+}
+
+/* ===== 획 그림 (1024칸 좌표, 위아래 뒤집힘) ===== */
+const nStroke=c=>((window.HJS||{})[c]||{strokes:[]}).strokes.length;
+function strokeSVG(c,upto,hi,cls){
+  const d=(window.HJS||{})[c]; if(!d) return "";
+  const p=d.strokes.map((s,i)=>`<path d="${s}" fill="${i===hi?"#f03e3e":i<upto?"#1f2a4d":"#e3ddf7"}"/>`).join("");
+  return `<svg class="${cls||""}" viewBox="0 0 1024 1024"><g transform="translate(0,900) scale(1,-1)">${p}</g></svg>`;
+}
+const orderSVGs=c=>Array.from({length:nStroke(c)},(_,i)=>strokeSVG(c,i,i)).join("");
+function qOrder(h){
+  const n=nStroke(h[0]); if(n<3) return qHun(h);
+  const k=1+Math.floor(Math.random()*(n-1));
+  const ans=String(k+1), set=new Set([ans]);
+  while(set.size<Math.min(4,n)){ set.add(String(1+Math.floor(Math.random()*n))); }
+  return {t:"필순",ask:h[0],svg:strokeSVG(h[0],99,k,"fsvg"),opts:shuffle([...set]).map(x=>x+"번째"),ans:ans+"번째",c:h[0],
+    fb:`<b class="hz">${h[0]}</b>의 빨간 획은 <b>${ans}번째</b>로 써요 (모두 ${n}획)`};
 }
 
 /* ===== 미션 화면 ===== */
@@ -279,18 +314,22 @@ function cardHTML(h,step){
     <div><span class="zhc">중국어 <b>${h[3]||h[0]}</b> ${h[4]}${h[3]?" · 획을 줄인 글자":""}</span></div>
     ${ws.length?`<div class="words">${ws.map(w=>`<span><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
   </div>
-  <div class="pad" id="pad"><div class="cross"></div><div class="hz">${h[0]}</div><canvas></canvas></div>
-  <div class="padbar"><span>✏️ 흐린 글자 위에 3번 따라 써 보기</span><button id="padClr">지우기</button></div>
-  <button class="go" data-next>다 썼어요 →</button>`;
+  ${ORI[h[0]]?`<div class="ori"><span class="tg">${ORI[h[0]][0]}</span><b>왜 이런 모양일까?</b><br>${esc(ORI[h[0]][1])}<small>${ORI[h[0]][0]}: ${SIX[ORI[h[0]][0]]}</small></div>`:""}
+  <div class="sec">✍️ 쓰는 순서 <small>모두 ${nStroke(h[0])}획</small></div>
+  <div class="order">${orderSVGs(h[0])}</div>
+  <div class="sec">✏️ 직접 써 보기 <small>순서가 틀리면 다시 알려 줘요</small></div>
+  <div class="wr" id="wr"></div>
+  <div class="padbar"><button id="wrAni">▶ 획순 보기</button><button id="wrQuiz">다시 쓰기</button><span id="wrMsg"></span></div>
+  <button class="go" data-next>${M&&M.view?"닫기":"다 썼어요 →"}</button>`;
 }
 function qHTML(q,label){
   const o=q.opts.map(x=>{ let c=""; if(M.pick!=null){ if(x===q.ans) c="ok"; else if(x===M.pick) c="no"; }
     return `<button class="${c}" data-pick="${esc(x)}">${q.hz?`<span class="hz">${x}</span>`:esc(x)}</button>` }).join("");
-  const askHTML=q.big?`<div class="hz g" style="font-size:${q.word?(q.ask.length>2?64:84):120}px">${q.ask}</div>`:`<div class="hun" style="font-size:36px">${esc(q.ask)}</div>`;
+  const askHTML=q.svg?q.svg:q.big?`<div class="hz g" style="font-size:${q.word?(q.ask.length>2?64:84):120}px">${q.ask}</div>`:`<div class="hun" style="font-size:36px">${esc(q.ask)}</div>`;
   return `<span class="chip qz">${label} · ${q.t}</span>
-  <div class="mdo">${q.t==="훈음 고르기"?"이 한자의 뜻과 소리는?":q.t==="한자 찾기"?"알맞은 한자를 골라요":"한자어를 어떻게 읽을까요?"}</div>
+  <div class="mdo">${q.t==="훈음 고르기"?"이 한자의 뜻과 소리는?":q.t==="한자 찾기"?"알맞은 한자를 골라요":q.t==="필순"?"빨간 획은 몇 번째로 쓸까요?":"한자어를 어떻게 읽을까요?"}</div>
   <div class="big">${askHTML}</div>
-  <div class="opts ${q.hz?"grid2":""}">${o}</div>
+  <div class="opts ${q.hz||q.t==="필순"?"grid2":""}">${o}</div>
   ${M.pick!=null?`<div class="fb">${M.pick===q.ans?"⭕ 맞았어요! ":"❌ 다시 보자! "}${q.fb}</div><button class="go" data-next>${M.i+1<M.items.length?"다음 →":"끝내기"}</button>`:""}`;
 }
 function draw(){
@@ -299,12 +338,13 @@ function draw(){
   const it=M.items[M.i];
   if(it.k==="new") mb.innerHTML=cardHTML(HM[it.c],`${M.i+1} / ${M.nNew}`);
   else mb.innerHTML=qHTML(it.q, M.exam?`${M.i+1} / ${M.items.length}`:`퀴즈 ${M.i-M.nNew+1} / ${M.items.length-M.nNew}`);
-  if(it.k==="new"){ setupPad(); if(!M.heard){ M.heard=1; setTimeout(()=>sayKo(hunum(HM[it.c])),250) } }
+  if(it.k==="new"){ setupWriter(it.c); if(!M.heard){ M.heard=1; setTimeout(()=>sayKo(hunum(HM[it.c])),250) } }
   mb.scrollTop=0; ms.scrollTop=0;
 }
 mb.addEventListener("click",e=>{
   const s=e.target.closest("[data-say]"); if(s) return sayKo(s.dataset.say);
-  if(e.target.closest("#padClr")) return clearPad();
+  if(e.target.closest("#wrAni")) return HW&&HW.animateCharacter();
+  if(e.target.closest("#wrQuiz")) return startWQuiz();
   const p=e.target.closest("[data-pick]");
   if(p&&M.pick==null){
     const it=M.items[M.i], q=it.q; M.pick=p.dataset.pick; const ok=M.pick===q.ans;
@@ -343,19 +383,24 @@ function finish(){
   document.getElementById("endOk").onclick=close;
 }
 
-/* 따라 쓰기 칸 */
-let ctx=null, drawing=false;
-function setupPad(){
-  const cv=mb.querySelector(".pad canvas"); if(!cv) return;
-  const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
-  cv.width=r.width*dpr; cv.height=r.height*dpr; ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
-  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#5435b8"; ctx.lineWidth=Math.max(8,r.width/28);
-  const pt=e=>{ const b=cv.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top] };
-  cv.onpointerdown=e=>{ drawing=true; cv.setPointerCapture(e.pointerId); const [x,y]=pt(e); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+.1,y+.1); ctx.stroke(); };
-  cv.onpointermove=e=>{ if(!drawing) return; const [x,y]=pt(e); ctx.lineTo(x,y); ctx.stroke(); };
-  cv.onpointerup=cv.onpointercancel=()=>{ drawing=false };
+/* 직접 써 보기 — 획 순서까지 확인해 준다 (hanzi-writer) */
+let HW=null;
+function setupWriter(c){
+  const el=document.getElementById("wr"); HW=null; if(!el||!window.HanziWriter||!(window.HJS||{})[c]) return;
+  const w=Math.round(el.getBoundingClientRect().width)||280;
+  HW=HanziWriter.create(el,c,{width:w,height:w,padding:Math.round(w*.08),showOutline:true,showCharacter:false,
+    strokeColor:"#1f2a4d",outlineColor:"#e3ddf7",drawingColor:"#5435b8",drawingWidth:Math.max(14,w/18),highlightColor:"#f59f00",
+    strokeAnimationSpeed:1,delayBetweenStrokes:250,charDataLoader:(ch,ok)=>ok(HJS[ch])});
+  startWQuiz();
 }
-function clearPad(){ const cv=mb.querySelector(".pad canvas"); if(cv&&ctx) ctx.clearRect(0,0,cv.width,cv.height); }
+function startWQuiz(){
+  if(!HW) return; const msg=document.getElementById("wrMsg");
+  if(msg) msg.textContent="1획부터 써 보세요";
+  HW.quiz({showHintAfterMisses:2,leniency:1.3,
+    onCorrectStroke:d=>{ if(msg) msg.textContent=`${d.strokeNum+1} / ${d.strokeNum+1+d.strokesRemaining}획 ✓` },
+    onMistake:d=>{ if(msg) msg.textContent=d.mistakesOnStroke>=2?"반짝이는 획을 따라 써 봐요":"순서가 달라요! 다시 ✍️" },
+    onComplete:d=>{ if(msg) msg.textContent=d.totalMistakes===0?"완벽해요! 🌟":"다 썼어요! 👏" }});
+}
 
 /* ===== 시작 버튼 ===== */
 document.getElementById("goBtn").onclick=()=>{
@@ -385,7 +430,7 @@ function render(){
   document.getElementById("todayN").innerHTML=d&&d.stamp?"<b style='color:#087f5b'>완료 ✓</b>":"약 10분";
   const s1=d?Math.min(d.step||0,d.news.length):0;
   document.getElementById("steps").innerHTML=nn?
-    `<div class="${d&&s1>=d.news.length?"ok":""}">① 새 한자 ${nn}자<small>${d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>훈음 · 한자 찾기 · 한자어 읽기</small></div>`:
+    `<div class="${d&&s1>=d.news.length?"ok":""}">① 새 한자 ${nn}자<small>${d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>훈음 · 한자 찾기 · 한자어 읽기 · 필순</small></div>`:
     `<div class="${d&&d.stamp?"ok":""}">① 50자 다 배웠어요!<small>이제 복습 퀴즈로 다지기</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>약한 한자 먼저 나와요</small></div>`;
   const b=document.getElementById("goBtn");
   b.textContent=d&&d.stamp?"✓ 오늘 완료 — 한 번 더 복습하기":(d&&d.step?"이어서 하기":"오늘 미션 시작");
