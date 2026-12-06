@@ -12,9 +12,9 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/hanja/hanzi-writer.min.js"></script>
-<script src="/hanja/strokes.js?v=3"></script>
+<script src="/hanja/strokes.js?v=4"></script>
 <script src="/hanja/data7.js?v=1"></script>
-<script src="/hanja/data6.js?v=1"></script>
+<script src="/hanja/data6.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -89,8 +89,6 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .words span{border-radius:14px;background:#f8f7fc;border:1px solid var(--line);padding:7px 11px;font-size:14px}
 .words span .hz{font-size:20px;margin-right:5px}
-.words span.kw{background:#fff9db;border-color:#ffe066}.words span.kw .hz::before{content:"📘";font-size:12px;margin-right:2px}
-.kwl{font-size:11px;color:var(--soft);margin-top:6px}
 .words span small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .pad{position:relative;margin:14px auto 0;width:min(100%,300px);aspect-ratio:1;border-radius:22px;background:#fff;box-shadow:0 0 0 2px #e3ddf7 inset;overflow:hidden;touch-action:none}
 .pad .hz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(66vw,220px);color:#ece7fb;pointer-events:none;user-select:none}
@@ -374,7 +372,7 @@ function progHTML(){ const n=M.items.length; return Array.from({length:n},(_,i)=
 function cardHTML(h,step){
   const note=NOTE[h[0]], WM=new Map(W.map(w=>[w[0],w]));
   const kw=(KW[h[0]]||[]).map(x=>WM.get(x)).filter(Boolean);
-  const ws=[...kw,...W.filter(w=>w[0].includes(h[0])&&!kw.includes(w))].slice(0,Math.max(4,kw.length));
+  const ws=[...kw,...W.filter(w=>w[0].includes(h[0])&&!kw.includes(w))];   // 교재 단어 먼저, 나머지 모두
   return `<span class="chip">새 한자 ${step}</span>
   <div class="mdo">소리 내어 읽고, 따라 써 봐요</div>
   <div class="big">
@@ -383,11 +381,10 @@ function cardHTML(h,step){
     <button class="say" data-say="${esc(hunum(h))}">🔊 듣기</button>
     ${note?`<div class="tip" style="margin-top:8px">💡 ${esc(note)}</div>`:""}
     <div><span class="zhc">중국어 <b>${h[3]||h[0]}</b> ${h[4]}${h[3]?" · 획을 줄인 글자":""}</span></div>
-    ${ws.length?`<div class="words">${ws.map(w=>`<span class="${kw.includes(w)?"kw":""}"><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>${kw.length?`<div class="kwl">📘 = 교재 「오늘의 단어」</div>`:""}`:""}
+    ${ws.length?`<div class="words">${ws.map(w=>`<span><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
   </div>
   ${ORI[h[0]]?`<div class="ori"><span class="tg">${ORI[h[0]][0]}</span><b>왜 이런 모양일까?</b><br>${esc(ORI[h[0]][1])}<small>${ORI[h[0]][0]}: ${SIX[ORI[h[0]][0]]}</small></div>`:""}
   ${nStroke(h[0])?`<div class="sec">✍️ 쓰는 순서 <small>모두 ${nStroke(h[0])}획</small></div>`:`<div class="tip">이 글자는 아직 획순 그림이 없어요. 교재를 보고 써 봐요.</div>`}
-  ${ODD.has(h[0])?`<div class="tip" style="margin:-4px 0 8px">⚠️ 그림은 중국식 모양이라, 우리 교과서(${"道近運速通遠".includes(h[0])?"辶은 점이 둘":"示 모양"})로 쓰면 ${nStroke(h[0])+1}획이에요.</div>`:""}
   <div class="order">${orderSVGs(h[0])}</div>
   <div class="sec">✏️ 직접 써 보기 <small>순서가 틀리면 다시 알려 줘요</small></div>
   <div class="wr" id="wr"></div>
