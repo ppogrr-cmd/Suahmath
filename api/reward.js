@@ -15,7 +15,7 @@ const SHOP = [
 // 부모 비밀번호 — 번호 대신 암호화한 값만 둔다 (sha256("suahstudy-reward:" + 번호))
 const PIN_HASH = "304c81c932b760caa3f027b88625bf212f15a2a6810381218b39868a670f746e";
 const pinOk = (p) => createHash("sha256").update("suahstudy-reward:" + String(p || "")).digest("hex") === PIN_HASH;
-const SUBJ = { math: "수학", eng: "영어", zh: "중국어" };
+const SUBJ = { math: "수학", eng: "영어", zh: "중국어", hj: "한자" };
 const BASE = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 

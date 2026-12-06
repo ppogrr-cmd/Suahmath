@@ -4,7 +4,7 @@
 import crypto from "crypto";
 const BASE = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const VOICES = { ana: "en-US-AnaNeural", ava: "en-US-AvaNeural", jenny: "en-US-JennyNeural", emma: "en-US-EmmaNeural", aria: "en-US-AriaNeural", andrew: "en-US-AndrewNeural" };
+const VOICES = { ana: "en-US-AnaNeural", ava: "en-US-AvaNeural", jenny: "en-US-JennyNeural", emma: "en-US-EmmaNeural", aria: "en-US-AriaNeural", andrew: "en-US-AndrewNeural", sunhi: "ko-KR-SunHiNeural" };
 async function kv(cmd) {
   const r = await fetch(BASE(), { method: "POST", headers: { Authorization: `Bearer ${TOKEN()}`, "Content-Type": "application/json" }, body: JSON.stringify(cmd) });
   return r.json();
@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     let b64 = null;
     if (BASE()) { const j = await kv(["GET", key]); b64 = j && j.result; }
     if (!b64) {
-      const ssml = `<speak version="1.0" xml:lang="en-US"><voice name="${voice}"><prosody rate="${Math.round((rate - 1) * 100)}%">${xml(text)}</prosody></voice></speak>`;
+      const ssml = `<speak version="1.0" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}"><prosody rate="${Math.round((rate - 1) * 100)}%">${xml(text)}</prosody></voice></speak>`;
       const r = await fetch(`https://${REG}.tts.speech.microsoft.com/cognitiveservices/v1`, {
         method: "POST",
         headers: { "Ocp-Apim-Subscription-Key": KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "suahstudy" },
