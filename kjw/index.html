@@ -13,6 +13,7 @@
 <script src="/hanzi-writer.min.js"></script>
 <script src="/strokes.js?v=2"></script>
 <script src="/data7.js?v=1"></script>
+<script src="/words.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -84,7 +85,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .say{border:0;border-radius:99px;background:#f0ebff;color:var(--subj-s);padding:9px 16px;font-weight:800;font-size:15px;margin-top:8px}
 .zhc{display:inline-flex;gap:6px;align-items:center;margin-top:10px;border-radius:12px;background:#fff5f5;color:#c92a2a;padding:6px 11px;font-size:13px;font-weight:700}
 .zhc b{font-size:18px;font-family:"Noto Serif KR",serif}
-.words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:left}
 .words span{border-radius:14px;background:#f8f7fc;border:1px solid var(--line);padding:7px 11px;font-size:14px}
 .words span .hz{font-size:20px;margin-right:5px}
 .words span small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
@@ -151,7 +152,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
     <div class="lb"><span>외운 한자</span><span><b id="allN">0</b> / 50</span></div>
     <div class="chars" id="chars" style="margin-top:12px"></div>
     <div class="legend"><span><i style="background:#ebfbee"></i>잘 알아요</span><span><i style="background:#fff4e6"></i>배우는 중</span><span><i style="background:#f5f2ff"></i>아직</span></div>
-    <p class="tip">한자를 누르면 글자가 만들어진 이유와 쓰는 순서를 볼 수 있어요. <b>중국어 칸</b>은 엄마랑 배우는 중국어 글자와 비교해 보는 거예요 — 중국어는 획을 줄인 글자(简体字)를 쓰는 게 많아요.</p>
+    <p class="tip">한자를 누르면 글자가 만들어진 이유와 쓰는 순서를 볼 수 있어요.</p>
   </div>
 </div>
 
@@ -162,7 +163,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 
 <script>
 /* ===== 8급 배정 한자 50자 (한국어문회) =====
-   [한자, 훈, 음, 중국어(간체), 병음, 묶음(하루 5자)] */
+   [한자, 훈, 음, (안 씀: 간체), (안 씀: 병음), 묶음(하루 5자)] */
 const H=[
  ["一","한","일","","yī",1],["二","두","이","","èr",1],["三","석","삼","","sān",1],["四","넉","사","","sì",1],["五","다섯","오","","wǔ",1],
  ["六","여섯","륙","","liù",2],["七","일곱","칠","","qī",2],["八","여덟","팔","","bā",2],["九","아홉","구","","jiǔ",2],["十","열","십","","shí",2],
@@ -176,7 +177,7 @@ const H=[
  ["國","나라","국","国","guó",10],["學","배울","학","学","xué",10],["校","학교","교","","xiào",10],["教","가르칠","교","","jiào",10],["室","집","실","","shì",10]
 ];
 const NOTE={"金":"성씨일 때는 ‘김’ (金先生 김선생)","六":"六月은 ‘육월’이 아니라 ‘유월’로 읽어요","十":"十月은 ‘십월’이 아니라 ‘시월’로 읽어요",
-  "女":"낱말 맨 앞에서는 ‘여’ (女王 여왕)","年":"낱말 맨 앞에서는 ‘연’ (年長 연장)","六 ":"","北":"‘달아날 배’라는 뜻도 있어요 (8급은 ‘북녘 북’)","韓":"‘나라 한’이라고도 해요","教":"시험지에는 옛 모양 敎(왼쪽이 爻+子)로 나오기도 해요. 같은 글자예요","靑":"중국어에서는 青으로 써요 (아래가 月)"};
+  "女":"낱말 맨 앞에서는 ‘여’ (女王 여왕)","年":"낱말 맨 앞에서는 ‘연’ (年長 연장)","六 ":"","北":"‘달아날 배’라는 뜻도 있어요 (8급은 ‘북녘 북’)","韓":"‘나라 한’이라고도 해요","教":"시험지에는 옛 모양 敎(왼쪽이 爻+子)로 나오기도 해요. 같은 글자예요","靑":"‘푸를 청’ — 옛 모양 그대로 靑으로 써요 (靑山 청산, 靑年 청년)"};
 /* 한자어 [한자, 읽기, 뜻] — 모두 8급 한자로만 된 낱말 */
 const W=[
  ["一月","일월","1월"],["二月","이월","2월"],["三月","삼월","3월"],["四月","사월","4월"],["五月","오월","5월"],["六月","유월","6월"],["七月","칠월","7월"],["八月","팔월","8월"],["九月","구월","9월"],["十月","시월","10월"],
@@ -201,6 +202,7 @@ if(window.H7){
   const have=new Set(W.map(w=>w[0])); H7.W.forEach(w=>{ if(!have.has(w[0])) W.push(w) });
   Object.assign(ORI,H7.ORI); Object.assign(NOTE,H7.NOTE);
 }
+if(window.WX){ const hv=new Set(W.map(w=>w[0])); WX.forEach(w=>{ if(!hv.has(w[0])) W.push(w) }); }
 const PAIRS=(window.H7&&H7.PAIRS)||[];
 const LVN={8:"8급",7.5:"7급Ⅱ",7:"7급"};
 /* 급수별 시험: 문항 수, 합격선, 유형별 문항 */
@@ -236,7 +238,7 @@ fetch("/api/hsync").then(r=>r.ok?r.json():null).then(j=>{ if(j){ merge(j); save(
 const AU=new Audio(); AU.preload="auto";
 function sayKo(t){
   try{ AU.pause() }catch(e){}
-  AU.src="https://suahstudy.vercel.app/api/tts?v=sunhi&r=0.9&t="+encodeURIComponent(t);
+  AU.src="/api/tts?v=sunhi&r=0.9&t="+encodeURIComponent(t);
   AU.play().catch(()=>{ if("speechSynthesis" in window){ const u=new SpeechSynthesisUtterance(t); u.lang="ko-KR"; u.rate=.9; speechSynthesis.cancel(); speechSynthesis.speak(u) } });
 }
 
@@ -348,7 +350,7 @@ document.getElementById("msX").onclick=close;
 function progHTML(){ const n=M.items.length; return Array.from({length:n},(_,i)=>`<i class="${i<M.i?"on":i===M.i?"now":""}"></i>`).join("") }
 
 function cardHTML(h,step){
-  const note=NOTE[h[0]], ws=W.filter(w=>w[0].includes(h[0])).slice(0,3);
+  const note=NOTE[h[0]], ws=W.filter(w=>w[0].includes(h[0])).slice(0,4);
   return `<span class="chip">새 한자 ${step}</span>
   <div class="mdo">소리 내어 읽고, 따라 써 봐요</div>
   <div class="big">
@@ -356,7 +358,6 @@ function cardHTML(h,step){
     <div class="hun">${h[1]} <em>${h[2]}</em></div>
     <button class="say" data-say="${esc(hunum(h))}">🔊 듣기</button>
     ${note?`<div class="tip" style="margin-top:8px">💡 ${esc(note)}</div>`:""}
-    <div><span class="zhc">중국어 <b>${h[3]||h[0]}</b> ${h[4]}${h[3]?" · 획을 줄인 글자":""}</span></div>
     ${ws.length?`<div class="words">${ws.map(w=>`<span><b class="hz">${w[0]}</b>${w[1]}<small>${esc(w[2])}</small></span>`).join("")}</div>`:""}
   </div>
   ${ORI[h[0]]?`<div class="ori"><span class="tg">${ORI[h[0]][0]}</span><b>왜 이런 모양일까?</b><br>${esc(ORI[h[0]][1])}<small>${ORI[h[0]][0]}: ${SIX[ORI[h[0]][0]]}</small></div>`:""}
