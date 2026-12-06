@@ -54,7 +54,7 @@
 
 ## 5. Vercel 환경변수 (kjwstudy)
 - `KV_REST_API_URL`, `KV_REST_API_TOKEN` 등: Upstash DB `upstash-kv-yellow-garden`을 prefix `KV`로 연결해 둠 (수아 앱과 같은 DB, 키 이름으로 분리).
-- `AZURE_SPEECH_KEY` (필수, 사용자가 직접 입력), `AZURE_SPEECH_REGION` (없으면 `koreacentral`).
+- `AZURE_SPEECH_KEY`: 2026-12-06 사용자가 직접 입력 완료 (Production, Secret). 값은 Azure 포털 → 리소스 `suahstudy-tts`(음성 서비스, Korea Central) → 키 및 엔드포인트의 키 1. `AZURE_SPEECH_REGION`은 없음 → 기본 `koreacentral`.
 - 확인: `https://kjwstudy.vercel.app/api/tts?ping=1` → `{"key":true,"store":true}` 이면 정상. 키가 없으면 기기 기본 목소리로 읽는다.
 - 환경변수를 바꾼 뒤에는 Deployments에서 Redeploy 해야 반영된다.
 
