@@ -23,6 +23,10 @@
     {
       "source": "/hanja",
       "destination": "/hanja/index.html"
+    },
+    {
+      "source": "/eohwi",
+      "destination": "/eohwi/index.html"
     }
   ],
   "headers": [
@@ -91,6 +95,15 @@
     },
     {
       "source": "/hanja/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/eohwi/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

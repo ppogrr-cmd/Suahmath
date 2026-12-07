@@ -7,6 +7,7 @@
     ["영어","/voca/", "#0ca678","#0b4f43","#20c997","#087f5b"],
     ["중국어","/chinese/","#e03131","#6b1414","#ff6b6b","#b02525"],
     ["한자","/hanja/",  "#7048e8","#2b1d63","#9775fa","#5435b8"],
+    ["어휘","/eohwi/",  "#f08c00","#6b3a00","#ffc078","#d9480f"],
     ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"]
   ];
   function cur(){
@@ -54,7 +55,7 @@
       if(j){ lsSet("coinBal",j.bal); showCoin(j.bal) } }).catch(function(){});
   }
   /* 미션을 끝낸 날 한 번 부른다. 같은 과목·같은 날은 서버가 한 번만 준다.
-     s: "math" | "eng" | "zh" | "hj", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
+     s: "math" | "eng" | "zh" | "hj" | "eo", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
   var sent={};
   window.rewardEarn=function(s,d,hist){
     var key=s+":"+d; if(sent[key]) return; sent[key]=1;
