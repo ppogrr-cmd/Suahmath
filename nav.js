@@ -97,6 +97,7 @@
     el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) close() });
     setTimeout(close,6000);
   }
+  window.coinRefresh=refreshCoin;
   function boot(){ draw(); showCoin(lsGet("coinBal")); refreshCoin() }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) refreshCoin() });

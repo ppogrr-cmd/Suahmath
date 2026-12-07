@@ -50,7 +50,9 @@ function view(o) {
     const set = new Set(o.days[s] || []);
     runs[s] = runTo(set, set.has(today) ? today : prevDay(today));
   }
-  return { bal: earned - spent, earned, price: PRICE, shop: SHOP, ledger: o.ledger.slice(-200).reverse(), req: [...o.req].reverse(), runs };
+  // mk: 과목별 오늘의 미션을 끝낸 기록 "과목:날짜" (말랑 공방 선물 상자에 쓴다)
+  const mk = o.ledger.filter((x) => x.k === "m" && SUBJ[x.s]).map((x) => x.s + ":" + x.d);
+  return { bal: earned - spent, earned, price: PRICE, shop: SHOP, ledger: o.ledger.slice(-200).reverse(), req: [...o.req].reverse(), runs, mk, gifts: o.gifts || [] };
 }
 
 export default async function handler(req, res) {
@@ -77,6 +79,20 @@ export default async function handler(req, res) {
         if (run >= 10 && run % 10 === 0) o.ledger.push({ d, s, k: "b", n: run / 10, run, at: Date.now() });
       }
       await save(o);
+      return res.status(200).json(view(o));
+    }
+    if (b.op === "gift") {
+      // 말랑 공방 선물 상자에서 한정 아이템을 다 모았을 때: 상자 하나당 사탕 1개 (같은 상자는 한 번만)
+      const key = String(b.key || "");
+      const ok = o.ledger.some((x) => x.k === "m" && x.s + ":" + x.d === key);
+      o.gifts = o.gifts || [];
+      if (!ok) return res.status(400).json({ error: "bad-key", ...view(o) });
+      if (!o.gifts.includes(key)) {
+        o.gifts.push(key);
+        const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+        o.ledger.push({ d, s: "gift", k: "g", n: 1, key, at: Date.now() });
+        await save(o);
+      }
       return res.status(200).json(view(o));
     }
     if (b.op === "redeem") {

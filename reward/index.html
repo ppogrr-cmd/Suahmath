@@ -83,7 +83,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
 <div class="wrap" id="app"><div class="hero"><div class="n">🍬</div><div class="s">불러오는 중…</div></div></div>
 <script>
-const SUBJ={math:["수학","#3b5bdb"],eng:["영어","#0ca678"],zh:["중국어","#e03131"],hj:["한자","#7048e8"],eo:["어휘","#f08c00"]};
+const SUBJ={math:["수학","#3b5bdb"],eng:["영어","#0ca678"],zh:["중국어","#e03131"],hj:["한자","#7048e8"],eo:["어휘","#f08c00"],gift:["말랑 선물","#f06595"]};
 let V=null, ask=null, paying=null, msg="", pin="", pinMsg="";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const md=d=>{ const p=d.split("-"); return (+p[1])+"월 "+(+p[2])+"일"; };
@@ -124,7 +124,7 @@ function render(){
         ${x.bonus?`<div class="bn">+ ${esc(x.bonus)}</div>`:""}<div class="pr">🍬 ${x.n}개</div>
         ${ask===x.id?`<div class="confirm"><button class="no" data-a="no">아니요</button><button class="yes" data-a="yes" data-item="${x.id}">바꿀래요!</button></div>`
           :`<button class="buy" data-a="ask" data-item="${x.id}" ${ok?"":"disabled"}>${ok?"바꾸기":`${x.n-bal}개 더 필요해요`}</button>`}</div>`; }).join("")}</div></div>`;
-  const runs=Object.entries(SUBJ).map(([k,[nm,c]])=>{ const n=(V.runs||{})[k]||0, left=10-(n%10);
+  const runs=Object.entries(SUBJ).filter(([k])=>k!=="gift").map(([k,[nm,c]])=>{ const n=(V.runs||{})[k]||0, left=10-(n%10);
     return `<div class="run" style="background:${c}"><b>${n}일</b><span>${nm} 연속<br>보너스까지 ${left}일</span></div>`; }).join("");
   const req=(V.req||[]).map(r=>`<div class="rq ${r.st==="지급 완료"?"paid":""}">
       <div class="t">🍬${r.n} → ${esc(r.name||((r.won||10000).toLocaleString()+"원"))}${r.bonus?" + "+esc(r.bonus):""}<small>${mdAt(r.at)} 신청${r.paidAt?" · "+mdAt(r.paidAt)+" 받음":""}</small></div>
@@ -136,7 +136,7 @@ function render(){
       ${pinMsg?`<div class="pm">${esc(pinMsg)}</div>`:""}
       <div class="pad">${[1,2,3,4,5,6,7,8,9,"✕",0,"⌫"].map(k=>`<button data-a="key" data-k="${k}">${k}</button>`).join("")}</div></div>`:""}`).join("");
   const lg=(V.ledger||[]).slice(0,60).map(x=>{ const [nm,c]=SUBJ[x.s]||[x.s,"#adb5bd"];
-    return `<div class="lg ${x.k==="b"?"b":""}"><i style="background:${c}"></i><div class="t">${x.k==="b"?`${nm} ${x.run}일 연속 보너스 🔥`:`${nm} 미션 완료`}<small>${md(x.d)}</small></div><b>+${x.n}</b></div>`; }).join("");
+    return `<div class="lg ${x.k==="b"?"b":""}"><i style="background:${c}"></i><div class="t">${x.k==="b"?`${nm} ${x.run}일 연속 보너스 🔥`:x.k==="g"?`🎁 말랑 선물 상자 보너스`:`${nm} 미션 완료`}<small>${md(x.d)}</small></div><b>+${x.n}</b></div>`; }).join("");
   el.innerHTML=hero+`
     ${msg?`<div class="note">${esc(msg)}</div>`:""}
     ${req?`<div class="card"><h3>바꾸기 신청</h3>${req}</div>`:""}
