@@ -10,6 +10,7 @@
 <link rel="icon" href="/apple-touch-icon.png?v=4">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/video/qb.js?v=1"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
@@ -300,6 +301,35 @@
   .cm-x li{display:flex;gap:6px;align-items:center;padding:3px 0}
   .cm-x li i{width:8px;height:8px;border-radius:50%;flex:none}
   .cm-x .go{margin-top:6px;width:100%;border-radius:12px;padding:10px;background:var(--subj);color:#fff;font-weight:800;font-size:14px}
+  .v-sum{font-family:"Pretendard Variable",sans-serif;font-size:13px;font-weight:700;color:var(--km)}
+  .v-rows{display:grid;gap:10px;margin-top:12px}
+  .v-row{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:center;text-align:left;background:#f6f8fc;border-radius:16px;padding:8px;width:100%;color:var(--kn)}
+  .v-row img{width:128px;height:72px;object-fit:cover;border-radius:10px;background:#dde3ee;display:block}
+  .v-row .vt{font-weight:700;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .v-row .vm{font-size:12px;color:var(--km);margin-top:4px}
+  .v-row .vw{font-size:12px;color:#c2410c;font-weight:700;margin-top:2px}
+  .v-row .vp{height:4px;border-radius:2px;background:#e3e8f3;margin-top:6px;overflow:hidden}.v-row .vp i{display:block;height:100%;background:#3fae72}
+  .v-row.done{opacity:.72}.v-row.done .vt::before{content:"✓ ";color:#3fae72}
+  .v-tabs{display:flex;gap:6px;overflow-x:auto;margin:18px 0 6px;padding-bottom:4px}
+  .v-unit{margin-top:12px;background:#fff;border-radius:20px;box-shadow:0 6px 18px #1f2a4d14}
+  .v-unit>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:8px;font-weight:700}
+  .v-unit>summary::-webkit-details-marker{display:none}
+  .v-unit>summary small{margin-left:auto;color:var(--km);font-size:12px;white-space:nowrap}
+  .v-unit .v-rows{padding:0 10px 12px;margin-top:0}
+  .v-pl{position:fixed;inset:0;z-index:80;background:#0d1326f2;overflow:auto}
+  .v-pl .in{max-width:760px;margin:0 auto;padding:calc(10px + var(--safe-t,0px)) 12px 40px}
+  .v-top{display:flex;align-items:center;gap:10px;color:#fff;margin-bottom:10px}.v-top b{font-size:15px;line-height:1.35}
+  .v-box{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000}
+  .v-box>div,.v-box iframe{position:absolute;inset:0;width:100%;height:100%}
+  .v-bar{height:6px;border-radius:3px;background:#ffffff26;margin-top:10px;overflow:hidden}.v-bar i{display:block;height:100%;width:0;background:#69db7c;transition:width .4s}
+  .v-meta{color:#c9d3ea;font-size:13px;margin-top:8px}
+  #vAfter{margin-top:14px}
+  #vAfter .ok{background:#fff;border-radius:18px;padding:14px;color:var(--kn);font-weight:700}
+  #vAfter .go{display:block;width:100%;margin-top:10px;border-radius:14px;padding:13px;background:#3bc9db;color:#1f2a4d;font-weight:800;font-size:15px}
+  #vAfter a{color:#74c0fc}
+  .cm-v{margin-top:8px;display:grid;gap:6px}
+  .cm-v button{display:flex;gap:8px;align-items:center;text-align:left;background:#eef6ff;border-radius:12px;padding:8px 10px;font-size:13px;color:var(--kn);width:100%}
+  .cm-v button em{margin-left:auto;font-style:normal;color:var(--km);font-size:12px;white-space:nowrap}
   .k-card{margin-top:16px;background:#fff;border-radius:24px;padding:18px;box-shadow:0 6px 18px #1f2a4d14}
   .k-card h2{font-family:'Jua';font-weight:400;font-size:22px;margin:0;display:flex;justify-content:space-between;align-items:center}
   .k-card h2 small{font-family:"Pretendard Variable",sans-serif;font-size:13px;color:var(--km);font-weight:700}
@@ -494,10 +524,29 @@
   <div class="e-list" id="eList"></div>
 </div>
 
+<div class="kid hidden" id="kidVideo">
+  <div class="k-top"><nav data-subjects></nav><span style="flex:1"></span></div>
+  <div class="k-sec" style="margin-top:6px"><span>📺 개념 영상</span><span class="v-sum" id="vSum"></span></div>
+  <div class="k-card"><h2>오늘의 추천 <small>틀린 개념부터</small></h2><div class="v-rows" id="vRec"></div></div>
+  <div class="k-card" id="vContCard" hidden><h2>이어 보기</h2><div class="v-rows" id="vCont"></div></div>
+  <div class="k-tabs v-tabs" id="vTabs"></div>
+  <div id="vList"></div>
+  <p class="k-note">영상을 80% 넘게 보면 ✓ 다 본 영상이 돼요 · 건너뛴 부분은 본 시간에 들어가지 않아요</p>
+</div>
+
+<div class="v-pl hidden" id="vPl"><div class="in">
+  <div class="v-top"><button class="k-x" id="vX">✕</button><b id="vTitle"></b></div>
+  <div class="v-box"><div id="vFrame"></div></div>
+  <div class="v-bar"><i id="vBar"></i></div>
+  <div class="v-meta" id="vMeta"></div>
+  <div id="vAfter"></div>
+</div></div>
+
 <nav class="k-nav" id="kNav">
   <button data-k="home" class="on"><em>🏠</em>홈</button>
   <button data-k="mission"><em>✏️</em>미션</button>
   <button data-k="exam"><em>📝</em>시험준비</button>
+  <button data-k="video"><em>📺</em>영상</button>
   <button data-k="rec"><em>📊</em>기록</button>
 </nav>
 
@@ -2473,6 +2522,8 @@ function renderCMap(){
         dh+='<ul>'+o.list.slice(0,12).map(function(it){ return '<li><i style="background:'+LAMPC[it.lamp]+'"></i>'+esc(it.title)+'</li>' }).join("")+(o.list.length>12?'<li>… 외 '+(o.list.length-12)+'문제</li>':'')+'</ul>';
       }
       if(o&&o.recs.length) dh+='<div>맞힌 기록: '+o.recs.map(function(r){ return esc(r[3])+' ('+r[2].slice(5).replace("-","/")+')' }).join(', ')+'</div>';
+      var cvs=vidsOf(code);
+      if(cvs.length) dh+='<div class="cm-v">'+cvs.map(function(v){ var p=vPct(v); return '<button data-v="'+v.id+'">📺 <span>'+esc(v.t)+'</span><em>'+(p>=100?'✓ 다 봄':p?p+'%':vDur(v.d))+'</em></button>' }).join("")+'</div>';
       var todo=o?o.list.filter(function(it){ return it.lamp!=="done" }):[];
       if(todo.length) dh+='<button class="go" data-go="'+code+'">이 개념 문제 풀기 ('+Math.min(todo.length,MIS_N)+'문제) ▶</button>';
       else if(!o||!o.t) dh+='<div style="margin-top:6px">'+(st._studied[CSEL]?'이 개념은 틀린 문제가 없어요. 다 맞혔어요! 👏':'아직 이 개념을 푼 기록이 없어요.')+'</div>';
@@ -2482,6 +2533,7 @@ function renderCMap(){
   });
   $("kCDet").innerHTML=dh;
   Array.prototype.forEach.call($("kCDet").querySelectorAll(".cm-c>button"),function(b){ b.onclick=function(){ COPEN=COPEN===b.dataset.c?null:b.dataset.c; renderCMap() } });
+  Array.prototype.forEach.call($("kCDet").querySelectorAll(".cm-v button"),function(b){ b.onclick=function(){ vOpen(b.dataset.v) } });
   Array.prototype.forEach.call($("kCDet").querySelectorAll("button.go"),function(b){ b.onclick=function(){
     var o2=conStats()[b.dataset.go]; var t=o2.list.filter(function(it){ return it.lamp!=="done" });
     t.sort(function(a,c){ return (a.lamp==="red"?0:a.lamp==="again"?1:2)-(c.lamp==="red"?0:c.lamp==="again"?1:2) });
@@ -2538,6 +2590,7 @@ function ensureMission(){
 }
 
 function renderKid(){
+  try{ vSeed() }catch(e){}
   if($("kidHome").classList.contains("hidden")) return;
   mathEarn();
   ensureMission();
@@ -2578,14 +2631,126 @@ function renderKid(){
   });
 }
 
+document.addEventListener("click",function(e){ if(e.target&&e.target.id==="vX") vClose() });
 function kGoTab(t){
   if(t==="mission"){ return $("kGo").click() }
-  if(t==="parent"){ document.body.classList.remove("kidmode"); $("kidHome").classList.add("hidden"); $("kidRec").classList.add("hidden"); $("kidExam").classList.add("hidden"); $("kNav").classList.add("hidden"); $("home").classList.remove("hidden"); renderHome(); window.scrollTo(0,0); return }
+  if(t==="parent"){ document.body.classList.remove("kidmode"); $("kidHome").classList.add("hidden"); $("kidRec").classList.add("hidden"); $("kidExam").classList.add("hidden"); $("kidVideo").classList.add("hidden"); $("kNav").classList.add("hidden"); $("home").classList.remove("hidden"); renderHome(); window.scrollTo(0,0); return }
   kTab=t;
   document.body.classList.add("kidmode"); $("home").classList.add("hidden"); $("kNav").classList.remove("hidden");
-  $("kidHome").classList.toggle("hidden",t!=="home"); $("kidRec").classList.toggle("hidden",t!=="rec"); $("kidExam").classList.toggle("hidden",t!=="exam");
+  $("kidHome").classList.toggle("hidden",t!=="home"); $("kidRec").classList.toggle("hidden",t!=="rec"); $("kidExam").classList.toggle("hidden",t!=="exam"); $("kidVideo").classList.toggle("hidden",t!=="video");
   Array.prototype.forEach.call(document.querySelectorAll("#kNav button"),function(b){ b.classList.toggle("on",b.dataset.k===t) });
-  renderKid(); if(t==="rec") renderRec(); if(t==="exam") renderExam(); window.scrollTo(0,0);
+  renderKid(); if(t==="rec") renderRec(); if(t==="exam") renderExam(); if(t==="video") renderVideo(); window.scrollTo(0,0);
+}
+
+/* ===== 📺 개념 영상: 앱 안에서 유튜브 보기 + 시청 기록 =====
+   기록은 prog["v_<영상ID>"] = {w 실제로 본 초, d 길이, pos 멈춘 곳, done 다 봄, first 처음 본 때, at 다 본 때, last}
+   — 문제 기록처럼 서버(/api/sync)에 같이 저장된다. */
+var VID=window.VIDEOS||{V:[],G:[],SEED:{}}, VBY={};
+VID.V.forEach(function(v){ VBY[v.id]=v });
+var VTAB=null, VCUR=null, YTP=null, YTQ=null, VT=null, VLAST=null, VSAVED=0;
+function vrec(id){ return prog["v_"+id]||null }
+function vSave(id,r){ r.last=Date.now(); prog["v_"+id]=r; saveProg(); schedulePush() }
+function vPct(v){ var r=vrec(v.id); if(!r) return 0; if(r.done) return 100; return Math.min(99,Math.round((r.w||0)/(r.d||v.d||1)*100)) }
+function vDur(sec){ sec=Math.round(sec||0); var h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s2=sec%60; return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s2).padStart(2,"0") }
+function vidsOf(code){ return VID.V.filter(function(v){ return v.c===code }) }
+function conName(code){ if(!code) return ""; var u=code.split(":")[0], k=code.split(":")[1];
+  for(var i=0;i<CONCEPTS.length;i++) if(CONCEPTS[i][0]===u){ var L=CONCEPTS[i][2]; for(var j=0;j<L.length;j++) if(L[j][0]===k) return L[j][1] } return "" }
+function unitName(u){ for(var i=0;i<CONCEPTS.length;i++) if(CONCEPTS[i][0]===u) return CONCEPTS[i][1].replace(/^[A-Z]\. |^\d+\. /,"").replace(/ ⭐.*| 🌱.*/,""); return u }
+function vSeed(){   // 깨봉 정주행 아티팩트에서 이미 본 영상 옮기기 (한 번만)
+  if(prog._vseed) return;
+  for(var id in (VID.SEED||{})){ var v=VBY[id]; if(v&&!prog["v_"+id]){ var t=Date.parse(VID.SEED[id]+"T12:00:00+09:00"); prog["v_"+id]={w:v.d,d:v.d,done:1,first:t,at:t,from:"깨봉 정주행",last:Date.now()} } }
+  prog._vseed={last:Date.now()}; saveProg(); schedulePush();
+}
+function vRow(v,why){
+  var p=vPct(v), cn=v.c?conName(v.c):(v.ch||"");
+  return '<button class="v-row'+(p>=100?' done':'')+'" data-v="'+v.id+'"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg"><span><div class="vt">'+esc(v.t)+'</div>'+
+    (why?'<div class="vw">'+esc(why)+'</div>':'')+'<div class="vm">'+esc(cn)+' · '+vDur(v.d)+(p&&p<100?' · '+p+'% 봄':'')+'</div><div class="vp"><i style="width:'+p+'%"></i></div></span></button>';
+}
+function vBind(el){ Array.prototype.forEach.call(el.querySelectorAll("[data-v]"),function(b){ b.onclick=function(){ vOpen(b.dataset.v) } }) }
+function vRecommend(){
+  var st=conStats(), out=[], seen={};
+  var codes=Object.keys(st).filter(function(c){ return c.indexOf(":")>0&&conLeft(st[c])>0&&vidsOf(c).length });
+  codes.sort(function(a,b){ return conLeft(st[b])-conLeft(st[a]) });
+  codes.forEach(function(c){ if(out.length>=3) return; var vs=vidsOf(c), v=vs.filter(function(x){ return vPct(x)<100 })[0];
+    if(!v) return; seen[v.id]=1; out.push([v,"남은 오답 "+conLeft(st[c])+"개 · 보고 나서 다시 풀어 봐요"]) });
+  if(out.length<3){   // 오답이 없으면 지금 학년부터 아직 안 본 영상
+    VID.V.forEach(function(v){ if(out.length>=3||seen[v.id]||!v.u||v.u<"4-1"||vPct(v)>=100) return; out.push([v,"다음에 볼 영상"]); seen[v.id]=1 });
+  }
+  return out;
+}
+function vTabsList(){ return [["12","1~2학년"],["3","3학년"],["4","4학년"],["5","5학년"],["6","6학년"],["학년과 상관없이","학년 무관"],["중학교 미리보기","중학교"],["고등학교 미리보기","고등학교"],["부모","엄마·아빠"]] }
+function vInTab(v,t){ if(v.u){ var g=v.u.charAt(0); return t==="12"?(g==="1"||g==="2"):g===t } return v.g===t }
+function renderVideo(){
+  vSeed();
+  var all=VID.V.filter(function(v){ return v.g!=="부모" }), dn=0, wk=0, now=Date.now();
+  all.forEach(function(v){ var r=vrec(v.id); if(r&&r.done){ dn++; if(now-(r.at||0)<7*864e5) wk++ } });
+  $("vSum").textContent="다 본 영상 "+dn+" / "+all.length+"편 · 이번 주 "+wk+"편";
+  var rec=vRecommend(); $("vRec").innerHTML=rec.length?rec.map(function(x){ return vRow(x[0],x[1]) }).join(""):'<div class="k-note">추천할 영상이 없어요. 아래에서 골라 봐요!</div>'; vBind($("vRec"));
+  var cont=VID.V.filter(function(v){ var r=vrec(v.id); return r&&!r.done&&(r.pos||0)>10 }).sort(function(a,b){ return (vrec(b.id).last||0)-(vrec(a.id).last||0) }).slice(0,2);
+  $("vContCard").hidden=!cont.length; $("vCont").innerHTML=cont.map(function(v){ return vRow(v,vDur(vrec(v.id).pos)+"부터 이어서") }).join(""); vBind($("vCont"));
+  if(!VTAB) VTAB="4";
+  $("vTabs").innerHTML=vTabsList().map(function(t){ return '<button class="'+(t[0]===VTAB?'on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>' }).join("");
+  Array.prototype.forEach.call($("vTabs").querySelectorAll("button"),function(b){ b.onclick=function(){ VTAB=b.dataset.t; renderVideo() } });
+  var groups={}, order=[];
+  VID.V.forEach(function(v){ if(!vInTab(v,VTAB)) return; var k=v.u?v.u:(v.s||v.g); if(!groups[k]){ groups[k]=[]; order.push(k) } groups[k].push(v) });
+  if(order.some(function(k){ return /^\d-\d-\d$/.test(k) })) order.sort();
+  var st=conStats();
+  $("vList").innerHTML=order.map(function(k,i){ var vs=groups[k], d=vs.filter(function(v){ return vPct(v)>=100 }).length;
+    var name=/^\d-\d-\d$/.test(k)?(k.replace(/^(\d)-(\d)-(\d)$/,"$1-$2 ")+unitName(k)):k;
+    return '<details class="v-unit"'+(i===0&&VTAB!=="부모"?' open':'')+'><summary>'+esc(name)+'<small>'+d+' / '+vs.length+'편</small></summary><div class="v-rows">'+vs.map(function(v){ return vRow(v) }).join("")+'</div></details>' }).join("")||'<div class="k-note">이 학년에는 아직 영상이 없어요.</div>';
+  vBind($("vList"));
+}
+function ytReady(cb){
+  if(window.YT&&YT.Player) return cb();
+  (YTQ=YTQ||[]).push(cb);
+  if(YTQ.length>1) return;
+  window.onYouTubeIframeAPIReady=function(){ var q=YTQ; YTQ=null; q.forEach(function(f){ f() }) };
+  var sc=document.createElement("script"); sc.src="https://www.youtube.com/iframe_api"; document.head.appendChild(sc);
+}
+function vOpen(id){
+  var v=VBY[id]; if(!v) return; VCUR=v; vSeed();
+  var r=vrec(id)||{w:0,d:v.d,pos:0,first:Date.now()};
+  $("vTitle").textContent=v.t; $("vAfter").innerHTML=""; $("vPl").classList.remove("hidden"); document.body.style.overflow="hidden";
+  vMeta(r);
+  var start=(!r.done&&(r.pos||0)>10&&(r.pos||0)<(r.d||v.d)-15)?Math.floor(r.pos):0;
+  ytReady(function(){
+    if(YTP&&YTP.cueVideoById){ YTP.cueVideoById({videoId:id,startSeconds:start}); return }
+    YTP=new YT.Player("vFrame",{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,start:start},
+      events:{onStateChange:vState,onError:function(e){ if(e.data===101||e.data===150||e.data===100) $("vAfter").innerHTML='<div class="ok">이 영상은 앱 안에서 볼 수 없어요. <a href="https://www.youtube.com/watch?v='+VCUR.id+'" target="_blank" rel="noopener">유튜브에서 보기 ↗</a></div>' }}});
+  });
+}
+function vMeta(r){ var v=VCUR, p=r.done?100:Math.min(99,Math.round((r.w||0)/(r.d||v.d)*100));
+  $("vBar").style.width=p+"%";
+  $("vMeta").textContent=(v.c?conName(v.c)+" · ":"")+"길이 "+vDur(r.d||v.d)+" · 본 시간 "+vDur(r.w||0)+(r.done?" · ✓ 다 봤어요":" · "+p+"%") }
+function vState(e){
+  var v=VCUR; if(!v) return;
+  if(e.data===1){ VLAST=YTP.getCurrentTime(); clearInterval(VT); VT=setInterval(vTick,1000) }
+  else { vTick(); clearInterval(VT); VT=null; VLAST=null; vFlush(); if(e.data===0) vEnd(true) }
+}
+function vTick(){
+  var v=VCUR; if(!v||!YTP||!YTP.getCurrentTime) return;
+  var r=vrec(v.id)||{w:0,d:v.d,pos:0,first:Date.now()}, ct=YTP.getCurrentTime(), d=YTP.getDuration()||v.d;
+  if(VLAST!=null){ var dt=ct-VLAST; if(dt>0&&dt<2.6) r.w=(r.w||0)+dt }   // 건너뛰기는 빼고 실제로 본 시간만
+  VLAST=ct; r.pos=ct; r.d=d; prog["v_"+v.id]=r; vMeta(r);
+  if(Date.now()-VSAVED>10000) vFlush();
+  if(!r.done&&r.w>=d*0.8) vEnd(false);
+}
+function vFlush(){ var v=VCUR; if(!v) return; var r=vrec(v.id); if(!r) return; VSAVED=Date.now(); vSave(v.id,r) }
+function vEnd(ended){
+  var v=VCUR, r=vrec(v.id); if(!r) return;
+  if(!r.done&&(r.w>=(r.d||v.d)*(ended?0.5:0.8))){ r.done=1; r.at=Date.now(); vSave(v.id,r); vMeta(r) }
+  if(!r.done) return;
+  var st=conStats(), o=v.c?st[v.c]:null, todo=o?o.list.filter(function(it){ return it.lamp!=="done" }):[];
+  $("vAfter").innerHTML='<div class="ok">다 봤어요! 🎉'+(todo.length?'<br>이제 이 개념 문제를 다시 풀어 볼까요?<button class="go" id="vRetry">'+esc(conName(v.c))+' 문제 풀기 ('+Math.min(todo.length,MIS_N)+'문제) ▶</button>':'')+'</div>';
+  if($("vRetry")) $("vRetry").onclick=function(){
+    todo.sort(function(a,c){ return (a.lamp==="red"?0:a.lamp==="again"?1:2)-(c.lamp==="red"?0:c.lamp==="again"?1:2) });
+    vClose(); startSet(todo.slice(0,MIS_N).map(function(it){ return it.id }),"extra") };
+}
+function vClose(){
+  if(YTP&&YTP.pauseVideo) try{ YTP.pauseVideo() }catch(e){}
+  vTick(); clearInterval(VT); VT=null; VLAST=null; vFlush();
+  $("vPl").classList.add("hidden"); document.body.style.overflow=""; VCUR=null;
+  if(kTab==="video") renderVideo(); if(kTab==="rec") renderCMap();
 }
 
 /* ===== 📒 오답노트 + 아빠 만화 설명 ===== */
