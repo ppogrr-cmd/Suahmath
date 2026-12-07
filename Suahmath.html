@@ -10,7 +10,7 @@
 <link rel="icon" href="/apple-touch-icon.png?v=4">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/video/qb.js?v=1"></script>
+<script src="/video/qb.js?v=2"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
@@ -2663,7 +2663,7 @@ function vSeed(){   // 깨봉 정주행 아티팩트에서 이미 본 영상 옮
   prog._vseed={last:Date.now()}; saveProg(); schedulePush();
 }
 function vRow(v,why){
-  var p=vPct(v), cn=v.c?conName(v.c):(v.ch||"");
+  var p=vPct(v), cn=(v.ch&&v.ch!=="깨봉"?v.ch+" · ":"")+(v.c?conName(v.c):(v.ch||""));
   return '<button class="v-row'+(p>=100?' done':'')+'" data-v="'+v.id+'"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg"><span><div class="vt">'+esc(v.t)+'</div>'+
     (why?'<div class="vw">'+esc(why)+'</div>':'')+'<div class="vm">'+esc(cn)+' · '+vDur(v.d)+(p&&p<100?' · '+p+'% 봄':'')+'</div><div class="vp"><i style="width:'+p+'%"></i></div></span></button>';
 }
