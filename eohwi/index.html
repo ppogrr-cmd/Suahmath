@@ -11,7 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/eohwi/data.js?v=1"></script>
+<script src="/eohwi/data.js?v=2"></script>
+<script src="/eohwi/data30.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -35,6 +36,17 @@ button{cursor:pointer}
 .dots{display:flex;gap:6px;margin-top:14px}
 .dots span{flex:1;text-align:center;background:rgba(255,255,255,.2);border-radius:12px;padding:7px 0;font-size:12px;font-weight:800}
 .dots span.ok{background:#fff;color:var(--subj-s)}
+.ctab{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.ctab button{border:0;border-radius:99px;padding:7px 13px;font-size:14px;font-weight:800;background:rgba(255,255,255,.2);color:#fff}
+.ctab button.on{background:#fff;color:var(--subj-s)}
+.dots.sets span{font-size:11px;line-height:1.3}
+details.set{border-radius:18px;background:#fffaf3;margin-top:8px}
+details.set>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+details.set>summary::-webkit-details-marker{display:none}
+details.set>summary small{display:block;font-size:12px;color:var(--soft);font-weight:600;margin-top:2px}
+details.set>summary .st{margin-left:auto;font-size:13px;color:var(--soft);white-space:nowrap}
+details.set.ok>summary .st{color:#2b8a3e}
+details.set .days{padding:0 8px 10px}
 .card{background:#fff;border-radius:24px;padding:18px;margin-top:14px;box-shadow:0 6px 18px rgba(31,42,77,.08)}
 .card h3{font-family:"Jua";font-weight:400;font-size:21px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
 .card h3 small{margin-left:auto;font-family:"Pretendard Variable",sans-serif;font-size:13px;color:var(--soft);font-weight:700}
@@ -146,13 +158,14 @@ textarea:focus{outline:none;border-color:var(--subj)}
 <div class="wrap">
   <div class="hero">
     <h1 id="hT">수아의 어휘</h1>
+    <div class="ctab" id="hTabs"></div>
     <p id="hP">하루 10~15분, 교과서 낱말과 생생한 우리말을 익혀요.</p>
     <div class="dots" id="hDots"></div>
   </div>
   <div class="card" id="cToday"></div>
   <div class="card" id="cMiss"></div>
-  <div class="card"><h3>📅 이번 주 하루하루 <small id="dSum"></small></h3><div class="days" id="dList"></div></div>
-  <div class="card"><h3>🗂️ 이번 주 낱말 <small>눌러서 뜻 보기</small></h3><div class="wgrid" id="wGrid"></div></div>
+  <div class="card"><h3 id="dHead">📅 하루하루 <small id="dSum"></small></h3><div id="dList"></div></div>
+  <div class="card"><h3 id="wHead">🗂️ 이번 주 낱말 <small>눌러서 뜻 보기</small></h3><div class="wgrid" id="wGrid"></div></div>
   <div class="card"><h3>✏️ 수아가 쓴 문장 <small>엄마·아빠 확인</small></h3><div id="wrList"></div></div>
   <p class="tip" id="nextTip" style="margin:14px 4px 0"></p>
 </div>
@@ -199,13 +212,17 @@ function say(t){
 }
 
 /* ===== 낱말 뜻 모음 (다시 보기·팝업에 씀) ===== */
-const GL={};   // 낱말 → {m 뜻, k 종류, wk 주차, ex}
-W.forEach(wk=>wk.days.forEach(d=>d.steps.forEach(s=>{
-  if(s.ty==="learn") s.cards.forEach(c=>GL[c.w]={m:c.m,hz:c.hz,hm:c.hm,ex:c.ex,k:"한자어",wk:wk.n});
-  if(s.ty==="match") s.pairs.forEach(p=>{ if(!GL[p[0]]) GL[p[0]]=s.wide?{m:p[1],k:d.t.indexOf("관용")>=0?"관용어·속담":"우리말",wk:wk.n}:{m:s.rel+": "+p[1],k:s.rel,wk:wk.n} });
-  if(s.ty==="choose"&&!s.def) s.q.forEach(q=>{ if(!GL[q[1]]) GL[q[1]]={m:q[0].replace("___","(  ?  )"),k:"알맞은 말",wk:wk.n,blank:1} });
+const GL={};   // 낱말 → {m 뜻, k 종류, c 과정 번호, di 처음 나온 Day, ex}
+W.forEach(wk=>wk.days.forEach((d,di)=>d.steps.forEach(s=>{
+  if(s.ty==="learn") s.cards.forEach(c=>GL[c.w]={m:c.m,hz:c.hz,hm:c.hm,ex:c.ex,k:"한자어",c:wk.n,di});
+  if(s.ty==="match") s.pairs.forEach(p=>{ if(!GL[p[0]]) GL[p[0]]=s.wide?{m:p[1],k:d.t.indexOf("관용")>=0?"관용어·속담":"우리말",c:wk.n,di}:{m:s.rel+": "+p[1],k:s.rel,c:wk.n,di} });
+  if(s.ty==="choose"&&!s.def) s.q.forEach(q=>{ if(!GL[q[1]]) GL[q[1]]={m:q[0].replace("___","(  ?  )"),k:"알맞은 말",c:wk.n,di,blank:1} });
 })));
-const curWk=()=>W[W.length-1];
+let CUR=(()=>{ try{ return +localStorage.getItem("eohwi-course")||0 }catch(e){ return 0 } })();
+function courseDone(wk){ return wk.days.every((d,i)=>S.dn[dkey(wk.n,i)]) }
+function curWk(){ let w=W.find(x=>x.n===CUR); if(!w){ w=W.find(x=>!courseDone(x))||W[W.length-1] } return w }
+function setCourse(n){ CUR=n; try{ localStorage.setItem("eohwi-course",n) }catch(e){} render() }
+const setOf=(wk,di)=>wk.setSize?Math.floor(di/wk.setSize):0;
 const dkey=(wn,di)=>wn+"-"+(di+1);
 function missList(){ return Object.keys(S.miss).filter(w=>{ const m=S.miss[w]; return m&&m.n>0&&!((m.c||0)>=(m.t||0)) && GL[w] }) }
 function todayDone(){ const t=ymd(); return Object.values(S.dn).some(x=>x&&x.d===t) }
@@ -219,15 +236,20 @@ function render(){
   const wk=curWk(), nd=nextDay(wk), done=todayDone();
   $("pStreak").textContent="🔥 "+streak()+"일";
   $("hT").textContent="수아의 어휘 · "+wk.title;
-  $("hDots").innerHTML=wk.days.map((d,i)=>'<span class="'+(S.dn[dkey(wk.n,i)]?'ok':'')+'">Day '+(i+1)+(S.dn[dkey(wk.n,i)]?' ✓':'')+'</span>').join("");
+  $("hTabs").innerHTML=W.map(x=>{ const n=x.days.filter((d,i)=>S.dn[dkey(x.n,i)]).length; return '<button data-course="'+x.n+'" class="'+(x===wk?'on':'')+'">'+esc(x.short||x.title)+' '+n+'/'+x.days.length+'</button>' }).join("");
+  $("hP").textContent=wk.setSize?"하루 10~15분, 5일이 한 세트예요. 30일이면 270개 낱말이 내 것이 돼요.":"하루 10~15분, 교과서 낱말과 생생한 우리말을 익혀요.";
+  const doneN=i=>!!S.dn[dkey(wk.n,i)];
+  if(wk.setSize){ $("hDots").className="dots sets"; $("hDots").innerHTML=wk.sets.map((nm,si)=>{ let n=0; for(let i=si*wk.setSize;i<(si+1)*wk.setSize;i++) if(doneN(i)) n++;
+      return '<span class="'+(n===wk.setSize?'ok':'')+'">'+(si+1)+'세트<br>'+n+'/'+wk.setSize+'</span>' }).join("") }
+  else{ $("hDots").className="dots"; $("hDots").innerHTML=wk.days.map((d,i)=>'<span class="'+(doneN(i)?'ok':'')+'">Day '+(i+1)+(doneN(i)?' ✓':'')+'</span>').join("") }
   // 오늘의 미션
   let h="";
   if(nd<0){
-    h='<h3>🎉 '+wk.title+' 끝!</h3><p class="tip">이번 주 학습지를 모두 마쳤어요. 틀린 낱말을 다시 보거나, 하고 싶은 Day를 다시 풀어도 좋아요.</p>';
+    h='<h3>🎉 '+wk.title+' 끝!</h3><p class="tip">'+esc(wk.title)+' 학습지를 모두 마쳤어요. 틀린 낱말을 다시 보거나, 하고 싶은 Day를 다시 풀어도 좋아요.</p>';
     if(missList().length) h+='<button class="go" data-act="review">다시 볼 낱말 퀴즈 ▶</button>';
   }else{
     const d=wk.days[nd];
-    h='<h3>'+(done?'✅ 오늘 미션 완료':'⭐ 오늘의 미션')+'<small>Day '+(nd+1)+' / '+wk.days.length+'</small></h3>'+
+    h='<h3>'+(done?'✅ 오늘 미션 완료':'⭐ 오늘의 미션')+'<small>'+(wk.setSize?(setOf(wk,nd)+1)+'세트 · ':'')+'Day '+(nd+1)+' / '+wk.days.length+'</small></h3>'+
       '<div style="display:flex;gap:12px;align-items:center;margin-top:6px"><div style="font-size:40px">'+d.icon+'</div><div><b style="font-size:19px">'+esc(d.t)+'</b><div class="tip" style="margin:2px 0 0">'+esc(d.sub)+'</div></div></div>'+
       '<p class="tip">'+esc(d.goal)+'</p>'+
       (done?'<p class="tip"><b>오늘 몫은 끝났어요!</b> 다음 Day는 내일 해도 되고, 지금 미리 해도 돼요.</p><button class="go sub" data-day="'+nd+'">Day '+(nd+1)+' 미리 하기</button>'
@@ -241,12 +263,20 @@ function render(){
       :'<div class="empty">틀린 낱말이 생기면 여기에 모여요. 다시 맞히면 사라져요.</div>');
   // Day 목록
   let ok=0;
-  $("dList").innerHTML=wk.days.map((d,i)=>{ const r=S.dn[dkey(wk.n,i)]; if(r) ok++;
+  const row=(d,i)=>{ const r=S.dn[dkey(wk.n,i)]; if(r) ok++;
     return '<button data-day="'+i+'" class="'+(r?'ok':(i===nd?'now':''))+'"><span class="ic">'+d.icon+'</span><span><b>Day '+(i+1)+' · '+esc(d.t)+'</b><small>'+esc(d.sub)+'</small></span><span class="st">'+
-      (r?(r.tot?r.ok+'/'+r.tot+' ✓':'완료 ✓'):(i===nd?'오늘':''))+'</span></button>' }).join("");
+      (r?(r.tot?r.ok+'/'+r.tot+' ✓':'완료 ✓'):(i===nd?'오늘':''))+'</span></button>' };
+  const curSet=setOf(wk,nd<0?wk.days.length-1:nd);
+  if(wk.setSize){
+    $("dList").innerHTML=wk.sets.map((nm,si)=>{ const ds=wk.days.slice(si*wk.setSize,(si+1)*wk.setSize); const n=ds.filter((d,j)=>S.dn[dkey(wk.n,si*wk.setSize+j)]).length;
+      return '<details class="set'+(n===ds.length?' ok':'')+'"'+(si===curSet?' open':'')+'><summary><span><span>'+(si+1)+'세트 · Day '+(si*wk.setSize+1)+'–'+(si*wk.setSize+ds.length)+'</span><small>'+esc(nm)+'</small></span><span class="st">'+n+' / '+ds.length+(n===ds.length?' ✓':'')+'</span></summary><div class="days">'+
+        ds.map((d,j)=>row(d,si*wk.setSize+j)).join("")+'</div></details>' }).join("");
+  } else $("dList").innerHTML='<div class="days">'+wk.days.map(row).join("")+'</div>';
   $("dSum").textContent=ok+" / "+wk.days.length+" 완료";
+  $("dHead").firstChild.textContent=wk.setSize?"📅 세트별 하루하루 ":"📅 이번 주 하루하루 ";
   // 낱말
-  const ws=Object.keys(GL).filter(w=>GL[w].wk===wk.n&&!GL[w].blank);
+  const ws=Object.keys(GL).filter(w=>GL[w].c===wk.n&&!GL[w].blank&&setOf(wk,GL[w].di)===curSet);
+  $("wHead").firstChild.textContent=wk.setSize?"🗂️ "+(curSet+1)+"세트 낱말 ":"🗂️ 이번 주 낱말 ";
   $("wGrid").innerHTML=ws.map(w=>'<button data-w="'+esc(w)+'">'+esc(w)+'<small>'+esc(GL[w].k)+'</small></button>').join("");
   // 쓴 문장
   const wr=Object.entries(S.wr).filter(x=>x[1]&&x[1].txt).sort((a,b)=>b[1].t-a[1].t);
@@ -256,8 +286,9 @@ function render(){
 }
 document.addEventListener("click",e=>{
   if(!$("ms").hidden||!$("pop").hidden) return;
-  const b=e.target.closest("[data-day],[data-act],[data-w]"); if(!b) return;
-  if(b.dataset.day!=null) startDay(+b.dataset.day);
+  const b=e.target.closest("[data-day],[data-act],[data-w],[data-course]"); if(!b) return;
+  if(b.dataset.course) setCourse(+b.dataset.course);
+  else if(b.dataset.day!=null) startDay(+b.dataset.day);
   else if(b.dataset.act==="review") startReview();
   else if(b.dataset.w) showWord(b.dataset.w);
 });
@@ -294,9 +325,9 @@ function startReview(){
 $("mX").onclick=()=>{ if(R&&R.si>0&&R.si<R.steps.length&&!confirm("그만할까요? 지금까지 한 것은 저장되지 않아요.")) return; closeMs() };
 function closeMs(){ try{ AU.pause() }catch(e){} $("ms").hidden=true; document.body.style.overflow=""; R=null; render() }
 function prog(){ $("mProg").innerHTML=R.steps.map((s,i)=>'<i class="'+(i<R.si?'on':(i===R.si?'now':''))+'"></i>').join("") }
-function head(s,extra){ return '<div class="cnt">'+(R.review?'다시 보기':'Day '+(R.di+1)+' · '+esc(R.d.t))+'</div><div class="stepT">'+esc(s.t)+'</div><div class="stepTip">'+esc(s.tip||"")+(extra||"")+'</div>' }
+function head(s,extra){ return '<div class="cnt">'+(R.review?'다시 보기':(R.wk.setSize?esc(R.wk.short)+' · ':'')+'Day '+(R.di+1)+' · '+esc(R.d.t))+'</div><div class="stepT">'+esc(s.t)+'</div><div class="stepTip">'+esc(s.tip||"")+(extra||"")+'</div>' }
 function next(){ R.si++; if(R.si>=R.steps.length) finish(); else step() }
-function step(){ prog(); $("ms").scrollTop=0; const s=R.steps[R.si]; ({warm,learn,fill,match,choose,write,explain,read,ask,family})[s.ty](s) }
+function step(){ prog(); $("ms").scrollTop=0; const s=R.steps[R.si]; ({warm,learn,fill,match,choose,write,explain,prompt,read,ask,family})[s.ty](s) }
 function miss(w){ if(!w) return; R.missed.add(w); const m=S.miss[w]||{n:0}; S.miss[w]={n:(m.n||0)+1,t:Date.now(),c:m.c||0} }
 function hit(w){ const m=S.miss[w]; if(m&&m.n) { m.c=Date.now(); } }
 
@@ -335,8 +366,8 @@ function fill(s){
       '<div class="opts'+(s.long?' col':'')+'" id="op">'+s.box.map(w=>'<button class="'+(used.has(w)?'used':'')+'" data-w="'+esc(w)+'">'+esc(w)+'</button>').join("")+'</div><div class="fb" id="fb"></div></div>';
     Array.prototype.forEach.call($("op").querySelectorAll("button"),b=>b.onclick=()=>{
       if($("bk").classList.contains("fill")) return;
-      if(b.dataset.w===q[1]){
-        b.classList.add("ok"); $("bk").classList.add("fill"); used.add(q[1]);
+      if(b.dataset.w===key){
+        b.classList.add("ok"); $("bk").classList.add("fill"); used.add(key);
         if(first){ R.ok++; hit(key) } R.tot++;
         $("fb").className="fb ok"; $("fb").textContent=first?"딩동댕! 👏":"맞았어요!";
         say(q[0].replace("___",q[1]).replace("→","").trim());
@@ -446,6 +477,23 @@ function freeAnswer(s,self){
   draw();
 }
 
+/* 정해진 물음에 내 문장 쓰기 (정답 없음) */
+function prompt(s){
+  let i=0;
+  const draw=()=>{ const q=s.q[i], need=q[1];
+    $("mb").innerHTML=head(s,' · <span class="cnt">'+(i+1)+' / '+s.q.length+'</span>')+
+      '<div class="box"><div class="sent" style="font-size:19px">'+esc(q[0])+'</div><textarea id="ta" style="margin-top:12px" placeholder="여기에 써 봐요"></textarea><div class="fb" id="fb"></div></div>'+
+      '<button class="go" id="nx" disabled>'+(i<s.q.length-1?'다음 ▶':'다 썼어요 ▶')+'</button>';
+    $("ta").oninput=()=>{ const t=$("ta").value.trim(); let ok=t.length>=6, msg="";
+      if(need&&t.replace(/\s/g,"").indexOf(need.replace(/\s/g,""))<0){ ok=false; msg="문장 안에 ‘"+need+"…’를 넣어 줘요." }
+      else if(!ok) msg=t?"조금만 더 써 볼까?":""; else msg="좋아요! ✨";
+      $("fb").className="fb "+(ok?"ok":"no"); $("fb").textContent=msg; $("nx").disabled=!ok };
+    $("nx").onclick=()=>{ S.wr[dkey(R.wk.n,R.di)+"-"+R.si+"-"+i]={q:q[0],txt:$("ta").value.trim(),t:Date.now()}; save();
+      if(i<s.q.length-1){ i++; draw() } else next() };
+  };
+  draw();
+}
+
 /* 글 읽으며 낱말 찾기 */
 function read(s){
   const got=new Set();
@@ -462,7 +510,7 @@ function read(s){
     '<div class="row2"><button class="say" id="hint">💡 힌트</button></div></div>'+
     '<button class="go" id="nx" disabled>다 찾았어요 ▶</button>';
   const upd=()=>{ $("fl").innerHTML=s.find.map(w=>'<span class="'+(got.has(w)?'got':'')+'">'+esc(w)+'</span>').join("")+'<span style="background:none;color:var(--subj-s)">'+got.size+' / '+s.find.length+'</span>';
-    $("nx").disabled=got.size<s.find.length; if(got.size===s.find.length){ $("fb").className="fb ok"; $("fb").textContent="11개 모두 찾았어요! 🎉" } };
+    $("nx").disabled=got.size<s.find.length; if(got.size===s.find.length){ $("fb").className="fb ok"; $("fb").textContent=s.find.length+"개 모두 찾았어요! 🎉" } };
   upd();
   $("st").onclick=e=>{ const t=e.target.closest("span"); if(!t) return;
     if(t.classList.contains("tgt")){ if(!t.classList.contains("got")){ t.classList.add("got"); got.add(t.dataset.k); say(t.textContent); upd() } }
@@ -491,7 +539,7 @@ function finish(){
     const k=dkey(R.wk.n,R.di), first=!S.dn[k];
     S.dn[k]={t:Date.now(),d:ymd(),ok:R.ok,tot:R.tot};
     const t=ymd(); if(!S.sk.days.includes(t)) S.sk.days.push(t);
-    msg="Day "+(R.di+1)+" 끝!";
+    msg=R.di===R.wk.days.length-1&&courseDone(R.wk)?R.wk.title+(R.wk.title.indexOf("완주")>=0?" 성공! 🎉":" 끝! 🎉"):"Day "+(R.di+1)+" 끝!";
     if(window.rewardEarn) rewardEarn("eo",t,S.sk.days.filter(x=>x<t));
   }
   save();
