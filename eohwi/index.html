@@ -13,6 +13,7 @@
 <script src="/nav.js"></script>
 <script src="/eohwi/data.js?v=2"></script>
 <script src="/eohwi/data30.js?v=1"></script>
+<script src="/eohwi/data30b.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -214,7 +215,7 @@ function say(t){
 /* ===== 낱말 뜻 모음 (다시 보기·팝업에 씀) ===== */
 const GL={};   // 낱말 → {m 뜻, k 종류, c 과정 번호, di 처음 나온 Day, ex}
 W.forEach(wk=>wk.days.forEach((d,di)=>d.steps.forEach(s=>{
-  if(s.ty==="learn") s.cards.forEach(c=>GL[c.w]={m:c.m,hz:c.hz,hm:c.hm,ex:c.ex,k:"한자어",c:wk.n,di});
+  if(s.ty==="learn") s.cards.forEach(c=>GL[c.w]={m:c.m,hz:c.hz,hm:c.hm,ex:c.ex,k:c.hz?"한자어":"글 속 낱말",c:wk.n,di});
   if(s.ty==="match") s.pairs.forEach(p=>{ if(!GL[p[0]]) GL[p[0]]=s.wide?{m:p[1],k:d.t.indexOf("관용")>=0?"관용어·속담":"우리말",c:wk.n,di}:{m:s.rel+": "+p[1],k:s.rel,c:wk.n,di} });
   if(s.ty==="choose"&&!s.def) s.q.forEach(q=>{ if(!GL[q[1]]) GL[q[1]]={m:q[0].replace("___","(  ?  )"),k:"알맞은 말",c:wk.n,di,blank:1} });
 })));
@@ -237,7 +238,7 @@ function render(){
   $("pStreak").textContent="🔥 "+streak()+"일";
   $("hT").textContent="수아의 어휘 · "+wk.title;
   $("hTabs").innerHTML=W.map(x=>{ const n=x.days.filter((d,i)=>S.dn[dkey(x.n,i)]).length; return '<button data-course="'+x.n+'" class="'+(x===wk?'on':'')+'">'+esc(x.short||x.title)+' '+n+'/'+x.days.length+'</button>' }).join("");
-  $("hP").textContent=wk.setSize?"하루 10~15분, 5일이 한 세트예요. 30일이면 270개 낱말이 내 것이 돼요.":"하루 10~15분, 교과서 낱말과 생생한 우리말을 익혀요.";
+  $("hP").textContent=wk.setSize?"하루 10~15분, 5일이 한 세트예요. 30일이면 "+(wk.n===3?"300":"270")+"개 낱말이 내 것이 돼요.":"하루 10~15분, 교과서 낱말과 생생한 우리말을 익혀요.";
   const doneN=i=>!!S.dn[dkey(wk.n,i)];
   if(wk.setSize){ $("hDots").className="dots sets"; $("hDots").innerHTML=wk.sets.map((nm,si)=>{ let n=0; for(let i=si*wk.setSize;i<(si+1)*wk.setSize;i++) if(doneN(i)) n++;
       return '<span class="'+(n===wk.setSize?'ok':'')+'">'+(si+1)+'세트<br>'+n+'/'+wk.setSize+'</span>' }).join("") }
