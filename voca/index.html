@@ -3561,6 +3561,7 @@ function render(){
   /* 검색창과 필터는 목록·카드에서만 쓴다 */
   document.body.classList.toggle("makemode", mode!=="list" && mode!=="card");
   document.getElementById("hello").hidden = mode!=="today";
+  document.querySelector("header").style.display = (mode==="today"||mode==="list"||mode==="card") ? "" : "none";
   document.getElementById("count").textContent =
     `${WORDS.length}단어 · 외움 ${learned.size} · 말함 ${saidCount()}`;
   if(mode==="today") renderToday();
@@ -4083,7 +4084,7 @@ function renderSettings(){
       <div><span>외운 단어</span><b>${learned.size}개</b></div>
       <div><span>말할 수 있는 단어</span><b>${saidCount()}개</b></div>
       <div><span>말한 문장</span><b>${Object.keys(spoken).length}개</b></div>
-      <div><span>연속 기록</span><b>${streak.n}일 <i class="ar" style="font-style:normal;color:#9AA8BC">(최고 ${streak.best}일)</i></b></div>
+      <div><span>연속 기록</span><b>${curStreak()}일 <i class="ar" style="font-style:normal;color:#9AA8BC">(최고 ${streak.best}일)</i></b></div>
       <div class="fold" id="bookRow"><span>교재</span><b>${bookList().length}권 <i class="ar">${booksOpen?"▾":"▸"}</i></b></div>
       ${booksOpen ? bookList().map(([b,n])=>
         `<div class="sub"><span>${esc(b)}</span><b>${n}개</b></div>`).join("") : ""}
@@ -4102,7 +4103,7 @@ function renderSettings(){
       <h4>복습 정리</h4>
       <p>외운 단어 ${learned.size}개 중 <b>완전 졸업 ${masteredCount()}개</b> · 복습 대기 ${dueWords().length}개<br>
          복습은 따로 하지 않고 <b>오늘의 미션</b> 안에 섞여 나와요 (단어 10칸 중 5칸 + 퀴즈 7칸, 최근 틀린 단어 → 지금 교재 → 오래 밀린 단어 순).<br>
-         30일 넘게 밀린 복습 중 <b>지금 공부하는 교재보다 낮은 교재 단어</b>와 <b>이미 2번 이상 맞힌 단어</b>를 졸업시켜 복습 줄을 가볍게 해요.
+         <b>지금 공부하는 교재(${(()=>{const t=topBookKey();return t?(t[0]?"Sprout":"Seed")+t[1]:"—"})()})보다 하위 교재의 외운 단어</b>는 모두, 지금 교재 단어는 <b>2번 이상 맞혔거나 30일 넘게 밀린 단어</b>만 졸업시켜 복습 줄을 가볍게 해요.
          졸업한 단어도 퀴즈에서 틀리면 다시 복습으로 돌아와요.</p>
       <div class="bt"><button id="rvClean" ${cleanupList().length?"":"disabled"}>밀린 오래된 복습 정리하기 (${cleanupList().length}개)</button></div>
     </div>
@@ -4161,7 +4162,7 @@ document.getElementById("settings").addEventListener("click", e=>{
     const L=cleanupList(); if(!L.length){ alert("정리할 밀린 복습이 없어요."); return; }
     const by={}; L.forEach(d=>{ by[d.b||"기타"]=(by[d.b||"기타"]||0)+1; });
     const lines=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([b,n])=>"· "+b+" "+n+"개").join("\n");
-    if(!confirm("30일 넘게 밀린 복습 단어 "+L.length+"개를 '완전 졸업'으로 옮길까요?\n\n"+lines+"\n\n외운 단어 표시는 그대로예요. 졸업한 단어도 퀴즈에서 틀리면 다시 복습으로 돌아와요.")) return;
+    if(!confirm("밀린 복습 단어 "+L.length+"개를 '완전 졸업'으로 옮길까요?\n\n"+lines+"\n\n외운 단어 표시는 그대로예요. 졸업한 단어도 퀴즈에서 틀리면 다시 복습으로 돌아와요.")) return;
     const n=runCleanup(); renderSettings(); alert("🎓 "+n+"개 단어를 졸업시켰어요!");
     return;
   }
@@ -4321,13 +4322,20 @@ function reviewCard(){
       <div class="rvdots">${dots}</div>${body}</div>`;
 }
 
-/* 밀린 오래된 복습 정리: 30일 넘게 밀린 단어 중 지금 교재보다 낮은 교재 단어, 또는 이미 2번 이상 맞힌 단어 */
+/* 밀린 오래된 복습 정리 (완전 졸업 대상)
+   ① 지금 공부하는 최상위 교재(예: Sprout2)보다 하위 교재(Seed2·Sprout1 …)의 '외움' 단어 → 복습 기록·날짜가 없어도 모두
+   ② 최상위 교재 단어라도 이미 2번 이상 맞혔거나(n≥2) 복습이 30일 넘게 밀린 단어
+   교재 비교는 '시리즈+권'(Sprout2)까지만 본다 — Sprout2(A1)~(B3)은 모두 같은 지금 교재. */
+function topBookKey(){ let top=null;
+  WORDS.forEach(d=>{ if(stageOf(d.id)<2) return; const r=bookRank(d.b); if(r[0]<0) return;
+    if(!top||r[0]>top[0]||(r[0]===top[0]&&r[1]>top[1])) top=[r[0],r[1]] });
+  return top; }
 function cleanupList(){
-  const cut = ymd(new Date(Date.now()-30*DAY));
-  const tops = [...curBooks()].map(bookRank).filter(r=>r[0]>=0);
-  const lower = b=>{ const r=bookRank(b); if(r[0]<0||!tops.length) return false;
-    return tops.every(t=>{ for(let i=0;i<4;i++) if(r[i]!==t[i]) return r[i]<t[i]; return false; }); };
-  return dueWords().filter(d=>{ const r=srs[d.id]; return r && r.d && r.d<=cut && (lower(d.b) || r.n>=2); });
+  const cut = ymd(new Date(Date.now()-30*DAY)), top=topBookKey();
+  const lower = b=>{ if(!top) return false; const r=bookRank(b); if(r[0]<0) return false; return r[0]<top[0]||(r[0]===top[0]&&r[1]<top[1]) };
+  return WORDS.filter(d=>{ if(stageOf(d.id)<2||isMastered(d.id)) return false;
+    if(lower(d.b)) return true;
+    const r=srs[d.id]; return !!r && (r.n>=2 || (!!r.d && r.d<=cut)); });
 }
 function runCleanup(){
   const L=cleanupList(), now=Date.now();
@@ -4355,10 +4363,13 @@ if(!daily.rids) daily.rids=[];
 const saveDaily = ()=> store.set("daily", JSON.stringify(daily));
 
 /* 오른쪽 위 🔥 — 영어 연속 일수 (오늘이나 어제까지 이어졌을 때만) */
-function drawTopStreak(){
-  const el=document.getElementById("vStreak"); if(!el||typeof streak==="undefined"||!streak) return;
+/* 지금 이어지는 연속 일수: 마지막 미션이 오늘이나 어제일 때만 이어진 것으로 센다 (위쪽 🔥·미션 카드·완료 화면 모두 이 값) */
+function curStreak(){ if(typeof streak==="undefined"||!streak) return 0;
   const t=ymd(new Date()), y=ymd(new Date(Date.now()-DAY));
-  el.textContent="🔥 "+((streak.last===t||streak.last===y)?(streak.n||0):0)+"일";
+  return (streak.last===t||streak.last===y)?(streak.n||0):0 }
+function drawTopStreak(){
+  const el=document.getElementById("vStreak"); if(!el) return;
+  el.textContent="🔥 "+curStreak()+"일";
 }
 setInterval(drawTopStreak,1500); document.addEventListener("DOMContentLoaded",()=>setTimeout(drawTopStreak,50));
 let streak = (()=>{ try{ return JSON.parse(store.get("streak")||"null"); }catch(e){ return null; } })()
@@ -4614,7 +4625,7 @@ function renderVMis(){
     <p>단어 ${G_NEW}개, 퀴즈 ${G_QZ}문제를 더 했어요.</p>
     <div class="vm-btns"><button class="sub" data-vm="close">홈으로</button><button class="main" data-vm="again">한 번 더 ▶</button></div></div>`; return; }
   el.innerHTML=top+`<div class="vm-done"><div class="big">🎉</div><h2>오늘 영어 미션 끝!</h2>
-    <p>단어 ${G_NEW}개, 퀴즈 ${G_QZ}문제를 마쳤어요.<br>🔥 ${streak.n}일 연속</p>
+    <p>단어 ${G_NEW}개, 퀴즈 ${G_QZ}문제를 마쳤어요.<br>🔥 ${curStreak()}일 연속</p>
     <div class="vm-btns"><button class="sub" data-vm="close">홈으로</button><button class="main" data-vm="again">한 번 더 ▶</button></div></div>`;
 }
 document.getElementById("vMis").addEventListener("click",e=>{
@@ -4775,7 +4786,7 @@ function helloText(){
   if(daily.stamp) return "오늘 미션 끝! 멋지다";
   if(STEP_N-stepsDone()===1) return "한 단계만 더 하면 끝이야!";
   if(daily.nw||daily.qz||daily.sp) return `조금만 더, ${STEP_N-stepsDone()}단계 남았어`;
-  if(streak.n>=2) return `${streak.n}일째 이어 오고 있어`;
+  if(curStreak()>=2) return `${curStreak()}일째 이어 오고 있어`;
   return "수아야, 오늘도 해볼까?";
 }
 function drawHello(){
@@ -4809,7 +4820,7 @@ function renderToday(){
       <h3>오늘의 미션${daily.stamp?` <em class="stamp">완료 ✓</em>`:""}</h3>
       <div class="steplb two"><span>단어 <b>${Math.min(daily.nw,G_NEW)}/${G_NEW}</b></span><span>퀴즈 <b>${Math.min(daily.qz,G_QZ)}/${G_QZ}</b></span></div>
       <div class="steps13">${steps13()}</div>
-      <div class="streak"><b><em>${streak.n}</em>일 연속</b><span>최고 ${streak.best||0}일</span><span class="wk">${wk}</span></div>
+      <div class="streak"><b><em>${curStreak()}</em>일 연속</b><span>최고 ${streak.best||0}일</span><span class="wk">${wk}</span></div>
       <div class="go1"><button data-go="mission">${daily.stamp?"한 번 더 연습하기":stepsDone()?`이어서 하기 ▶ (${stepsDone()}/${STEP_N})`:"시작하기 ▶"}</button></div>
     </div>
 
