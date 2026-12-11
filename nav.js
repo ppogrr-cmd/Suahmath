@@ -44,7 +44,8 @@
     '@media (max-width:430px){.sj a{padding:7px 9px;font-size:14px;gap:5px}.sj a i{display:none}.coin{padding:7px 10px;font-size:14px}}'+
     /* 휴대폰: 과목이 많아도 잘리지 않게 4칸씩 2줄로 */
     '@media (max-width:600px){.sj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;border-radius:20px;overflow:visible;flex:1 1 auto;min-width:0}'+
-    '.sj+span:empty{display:none}.sj a{justify-content:center;padding:7px 2px;font-size:13.5px;letter-spacing:-.02em}}';
+    '.sj+span:empty{display:none}.sj a{justify-content:center;padding:7px 2px;font-size:13.5px;letter-spacing:-.02em;white-space:nowrap}}'+
+    '@media (max-width:360px){.sj a{font-size:12.5px;padding:6px 1px;letter-spacing:-.04em}.coin,.k-pill{padding:6px 8px!important;font-size:13px!important}}';
   var st2=document.createElement("style"); st2.textContent=COIN_CSS; (document.head||document.documentElement).appendChild(st2);
   function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)) }catch(e){ return null } }
   function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }

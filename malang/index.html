@@ -164,6 +164,10 @@ header{flex-wrap:wrap}
 .bn.gift{border-color:#ffb3c8;background:linear-gradient(90deg,#fff0f6,#fff);animation:gpulse 1.8s ease-in-out infinite}
 @keyframes gpulse{50%{box-shadow:0 0 0 5px #ffe0eb}}
 .bn.ch{border-style:dashed;border-color:#d0bfff;background:#fbf9ff}
+.bn small.okneed{color:#2b8a3e;font-weight:700}
+.bn small.lkneed em{font-style:normal;font-weight:800;color:#7048e8}
+.gbadge{display:inline-block;background:#fff0f6;color:#d6336c;border:1.5px solid #ffb3c8;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:4px}
+.bn.ch .go{border:0;cursor:pointer}
 .bn.won{border-style:solid;border-color:#ffd43b;background:#fffbea}
 /* 선물 상자 */
 .gcard{overflow:hidden}
@@ -372,7 +376,7 @@ const GIFT_POOL=[...LIMITED.map(x=>x.id),...COLORS.filter(c=>c.lock).map(c=>c.id
 
 /* ---------- 비밀 레시피 ---------- */
 const SECRETS=[
- {id:'galaxy',name:'은하수 물방울',r:4,hint:'투명한 재료 + 밤하늘 색 + 별과 반짝이',
+ {id:'galaxy',name:'은하수 물방울',r:4,hint:'투명한 재료 + 보랏빛·하늘빛 색 + 별과 반짝이',
   t:s=>s.base==='water'&&['lav','sky'].includes(s.color)&&s.parts.includes('star')&&s.parts.includes('glitter')},
  {id:'mochi',name:'딸기 찹쌀떡',r:3,hint:'클레이 + 딸기 + 쫀득 + 동글',
   t:s=>s.base==='clay'&&s.color==='straw'&&s.texture==='chewy'&&s.shape==='ball'},
@@ -1500,7 +1504,9 @@ const ymdK=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 function isLocked(id){const c=COLORS.find(x=>x.id===id);if(c)return !!c.lock&&!unlocked.includes(id);const a=ACCS.find(x=>x.id===id);return !!(a&&a.lock&&!unlocked.includes(id))}
 function toast(msg){const t=$id('toast');t.textContent=msg;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(toast.T);toast.T=setTimeout(()=>t.classList.remove('show'),2300)}
 function lockedTap(b,id){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');blip(260);
-  const a=ACCS.find(x=>x.id===id&&x.badge);toast(a?`🏅 비밀 레시피 ${a.badge}개를 찾고 칭호를 받으면 열려요!`:'🎁 공부 미션을 끝내면 선물 상자에서 열 수 있어요!')}
+  const a=ACCS.find(x=>x.id===id&&x.badge);
+  if(!a&&giftsLeft().length){toast('🎁 선물 상자를 열면 해금될 수 있어요! 상자를 열어 볼까?');setTimeout(()=>openGift(),900);return}
+  toast(a?`🏅 비밀 레시피 ${a.badge}개를 찾고 칭호를 받으면 열려요!`:'🎁 공부 미션을 끝내면 선물 상자에서 열 수 있어요!')}
 function palAt(P,t){t=Math.max(0,Math.min(.999,t*1.15-.07))*(P.length-1);const j=t|0,f=t-j,a=P[j],b=P[Math.min(P.length-1,j+1)];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
 // 특수 색에 덧붙이는 무늬 (몸 안쪽)
 function specialExtra(s,covered){
@@ -1556,13 +1562,33 @@ function renderPvLove(it){const L=loveInfo(it.love||0);
 
 /* ---------- 오늘의 도전 레시피 ---------- */
 let challengeWon=null;
-function todayChallenge(){const left=SECRETS.filter(x=>!found.includes(x.id));if(!left.length)return null;let h=7;for(const c of ymdK())h=(h*31+c.charCodeAt(0))%99991;return left[h%left.length]}
+/* 레시피에 꼭 필요한 잠긴 재료(아직 선물 상자에서 안 연 것). 레시피 조건식을 읽어서 자동으로 찾는다:
+   s.color==='galaxy' 처럼 하나만 허용하면 그 재료가 필요, ['lav','galaxy'].includes(…) 처럼 여러 개 중 하나면
+   열린 재료가 하나라도 있으면 OK. 앞으로 잠긴 재료를 쓰는 레시피를 추가해도 그대로 동작한다. */
+const LOCK_IDS=[...COLORS.filter(c=>c.lock).map(c=>c.id),...ACCS.filter(a=>a.lock).map(a=>a.id)];
+function lockNeed(sec){
+  const src=String(sec.t),need=new Set();
+  const groups=[...src.matchAll(/\[([^\]]*)\]/g)].map(m=>[...m[1].matchAll(/'([\w-]+)'/g)].map(x=>x[1]));
+  const inGroup=new Set(groups.flat());
+  for(const g of groups){if(g.length&&g.every(id=>LOCK_IDS.includes(id)&&isLocked(id)))g.forEach(id=>need.add(id))}   // 고를 수 있는 것이 전부 잠겼을 때만
+  for(const m of src.matchAll(/===\s*'([\w-]+)'|includes\('([\w-]+)'\)/g)){const id=m[1]||m[2];if(!inGroup.has(id)&&LOCK_IDS.includes(id)&&isLocked(id))need.add(id)}
+  return [...need];
+}
+const lockName=id=>{const c=COLORS.find(x=>x.id===id);if(c)return c.name+' 색';const a=ACCS.find(x=>x.id===id);return a?a.name:id};
+/* 오늘의 도전: 지금 열린 재료만으로 만들 수 있는 레시피를 먼저 고른다 (날짜로 정해서 하루 동안 같은 레시피) */
+function todayChallenge(){const left=SECRETS.filter(x=>!found.includes(x.id));if(!left.length)return null;
+  let h=7;for(const c of ymdK())h=(h*31+c.charCodeAt(0))%99991;
+  const ok=left.filter(x=>!lockNeed(x).length),pool=ok.length?ok:left;
+  return pool[h%pool.length]}
 function renderBanner(){
   const el=$id('banners');if(!el)return;let h='';
   const g=giftsLeft().length;
   if(g)h+=`<button class="bn gift" data-b="gift"><span class="bi">🎁</span><span><b>공부 선물 상자 ${g}개가 도착했어요!</b><small>눌러서 한정 꾸미기를 열어 봐요</small></span><span class="go">열기 ▶</span></button>`;
   if(challengeWon&&found.includes(challengeWon)){const x=by(SECRETS,challengeWon);h+=`<div class="bn ch won"><span class="bi">🏆</span><span><b>오늘의 도전 성공! ${x.name}</b><small>내일 새 도전 레시피가 기다려요</small></span></div>`}
-  else{const c=todayChallenge();if(c)h+=`<div class="bn ch"><span class="bi">🎯</span><span><b>오늘의 도전 레시피 <span class="rar r${c.r}">${RAR[c.r]}</span></b><small>힌트: ${c.hint}</small></span><span class="q">???</span></div>`}
+  else{const c=todayChallenge();if(c){const nd=lockNeed(c);
+    h+=`<div class="bn ch"><span class="bi">🎯</span><span><b>오늘의 도전 레시피 <span class="rar r${c.r}">${RAR[c.r]}</span></b><small>힌트: ${c.hint}</small>`+
+      (nd.length?`<small class="lkneed">${nd.map(id=>`<em>${lockName(id)}</em>`).join(' ')} <span class="gbadge">🎁 선물 상자 열면 해금!</span></small>`:`<small class="okneed">✅ 지금 가진 재료로 만들 수 있어요</small>`)+
+      `</span>${nd.length?(g?`<button class="go" data-b="gift">상자 열러 가기</button>`:`<span class="q" style="font-size:12px;color:var(--soft);text-align:right;line-height:1.3">공부 미션을<br>하면 상자가 와요</span>`):`<span class="q">???</span>`}</div>`}}
   el.innerHTML=h;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-b="gift"]');if(b)openGift()});
