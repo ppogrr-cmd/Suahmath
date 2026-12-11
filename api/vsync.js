@@ -69,7 +69,9 @@ function mergeDaily(a, b) {
   if (a.d !== b.d) return b.d > a.d ? b : a;
   const u = (x, y) => [...new Set([...(x || []), ...(y || [])])];
   return { d: a.d, nw: Math.max(a.nw || 0, b.nw || 0), qz: Math.max(a.qz || 0, b.qz || 0), sp: Math.max(a.sp || 0, b.sp || 0),
-           stamp: !!(a.stamp || b.stamp), ids: u(a.ids, b.ids), sids: u(a.sids, b.sids) };
+           stamp: !!(a.stamp || b.stamp), ids: u(a.ids, b.ids), sids: u(a.sids, b.sids),
+           // 오늘의 복습: 푼 개수(rv)·목표(rg)는 큰 값, 푼 단어(rids)는 합친다
+           rv: Math.max(a.rv || 0, b.rv || 0), rg: Math.max(a.rg || 0, b.rg || 0), rids: u(a.rids, b.rids) };
 }
 function mergeStreak(a = {}, b = {}) {
   const days = [...new Set([...(a.days || []), ...(b.days || [])])].sort().slice(-120);
