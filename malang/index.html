@@ -1579,7 +1579,7 @@ function togglePin(id){const i=shelf.ids.indexOf(id);
 
 /* ---------- 공부 미션 선물 상자 ---------- */
 const GIFT_START='2026-12-07';   // 이 기능을 연 날부터의 미션만 상자로 준다
-const SUBJ_N={math:'수학',eng:'영어',zh:'중국어',hj:'한자',eo:'어휘'};
+const SUBJ_N={math:'수학',eng:'영어',zh:'중국어',hj:'한자',eo:'어휘',tg:'탐구'};
 let MK=[],GIFTED=[];
 async function loadMissions(){try{const r=await fetch('/api/reward',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   MK=(j.mk||[]).filter(k=>(k.split(':')[1]||'')>=GIFT_START);GIFTED=j.gifts||[];renderGiftBtn();if(!$id('lab').hidden)renderBanner()}catch(e){}}

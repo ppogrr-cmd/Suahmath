@@ -27,6 +27,10 @@
     {
       "source": "/eohwi",
       "destination": "/eohwi/index.html"
+    },
+    {
+      "source": "/tamgu",
+      "destination": "/tamgu/index.html"
     }
   ],
   "headers": [
@@ -104,6 +108,15 @@
     },
     {
       "source": "/eohwi/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/tamgu/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

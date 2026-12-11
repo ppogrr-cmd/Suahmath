@@ -8,6 +8,7 @@
     ["중국어","/chinese/","#e03131","#6b1414","#ff6b6b","#b02525"],
     ["한자","/hanja/",  "#7048e8","#2b1d63","#9775fa","#5435b8"],
     ["어휘","/eohwi/",  "#f08c00","#6b3a00","#ffc078","#d9480f"],
+    ["탐구","/tamgu/",  "#1098ad","#0b4f5c","#66d9e8","#0c8599"],
     ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"]
   ];
   function cur(){
@@ -32,6 +33,8 @@
         var on=s===c;
         return '<a href="'+s[1]+'"'+(on?' class="on" style="background:'+s[2]+'"':'')+'><i style="background:'+s[2]+'"></i>'+s[0]+'</a>';
       }).join("");
+      /* 과목이 많아 줄이 넘치면 지금 과목이 보이도록 옆으로 밀어 둔다 */
+      var on=el.querySelector("a.on"); if(on&&el.scrollWidth>el.clientWidth) el.scrollLeft=Math.max(0,on.offsetLeft-el.clientWidth/2+on.offsetWidth/2);
     });
   }
   /* ===== 보상 사탕(수아 아명 Candy): 과목 선택 줄 오른쪽 끝에 🍬 개수, 누르면 보상 화면 ===== */
@@ -55,7 +58,7 @@
       if(j){ lsSet("coinBal",j.bal); showCoin(j.bal) } }).catch(function(){});
   }
   /* 미션을 끝낸 날 한 번 부른다. 같은 과목·같은 날은 서버가 한 번만 준다.
-     s: "math" | "eng" | "zh" | "hj" | "eo", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
+     s: "math" | "eng" | "zh" | "hj" | "eo" | "tg", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
   var sent={};
   window.rewardEarn=function(s,d,hist){
     var key=s+":"+d; if(sent[key]) return; sent[key]=1;
