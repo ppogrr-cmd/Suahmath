@@ -461,6 +461,39 @@
   .k-btn.note small{display:block;font-family:inherit;font-size:13px;opacity:.75;margin-top:3px}
   .k-btn.wrong{background:#ff8a3d;color:#fff;box-shadow:0 5px 0 #d9681f}
   .k-btn:active{transform:translateY(3px)}
+  .k-btn.next{background:#4f7cff;color:#fff;box-shadow:0 5px 0 #2f56c9}
+  .k-btn.over{flex:0 0 auto;background:#fff;color:#2b6cb0;font-size:15px;padding:16px 12px;box-shadow:0 4px 0 #dfe3ef}
+  .k-mtop .k-con{flex:0 0 auto;border-radius:14px;padding:7px 11px;background:#fff;font-weight:800;font-size:14px;color:#8a5a00;box-shadow:0 3px 0 #f0c95a}
+  .k-in{display:flex;gap:8px;align-items:center;margin-top:14px}
+  .k-in label{font-weight:800;font-size:14px;color:#596080;white-space:nowrap}
+  .k-in input{flex:1;min-width:0;border:2px solid #d5def0;border-radius:14px;padding:10px 12px;font-size:19px;font-family:inherit;background:#fbfcff}
+  .k-in input:focus{outline:0;border-color:#4f7cff}
+  .k-in small{display:block}
+  .k-insub{font-size:12px;color:#8a90a8;margin-top:5px}
+  .k-tools{display:flex;gap:8px;margin-top:12px}
+  .k-tools button{border-radius:12px;padding:8px 12px;background:#f1f4fb;font-weight:800;font-size:14px;color:#3b4466}
+  .k-tools button.on{background:#1f2a4d;color:#fff}
+  .k-pad{margin-top:10px;border:2px solid #d5def0;border-radius:16px;overflow:hidden;background:#fff}
+  .k-pad canvas{display:block;width:100%;height:340px;touch-action:none;cursor:crosshair}
+  .k-pad .bar{display:flex;gap:6px;padding:8px;background:#f6f8fd;border-top:1px solid #e3e8f3}
+  .k-pad .bar button{flex:1;border-radius:10px;padding:9px 6px;background:#fff;font-weight:800;font-size:14px;box-shadow:0 2px 0 #dfe3ef}
+  .k-box.retry{background:#fff3d6;border:2px dashed #f0b429}
+  .k-box.retry b{opacity:1;font-size:15px;color:#b7791f;margin-bottom:3px}
+  .k-box.good{background:#e6fcf0;font-weight:800;color:#1f8a50;font-size:18px;text-align:center}
+  .k-box.bad{background:#fff0e6;color:#b4541a;font-weight:700}
+  .k-box.sol{background:#f3f0ff}
+  .k-cc{position:fixed;inset:0;z-index:40;background:#1f2a4d66;display:flex;align-items:flex-end;justify-content:center}
+  .k-cc .cd{width:min(560px,100%);max-height:88vh;overflow-y:auto;background:#fffdf6;border-radius:26px 26px 0 0;padding:20px 20px calc(22px + var(--safe-b));box-shadow:0 -6px 30px #1f2a4d33}
+  .k-cc .tg{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:3px 9px;background:#fff0c2;color:#8a5a00}
+  .k-cc h3{font-family:'Jua';font-size:24px;margin:8px 0 4px}
+  .k-cc .lead{font-weight:800;color:#d9681f;margin:2px 0 8px}
+  .k-cc ul{margin:8px 0;padding-left:20px;font-size:16.5px;line-height:1.75}
+  .k-cc .ex{background:#e9f3ff;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.6;margin-top:8px}
+  .k-cc .ex b,.k-cc .wn b,.k-cc .me b{display:block;font-size:12px;opacity:.65}
+  .k-cc .wn{background:#fff0e6;border-radius:14px;padding:10px 14px;font-size:15.5px;line-height:1.6;margin-top:8px;color:#9c3d0b}
+  .k-cc .wn.hot{border:2px solid #ff8a3d}
+  .k-cc .me{background:#f1f4fb;border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.6;margin-top:8px}
+  .k-cc .go{display:block;width:100%;margin-top:14px;border-radius:18px;padding:15px;background:#1f2a4d;color:#fff;font-family:'Jua';font-size:20px;box-shadow:0 5px 0 #0f1630}
   /* 축하 */
   .k-cele{position:fixed;inset:0;background:#1f2a4dcc;display:grid;place-items:center;z-index:50;padding:16px}
   .k-cbox{background:#fff;border-radius:28px;width:min(360px,100%);padding:24px 20px;text-align:center;position:relative;overflow:hidden}
@@ -552,13 +585,15 @@
 </nav>
 
 <div class="k-mis hidden" id="kMis"><div class="in">
-  <div class="k-mtop"><button class="k-x" id="kQuit">✕</button><div class="k-prog" id="kProg"></div></div>
+  <div class="k-mtop"><button class="k-x" id="kQuit">✕</button><div class="k-prog" id="kProg"></div><button class="k-con" id="kConBtn">💡 개념</button></div>
   <div id="kQBody"></div>
 </div>
   <div class="k-dock"><div class="k-row" id="kStep1"><button class="k-btn hint" id="kHint">💡</button><button class="k-btn check" id="kCheck">답 확인하기</button></div>
     <div class="k-row hidden" id="kStep2"><button class="k-btn right" id="kRight">맞았어요 ⭕</button><button class="k-btn wrong" id="kWrong">틀렸어요 ❌</button></div>
+    <div class="k-row hidden" id="kStep3"><button class="k-btn over hidden" id="kOver">내 답도 맞아요</button><button class="k-btn next" id="kNext">다음 문제 ▶</button></div>
     <button class="k-btn note hidden" id="kNote">📒 오답노트 만들어주세요<small>시험 전에 한 번 더 볼게요</small></button></div>
 </div>
+<div class="k-cc hidden" id="kCC"><div class="cd" id="kCCBox"></div></div>
 <div class="k-cele hidden" id="kCele"><div class="k-cbox" id="kCBox"></div></div>
 
 
@@ -2927,39 +2962,200 @@ function startSet(ids,kind,unit){
   S={ids:ids,i:kind==="daily"?Math.min(G().mI,ids.length-1):0,kind:kind,unit:unit,right:0};
   $("kMis").classList.remove("hidden"); document.body.style.overflow="hidden"; renderQ();
 }
+/* ===== 문제 풀이: 개념 카드 · 내 답 쓰기 · 힌트 재도전 · 손글씨 연습장 (모든 학년·단원 공통) =====
+   기록 규칙(⭐ 정복·맞힌 문제 통계는 '힌트 없이 첫 시도에 맞힌 경우'만):
+     첫 시도 정답      → 원래 '맞았어요'와 같음 (known / green이면 done=⭐, 맞힌 문제 +1)
+     힌트 보고 맞힘    → 푼 문제만 +1, 상태는 '아직 모르겠어요'(again+1) — 정복·맞힘에 안 들어감
+     두 번 다 틀림     → 원래 '틀렸어요'와 같음 (again+1, wrongCount+1) */
+var CCARD={
+"3-2-1":{t:"곱셈",p:["곱하는 수를 일의 자리, 십의 자리로 나눠 따로 곱한 뒤 더해요.","십의 자리 숫자를 곱할 때는 몇십을 곱하는 것이라 한 칸 왼쪽(0 하나)에 써요.","올림한 수는 작게 써 두고 다음 자리 곱에 꼭 더해요."],ex:"47×23 = 47×3(141) + 47×20(940) = 1081",wn:"십의 자리 곱을 한 칸 밀어 쓰지 않는 실수가 가장 많아요.",tip:"곱하는 수를 일의 자리·십의 자리로 나눠 곱하고, 자리를 맞춰 더해 봐요."},
+"3-2-2":{t:"나눗셈",p:["나누는 수 × 몫 + 나머지 = 나누어지는 수예요.","나머지는 항상 나누는 수보다 작아야 해요.","세로셈은 높은 자리부터 나누고, 나눌 수 없으면 몫에 0을 써요."],ex:"17÷5 = 3 … 2 → 확인: 5×3+2 = 17",wn:"나머지가 나누는 수보다 크거나 같으면 몫을 1 더 키워야 해요.",tip:"나누는 수×몫+나머지로 검산해 봐요."},
+"3-2-3":{t:"원",p:["원의 중심에서 원 위의 한 점까지가 반지름이에요.","중심을 지나 원 위의 두 점을 이은 선분이 지름, 지름 = 반지름 × 2.","한 원에서 반지름(지름)은 모두 길이가 같아요."],ex:"반지름 4 cm인 원 3개를 나란히 붙이면 가로는 지름 8 cm × 3 = 24 cm",wn:"선분 위에 반지름이 몇 개, 지름이 몇 개 들어가는지 먼저 세어 봐요.",tip:"선분 위에 반지름이 몇 개 들어가는지 세어 봐요."},
+"3-2-4":{t:"분수",p:["전체를 분모만큼 똑같이 나누고, 그중 분자만큼이 분수예요.","■의 3/4은 ■ ÷ 4 × 3 (먼저 나누고 곱해요).","진분수는 분자<분모, 가분수는 분자≥분모. 가분수 → 대분수는 분자 ÷ 분모."],ex:"12의 3/4: 12 ÷ 4 = 3, 3 × 3 = 9",wn:"대분수 크기 비교는 자연수 먼저, 같으면 분자! 가분수와 대분수는 한 가지 모양으로 바꾼 뒤 비교해요.",tip:"전체를 분모로 나누고 분자만큼 곱해 봐요."},
+"3-2-5":{t:"들이와 무게",p:["1 L = 1000 mL, 1 kg = 1000 g, 1 t = 1000 kg.","더하거나 뺄 때는 같은 단위끼리 계산해요.","mL(g)가 1000을 넘으면 1 L(kg)로 올리고, 모자라면 1 L(kg)를 1000 mL(g)로 내려요."],ex:"2 L 700 mL + 1 L 500 mL = 3 L 1200 mL = 4 L 200 mL",wn:"받아내림할 때 100이 아니라 1000을 빌려 와요.",tip:"단위를 맞춘 뒤 같은 단위끼리 계산해 봐요."},
+"3-2-6":{t:"자료의 정리(그림그래프)",p:["그림그래프는 큰 그림과 작은 그림이 나타내는 수가 달라요.","(큰 그림 수 × 큰 단위) + (작은 그림 수 × 작은 단위)로 읽어요.","표로 바꾸면 합계가 맞는지 꼭 확인해요."],ex:"큰 그림(10명) 3개 + 작은 그림(1명) 4개 = 34명",wn:"큰 그림과 작은 그림이 각각 몇인지, 범례부터 봐요.",tip:"범례(그림 하나가 몇인지)부터 확인해 봐요."},
+"4-1-1":{t:"큰 수",p:["오른쪽부터 네 자리씩 끊으면 만, 억, 조가 보여요.","같은 숫자라도 어느 자리에 있느냐에 따라 나타내는 값이 달라요.","크기 비교는 자릿수가 많은 쪽이 크고, 같으면 높은 자리부터 비교해요."],ex:"325000000 → 3|2500|0000 → 3억 2500만",wn:"빈자리(0)를 빼먹거나 더 쓰는 실수가 많아요. 네 자리씩 끊어서 써요.",tip:"오른쪽부터 네 자리씩 끊어서 만·억·조를 찾아봐요."},
+"4-1-2":{t:"각도",p:["각도기는 중심을 꼭짓점에, 밑금을 한 변에 맞추고 0에서 시작하는 눈금을 읽어요.","직선 = 180°, 삼각형 세 각의 합 = 180°, 사각형 네 각의 합 = 360°.","모르는 각 = 전체(180° 또는 360°) − 아는 각들."],ex:"삼각형의 두 각이 50°, 70° → 나머지 각 = 180° − 50° − 70° = 60°",wn:"안쪽·바깥쪽 눈금을 헷갈리지 마요. 예각인지 둔각인지 먼저 어림해 봐요.",tip:"전체가 180°인지 360°인지 먼저 생각하고, 아는 각을 빼 봐요."},
+"4-1-3":{t:"곱셈과 나눗셈",p:["(세 자리)×(두 자리)는 일의 자리 곱 + 십의 자리 곱(한 칸 왼쪽)을 더해요.","나눗셈 몫은 어림으로 시작해요: 16×20=320, 16×30=480이면 432÷16의 몫은 20대.","나머지는 나누는 수보다 작아야 하고, 나누는 수×몫+나머지로 검산해요."],ex:"246×32 = 246×2(492) + 246×30(7380) = 7872",wn:"부분곱 자리를 안 맞추거나, 나머지가 나누는 수보다 큰데 그냥 두는 실수가 많아요.",tip:"몫을 어림해 보고, 나누는 수×몫+나머지로 검산해 봐요."},
+"4-1-4":{t:"평면도형의 이동",p:["밀기: 모양과 방향은 그대로, 위치만 바뀌어요.","뒤집기: 왼쪽↔오른쪽 또는 위↔아래가 거울처럼 바뀌어요.","돌리기: 시계 방향 90°면 위쪽이 오른쪽으로 가요. 180°는 위아래·좌우가 모두 바뀌어요."],ex:"▶ 를 시계 방향으로 90° 돌리면 ▼",wn:"같은 쪽으로 두 번 뒤집거나 360° 돌리면 처음 모양이에요. 위쪽에 표시하고 따라가 봐요.",tip:"도형의 위쪽에 표시를 하고, 그 표시가 어디로 가는지 따라가 봐요."},
+"4-1-5":{t:"막대그래프",p:["세로 눈금 한 칸이 얼마인지 먼저 구해요.","막대의 크기 = 칸 수 × 한 칸의 크기.","그릴 때는 가장 큰 값이 들어가도록 눈금 한 칸의 크기를 정해요."],ex:"눈금 5칸이 10명 → 한 칸은 2명, 7칸이면 14명",wn:"눈금 한 칸을 1로 생각하는 실수가 가장 많아요. 한 칸의 크기부터!",tip:"눈금 한 칸이 몇을 나타내는지 먼저 구해 봐요."},
+"4-1-6":{t:"규칙 찾기",p:["수 배열은 옆 수와의 차이(또는 몇 배)를 보면 규칙이 보여요.","도형 배열은 순서마다 몇 개씩 늘어나는지 표로 정리해요.","계산식 배열은 바뀌는 부분과 그대로인 부분을 찾아요."],ex:"2, 5, 8, 11 → 3씩 커지니 다음은 14",wn:"등호(=)는 '답'이 아니라 '양쪽이 같다'는 뜻이에요. 25+15 = 30+10처럼요.",tip:"앞뒤 수의 차이를 적어 보고 규칙을 찾아봐요."},
+"4-2-1":{t:"분수의 덧셈과 뺄셈",p:["분모가 같으면 분모는 그대로, 분자끼리 더하거나 빼요.","대분수는 자연수끼리, 분수끼리 따로 계산해요.","분수끼리 뺄 수 없으면 자연수 1을 분모와 같은 가분수로 바꿔 빌려 와요."],ex:"4와 1/6 − 1과 5/6 = 3과 7/6 − 1과 5/6 = 2와 2/6",wn:"3 − 1과 2/5처럼 자연수에서 뺄 때는 3을 2와 5/5로 바꾸는 걸 잊지 마요.",tip:"분모는 그대로 두고, 분자끼리 계산해 봐요."},
+"4-2-2":{t:"삼각형",p:["이등변삼각형은 두 변의 길이가 같고, 두 각의 크기도 같아요.","정삼각형은 세 변이 같고 세 각이 모두 60°예요.","가장 큰 각이 예각이면 예각삼각형, 직각이면 직각삼각형, 둔각이면 둔각삼각형."],ex:"이등변삼각형 꼭짓각 40° → 나머지 두 각은 (180° − 40°) ÷ 2 = 70°",wn:"예각·둔각삼각형은 가장 큰 각 하나만 보면 돼요.",tip:"같은 변이면 같은 각, 세 각의 합은 180°를 이용해 봐요."},
+"4-2-3":{t:"소수의 덧셈과 뺄셈",p:["0.1이 10개면 1, 0.01이 10개면 0.1이에요.","소수의 덧셈·뺄셈은 소수점을 맞춰 세로로 써요.","자릿수가 다르면 빈자리에 0을 채워요(8.2 = 8.20)."],ex:"3.2 − 1.75 = 3.20 − 1.75 = 1.45",wn:"0.4와 0.38은 0.40과 0.38로 바꿔 비교해요. 자릿수가 많다고 큰 게 아니에요!",tip:"소수점을 맞춰 쓰고 빈자리에 0을 채워 봐요."},
+"4-2-4":{t:"사각형",p:["두 직선이 직각으로 만나면 수직이에요.","아무리 늘여도 만나지 않는 두 직선은 평행해요.","평행사변형은 마주 보는 변과 각이 같고, 마름모는 네 변이 모두 같아요."],ex:"평행사변형의 한 각이 70° → 이웃한 각은 180° − 70° = 110°",wn:"평행선 사이의 거리는 수선의 길이예요. 비스듬한 선분이 아니에요.",tip:"직각 표시와 평행 표시를 찾아 성질을 써 봐요."}
+};
+var CC_B=5;   // 이 단원에 '다시 틀린'(again) 문제가 이만큼 쌓이면 자주 틀리는 포인트 카드
+function unitCodeOf(it){ var c=CMAP[it.n]; return c?c.split(":")[0]:"u:"+it.unit }
+function ccData(uc,it){
+  var C=CCARD[uc], u=null; for(var i=0;i<CONCEPTS.length;i++) if(CONCEPTS[i][0]===uc){ u=CONCEPTS[i]; break }
+  function clean(x){ return String(x||"").replace(/\*\*/g,"") }
+  if(!C){   // 손으로 쓴 카드가 없는 단원: 447개념 지도에서 자동으로
+    var L=u?u[2]:[];
+    C={t:u?u[1].replace(/^[A-Z]\. |^\d+\. /,"").replace(/ [🌱⭐].*$/,""):(it?it.unit:"개념"),
+       p:L.slice(0,3).map(function(c){ return clean(c[1])+(c[3]?" — 예: "+clean(c[3]):"") }),
+       ex:L[0]&&L[0][3]?clean(L[0][3]):"", wn:"", tip:"이 단원의 핵심: "+L.slice(0,2).map(function(c){ return clean(c[1]) }).join(", ")};
+  }
+  var me=it?conceptOf(it.n):null;
+  return {t:C.t,p:C.p,ex:C.ex,wn:C.wn,tip:C.tip,me:me?{name:clean(me.name),pre:clean(me.pre),chk:clean(me.chk)}:null};
+}
+function ccNeed(uc){   // 'A' 처음 푸는 단원, 'B' 다시 틀린 문제가 많이 쌓인 단원, null
+  var a=items().filter(function(x){ return unitCodeOf(x)===uc });
+  if(!a.some(function(x){ var p=prog[x.id]; return p&&p.last })) return "A";
+  var w=a.filter(function(x){ return x.lamp==="again" }).length;
+  cfg.ccDay=cfg.ccDay||{};
+  if(w>=CC_B && cfg.ccDay[uc]!==dayStr(0)) return "B";
+  return null;
+}
+function openCC(it,why,after){
+  var uc=unitCodeOf(it), d=ccData(uc,it);
+  if(why==="B"){ cfg.ccDay=cfg.ccDay||{}; cfg.ccDay[uc]=dayStr(0); saveCfg() }
+  $("kCCBox").innerHTML='<span class="tg">💡 핵심 개념 30초 보기</span><h3>'+esc(d.t)+'</h3>'+
+    (why==="A"?'<div class="lead">처음 푸는 단원이에요. 핵심만 보고 시작해요!</div>':why==="B"?'<div class="lead">자주 틀리는 포인트만 다시 보고 시작해요!</div>':'')+
+    (why==="B"&&d.wn?'<div class="wn hot"><b>⚠️ 자주 틀리는 포인트</b>'+esc(d.wn)+'</div>':'')+
+    '<ul>'+d.p.map(function(x){ return '<li>'+esc(x)+'</li>' }).join("")+'</ul>'+
+    (d.ex?'<div class="ex"><b>예시</b>'+esc(d.ex)+'</div>':'')+
+    (why!=="B"&&d.wn?'<div class="wn"><b>⚠️ 자주 틀리는 포인트</b>'+esc(d.wn)+'</div>':'')+
+    (d.me?'<div class="me"><b>이 문제가 묻는 것</b>'+esc(d.me.name)+(d.me.pre&&d.me.pre!==d.me.name?'<br><small>먼저 알아야 할 것: '+esc(d.me.pre)+'</small>':'')+'</div>':'')+
+    '<button class="go" id="kCCGo">'+(after?'이해했어요, 문제 풀기 ▶':'닫고 계속 풀기 ▶')+'</button>';
+  $("kCC").classList.remove("hidden"); $("kCC").querySelector(".cd").scrollTop=0;
+  $("kCCGo").onclick=function(){ $("kCC").classList.add("hidden"); if(after) after() };
+}
+$("kCC").onclick=function(e){ if(e.target===$("kCC")) $("kCC").classList.add("hidden") };
+$("kConBtn").onclick=function(){ var it=S&&byId(S.ids[S.i]); if(it) openCC(it,null,null) };
+
+/* 내 답 자동 채점: 답에서 숫자(없으면 ㄱ·가 같은 기호)만 뽑아 비교. 뽑을 수 없는 답은 스스로 채점 */
+function ansToks(a,strict){
+  var s=String(a||"").replace(/<[^>]*>/g," ");
+  if(strict&&/또는|등|예\)|예:|여러 가지|까닭|→|~|∼/.test(s)) return null;
+  s=s.replace(/\(\d+\)/g," ").replace(/\([^)]*\)/g," ");
+  s=s.replace(/[㉠-㉭]/g,function(c){ return " "+"ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".charAt(c.charCodeAt(0)-0x3260)+" " })
+     .replace(/[㉮-㉻]/g,function(c){ return " "+"가나다라마바사아자차카타파하".charAt(c.charCodeAt(0)-0x326E)+" " })
+     .replace(/[①-⑳]/g,function(c){ return " "+(c.charCodeAt(0)-0x245F)+" " });
+  if(strict&&(s.replace(/[^가-힣]/g,"").replace(/쪽|장|원|배|개|명|권|자루|송이|마리|대|병|봉지|상자|번|째|칸|줄|층|분|시간|초|일|주|년|살|약|합|차|점|조각|자리|억|조|만|천|백|십|몫|나머지|변|각|도|씩|만큼|모두|그릇|컵|통|군데|판|번째/g,"").length>4)) return null;
+  s=s.replace(/(\d),(?=\d{3})/g,"$1");
+  var t=s.match(/\d+(?:\.\d+)?(?:\/\d+)?/g)||[];
+  t=t.map(function(x){ return x.indexOf("/")>=0?x:String(parseFloat(x)) });
+  if(!t.length){ var L=s.match(/(^|[\s,·])[가-하ㄱ-ㅎ<>=](?=$|[\s,·])/g); if(L) t=L.map(function(x){ return x.replace(/[\s,·]/g,"") }) }
+  if(!t.length&&/^[\s]*[<>=][\s]*$/.test(s)) t=[s.trim()];
+  if(strict&&(!t.length||t.length>4)) return null;
+  return t;
+}
+function ansCheckable(it){ return !!ansToks(it.ans,true) }
+function ansMatch(mine,ans){
+  var K=ansToks(ans,true), m=ansToks(mine,false); if(!K||!m||!m.length) return false;
+  function eq(a,b){ return a.length===b.length&&a.every(function(x,i){ return x===b[i] }) }
+  if(eq(m,K)||eq(m.slice().sort(),K.slice().sort())) return true;
+  var tail=String(ans).replace(/\([^)]*\)/g,"").split("="); if(tail.length>1){ var T=ansToks(tail[tail.length-1],false); if(T&&T.length&&eq(m,T)) return true }
+  return false;
+}
+
+/* 손글씨 연습장 */
+var PAD=null;
+function padOpen(on){
+  cfg.padOn=!!on; saveCfg();
+  var w=$("kPadW"), b=$("kPadB"); if(!w) return;
+  w.classList.toggle("hidden",!on); b.classList.toggle("on",!!on);
+  if(on&&!PAD) PAD=padInit($("kPadC"));
+}
+function padInit(cv){
+  var ctx=cv.getContext("2d"), strokes=[], cur=null, r=window.devicePixelRatio||1;
+  function size(){ var w=cv.clientWidth, h=cv.clientHeight; cv.width=w*r; cv.height=h*r; draw() }
+  function grid(){ ctx.save(); ctx.strokeStyle="#eef2fa"; ctx.lineWidth=1; for(var x=0;x<cv.width;x+=28*r){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cv.height); ctx.stroke() } for(var y=0;y<cv.height;y+=28*r){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cv.width,y); ctx.stroke() } ctx.restore() }
+  function line(st){ if(!st.length) return; ctx.beginPath(); ctx.moveTo(st[0][0]*r,st[0][1]*r); for(var i=1;i<st.length;i++) ctx.lineTo(st[i][0]*r,st[i][1]*r); if(st.length===1) ctx.lineTo(st[0][0]*r+.1,st[0][1]*r); ctx.stroke() }
+  function draw(){ ctx.clearRect(0,0,cv.width,cv.height); grid(); ctx.strokeStyle="#1f2a4d"; ctx.lineWidth=3*r; ctx.lineCap="round"; ctx.lineJoin="round"; strokes.forEach(line); if(cur) line(cur) }
+  function pt(e){ var b=cv.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top] }
+  cv.addEventListener("pointerdown",function(e){ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId) }catch(_){} cur=[pt(e)]; draw() });
+  cv.addEventListener("pointermove",function(e){ if(!cur) return; e.preventDefault(); cur.push(pt(e)); draw() });
+  function up(){ if(cur){ strokes.push(cur); cur=null; draw() } }
+  cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up); cv.addEventListener("pointerleave",up);
+  size();
+  return {undo:function(){ strokes.pop(); draw() }, clear:function(){ strokes=[]; cur=null; draw() }, size:size, n:function(){ return strokes.length }};
+}
+
+window.__kq={ansMatch:function(a,b){ return ansMatch(a,b) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() }};
+var QS=null;   // 지금 문제의 풀이 상태 {try:1|2, hint:힌트를 먼저 봤는지}
 function renderQ(){
   var it=byId(S.ids[S.i]); if(!it){ return nextQ() }
+  QS={try:1,hint:false}; PAD=null;
+  var chk=ansCheckable(it);
   $("kProg").innerHTML=S.ids.map(function(_,i){ return '<i class="'+(i<S.i?"ok":(i===S.i?"now":""))+'"></i>' }).join("");
   $("kQBody").innerHTML='<div class="k-q"><div class="k-qm"><span>'+esc(it.unit)+'</span><span>'+(S.i+1)+'번째 문제</span>'+
     (it.lamp==="again"?'<span class="re">다시 도전!</span>':(it.lamp==="green"?'<span class="re">⭐ 정복 도전</span>':(it.lamp==="done"?'<span class="re">⭐ 정복 복습</span>':'')))+'</div>'+
-    '<div class="q">'+it.q+'</div><div id="kH" class="k-box h hidden"><b>힌트</b>'+esc(it.hint||"힌트가 없는 문제예요.")+'</div>'+
-    '<div id="kA" class="k-box a hidden"><b>정답</b>'+esc(it.ans)+(it.ansFig||'')+'</div>'+(it.note?noteBtns():'')+'</div>';
-  $("kStep1").classList.remove("hidden"); $("kStep2").classList.add("hidden"); $("kNote").classList.add("hidden");
+    '<div class="q">'+it.q+'</div>'+
+    '<div class="k-tools"><button id="kPadB">✏️ 연습장</button></div>'+
+    '<div class="k-pad hidden" id="kPadW"><canvas id="kPadC"></canvas><div class="bar"><button id="kPadU">↶ 한 획 되돌리기</button><button id="kPadX">🗑 지우기</button><button id="kPadH">접기</button></div></div>'+
+    '<div class="k-in"><label for="kIn">내 답</label><input id="kIn" autocomplete="off" placeholder="'+(chk?'답을 쓰면 바로 채점해 줘요':'(써도 되고 안 써도 돼요)')+'"></div>'+
+    '<div class="k-insub">'+(chk?'단위나 ㉠ 같은 기호는 빼고 숫자만 써도 돼요.':'이 문제는 정답을 보고 스스로 채점해요.')+'</div>'+
+    '<div id="kFb"></div>'+
+    '<div id="kH" class="k-box h hidden"><b>힌트</b>'+esc(it.hint||(ccData(unitCodeOf(it),it).tip))+'</div>'+
+    '<div id="kA" class="k-box a hidden"><b>정답</b>'+esc(it.ans)+(it.ansFig||'')+'</div>'+
+    '<div id="kSol"></div>'+(it.note?noteBtns():'')+'</div>';
+  dock(1); $("kCheck").textContent="답 확인하기";
   $("kMis").scrollTop=0; bindNoteBtns(it);
+  $("kPadB").onclick=function(){ padOpen($("kPadW").classList.contains("hidden")) };
+  $("kPadU").onclick=function(){ PAD&&PAD.undo() }; $("kPadX").onclick=function(){ PAD&&PAD.clear() }; $("kPadH").onclick=function(){ padOpen(false) };
+  if(cfg.padOn) padOpen(true);
+  $("kIn").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); $("kCheck").click() } };
+  // 개념 카드: 이 세트에서 이 단원을 처음 만났을 때, 처음 푸는 단원이거나 다시 틀린 문제가 많으면
+  var uc=unitCodeOf(it); S.cc=S.cc||{};
+  if(!S.cc[uc]){ S.cc[uc]=1; var why=ccNeed(uc); if(why) openCC(it,why,function(){}) }
 }
-$("kHint").onclick=function(){ $("kH").classList.toggle("hidden") };
-$("kCheck").onclick=function(){ $("kA").classList.remove("hidden"); $("kStep1").classList.add("hidden"); $("kStep2").classList.remove("hidden"); $("kNote").classList.remove("hidden");
-  setTimeout(function(){ $("kA").scrollIntoView({behavior:"smooth",block:"center"}) },50) };
-$("kRight").onclick=function(){
-  var it=byId(S.ids[S.i]);
-  logAdd("s"); logAdd("r");
-  if(it){ if(it.lamp==="again"){ G().comeback=(G().comeback||0)+1 }
-    if(it.lamp==="green"){ setState(it,{status:"done"}); logAdd("c"); toast("⭐ 정복! 별을 하나 모았어요") } else if(it.lamp!=="done"){ setState(it,{status:"known"}) } }
-  S.right++; nextQ();
+function dock(n){ ["kStep1","kStep2","kStep3"].forEach(function(id,i){ $(id).classList.toggle("hidden",i+1!==n) }); $("kNote").classList.toggle("hidden",n!==3||!QS.wrong); $("kOver").classList.toggle("hidden",!(n===3&&QS.wrong&&QS.auto)) }
+function fb(html){ $("kFb").innerHTML=html; setTimeout(function(){ var e=$("kFb").firstChild||$("kA"); e&&e.scrollIntoView({behavior:"smooth",block:"center"}) },50) }
+$("kHint").onclick=function(){ var h=$("kH"); h.classList.toggle("hidden"); if(!h.classList.contains("hidden")&&QS&&QS.try===1) QS.hint=true };
+function solHTML(it){ var c=ccData(unitCodeOf(it),it);
+  return '<div class="k-box sol"><b>간단한 풀이</b>'+esc(it.hint||c.tip)+(it.mis?'<br><span style="color:#b4541a">수아가 헷갈린 곳: '+esc(it.mis)+'</span>':'')+'</div>' }
+/* 맞힘·틀림 판정 뒤 처리 */
+function verdictRight(it){
+  var first=QS.try===1&&!QS.hint;
+  $("kA").classList.remove("hidden");
+  if(first){ fb('<div class="k-box good">🎉 정답이에요!</div>') }
+  else fb('<div class="k-box good">'+(QS.try===1?'힌트 보고 맞혔어요! 👏 다음엔 힌트 없이 도전!':'다시 풀어서 맞혔어요! 👏')+'</div>');
+  QS.result=first?"first":"retry"; dock(3);
+}
+function verdictWrong(it){
+  if(QS.try===1){   // 첫 오답 → 힌트 + 재도전 1회 (정답은 가린다)
+    QS.try=2; $("kA").classList.add("hidden"); $("kH").classList.add("hidden");
+    fb('<div class="k-box retry"><b>💡 힌트를 보고 한 번 더 풀어 볼까?</b>'+esc(it.hint||ccData(unitCodeOf(it),it).tip)+'</div>');
+    dock(1); $("kCheck").textContent="다시 풀었어요, 답 확인 ▶";
+    var i=$("kIn"); if(i&&i.value){ i.focus(); i.select() }
+    return;
+  }
+  QS.wrong=true; QS.result="wrong";
+  $("kA").classList.remove("hidden"); $("kH").classList.add("hidden");
+  fb('<div class="k-box bad">괜찮아요! 정답과 풀이를 보고 따라가 봐요.</div>');
+  $("kSol").innerHTML=solHTML(it); dock(3);
+}
+$("kCheck").onclick=function(){
+  var it=byId(S.ids[S.i]); if(!it) return;
+  var v=($("kIn")&&$("kIn").value||"").trim();
+  if(v&&ansCheckable(it)){ QS.auto=true; return ansMatch(v,it.ans)?verdictRight(it):verdictWrong(it) }
+  QS.auto=false;   // 스스로 채점: 정답을 보여 주고 고르게
+  $("kA").classList.remove("hidden"); dock(2);
+  setTimeout(function(){ $("kA").scrollIntoView({behavior:"smooth",block:"center"}) },50);
 };
-$("kNote").onclick=function(){
+$("kRight").onclick=function(){ var it=byId(S.ids[S.i]); if(!it) return nextQ();
+  if(QS.try===1&&!QS.hint){ QS.result="first"; return commit("first") }   // 원래처럼 바로 다음 문제
+  verdictRight(it) };
+$("kWrong").onclick=function(){ var it=byId(S.ids[S.i]); if(!it) return nextQ(); verdictWrong(it) };
+$("kOver").onclick=function(){ var it=byId(S.ids[S.i]); if(!it) return; QS.wrong=false; $("kSol").innerHTML=""; QS.try=2; verdictRight(it) };
+$("kNext").onclick=function(){ commit(QS.result||"wrong") };
+$("kNote").onclick=function(){ commit("note") };
+function commit(kind){
   var it=byId(S.ids[S.i]);
   logAdd("s");
-  if(it) setState(it,{status:"wrong",again:(it.again||0)+1,wrongCount:it.wrongCount+1,note:Date.now()});
-  toast("📒 오답노트에 넣었어! 시험 전에 같이 보자");
+  if(it){
+    if(kind==="first"){ logAdd("r");
+      if(it.lamp==="again"){ G().comeback=(G().comeback||0)+1 }
+      if(it.lamp==="green"){ setState(it,{status:"done"}); logAdd("c"); toast("⭐ 정복! 별을 하나 모았어요") } else if(it.lamp!=="done"){ setState(it,{status:"known"}) }
+      S.right++;
+    } else if(kind==="retry"){ setState(it,{status:"wrong",again:(it.again||0)+1}) }
+    else if(kind==="note"){ setState(it,{status:"wrong",again:(it.again||0)+1,wrongCount:it.wrongCount+1,note:Date.now()}); toast("📒 오답노트에 넣었어! 시험 전에 같이 보자") }
+    else setState(it,{status:"wrong",again:(it.again||0)+1,wrongCount:it.wrongCount+1});
+  }
   nextQ();
-};
-$("kWrong").onclick=function(){
-  var it=byId(S.ids[S.i]);
-  logAdd("s");
-  if(it) setState(it,{status:"wrong",again:(it.again||0)+1,wrongCount:it.wrongCount+1});
-  nextQ();
-};
+}
 function nextQ(){
   S.i++;
   if(S.kind==="daily"){ G().mI=S.i; saveG() }
@@ -2967,7 +3163,7 @@ function nextQ(){
   renderQ();
 }
 $("kQuit").onclick=function(){ closeMis() };
-function closeMis(){ $("kMis").classList.add("hidden"); document.body.style.overflow=""; S=null; renderKid() }
+function closeMis(){ $("kCC").classList.add("hidden"); $("kMis").classList.add("hidden"); document.body.style.overflow=""; S=null; renderKid() }
 function finishSet(){
   var g=G(), bonus=0, msg="";
   if(S.kind==="daily"){
