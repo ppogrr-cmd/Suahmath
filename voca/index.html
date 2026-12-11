@@ -4100,7 +4100,8 @@ function renderSettings(){
 
     <div class="backup">
       <h4>복습 정리</h4>
-      <p>외운 단어 ${learned.size}개 중 <b>완전 졸업 ${masteredCount()}개</b> · 오늘의 복습 대기 ${dueWords().length}개<br>
+      <p>외운 단어 ${learned.size}개 중 <b>완전 졸업 ${masteredCount()}개</b> · 복습 대기 ${dueWords().length}개<br>
+         복습은 따로 하지 않고 <b>오늘의 미션</b> 안에 섞여 나와요 (단어 10칸 중 5칸 + 퀴즈 7칸, 최근 틀린 단어 → 지금 교재 → 오래 밀린 단어 순).<br>
          30일 넘게 밀린 복습 중 <b>지금 공부하는 교재보다 낮은 교재 단어</b>와 <b>이미 2번 이상 맞힌 단어</b>를 졸업시켜 복습 줄을 가볍게 해요.
          졸업한 단어도 퀴즈에서 틀리면 다시 복습으로 돌아와요.</p>
       <div class="bt"><button id="rvClean" ${cleanupList().length?"":"disabled"}>밀린 오래된 복습 정리하기 (${cleanupList().length}개)</button></div>
@@ -4400,8 +4401,9 @@ function vQuizWord(idx){
   if(o.ids.length<=idx){
     const used=new Set(o.ids), today=new Set([...daily.ids, ...(vx?vx.ids:[])]);
     const known=WORDS.filter(d=>stageOf(d.id)>=2 && !used.has(d.id));
-    const due=new Set(dueWords().map(d=>d.id));
+    const due=new Set(dueWords().map(d=>d.id)), rdone=new Set(daily.rids||[]);
     const cand=[...(focusOn()? shuffle(known.filter(d=>isFocus(d) && !today.has(d.id))) : []),
+                ...reviewQueue().filter(d=>!used.has(d.id) && !today.has(d.id) && !rdone.has(d.id)),   // 틀린 단어 → 지금 교재 → 오래 밀린 단어
                 ...shuffle(known.filter(d=>due.has(d.id) && !today.has(d.id))),
                 ...shuffle(known.filter(d=>!due.has(d.id) && !today.has(d.id))),
                 ...shuffle(known.filter(d=>today.has(d.id))),
@@ -4411,6 +4413,15 @@ function vQuizWord(idx){
   }
   return WORDS.find(d=>d.id===o.ids[idx]);
 }
+/* 미션 단어 10칸 = 복습 5 + 새 단어 5 (짝수 칸이 복습).
+   새 단어가 없으면 전부 복습, 복습할 단어가 없으면 전부 새 단어.
+   복습 칸은 카드 대신 퀴즈로 풀어 진짜로 기억하는지 확인하고, 결과가 복습 간격(srs)에 반영된다. */
+const MIS_REV = 5;
+function vRevWord(){
+  const C=VC(), seen=new Set([...daily.ids, ...(daily.rids||[]), ...(vx?vx.ids:[])]);
+  return reviewQueue().find(d=>!seen.has(d.id)) || null;
+}
+function vSlotIsRev(i){ return i%2===0 && i/2<MIS_REV; }
 function vBar(){
   const C=VC(); let h="", step=Math.min(C.nw,G_NEW)+Math.min(C.qz,G_QZ);
   for(let i=0;i<G_NEW;i++) h+=`<i class="nw ${i<C.nw?"on":""} ${i===step?"now":""}"></i>`;
@@ -4561,12 +4572,22 @@ function renderVMis(){
   if(vc) return renderChap(document.getElementById("vMisIn"));
   const el=document.getElementById("vMisIn"), C=VC();
   const top=`<div class="vm-top"><button class="vm-x" data-vm="close" aria-label="닫기">✕</button><div class="vm-bar">${vBar()}</div></div>`;
+  /* 복습 칸 퀴즈(풀기 전·푼 뒤 모두)는 그대로 다시 그린다 */
+  if(vq && vq.slot==="nw"){
+    el.innerHTML=top+vQHTML(vq, `단어 ${Math.min(C.nw+(vq.pick==null?1:0),G_NEW)} / ${G_NEW} · 🔁 복습`, false);
+    return;
+  }
   if(C.nw<G_NEW){
-    const d=vNewWord();
+    let d=null, rev=false;
+    if(vSlotIsRev(C.nw) || !vNewWord()){ d=vRevWord(); rev=!!d; }
+    if(rev){ vq=makeQ(d); vq.pick=null; vq.slot="nw";
+      if(vq.t==="listen") setTimeout(()=>say(d.w),300);
+      return renderVMis(); }
+    d=vNewWord();
     if(!d){ C.nw=G_NEW; if(!vx) saveDaily(); return renderVMis(); }
     const mk=d.s?marksOf(d.s):null;
     el.innerHTML=top+`
-      <span class="vm-chip nw">단어 ${C.nw+1} / ${G_NEW}</span>
+      <span class="vm-chip nw">단어 ${C.nw+1} / ${G_NEW} · ✨ 새 단어</span>
       <div class="vm-do" id="vcDo">${stageOf(d.id)===1?"헷갈렸던 단어예요. ":""}글자를 눈으로 따라 써 보세요</div>
       <div class="vm-card">
         <div class="vm-w spell">${[...d.w].map(ch=>`<span class="lt">${ch===" "?"&nbsp;":esc(ch)}</span>`).join("")}</div>
@@ -4618,6 +4639,9 @@ document.getElementById("vMis").addEventListener("click",e=>{
     touch(vq.d.id);
     if(stageOf(vq.d.id)>=2) schedule(vq.d.id, ok);
     if(vc){ if(ok) vc.right++; else vc.wrong.push(vq.d); }   // 챕터 퀴즈는 미션 칸을 건드리지 않는다
+    else if(vq.slot==="nw"){                    // 미션 단어 칸의 복습 문제
+      rollDay(); if(!daily.rids.includes(vq.d.id)){ daily.rids.push(vq.d.id); daily.rv=(daily.rv||0)+1; saveDaily(); }
+      if(vx){ vx.ids.push(vq.d.id); vx.nw++; } else bump("nw", vq.d.id); }
     else if(vx) vx.qz++; else bump("qz");       // 맞든 틀리든 한 칸
     syncPush(); return renderVMis();
   }
@@ -4788,8 +4812,6 @@ function renderToday(){
       <div class="streak"><b><em>${streak.n}</em>일 연속</b><span>최고 ${streak.best||0}일</span><span class="wk">${wk}</span></div>
       <div class="go1"><button data-go="mission">${daily.stamp?"한 번 더 연습하기":stepsDone()?`이어서 하기 ▶ (${stepsDone()}/${STEP_N})`:"시작하기 ▶"}</button></div>
     </div>
-
-    ${reviewCard()}
 
     <div class="tcard">
       <h3>진도</h3>
