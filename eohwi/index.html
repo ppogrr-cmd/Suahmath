@@ -14,6 +14,7 @@
 <script src="/eohwi/data.js?v=2"></script>
 <script src="/eohwi/data30.js?v=1"></script>
 <script src="/eohwi/data30b.js?v=1"></script>
+<script src="/eohwi/examples.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600;900&display=swap">
@@ -127,6 +128,20 @@ details.set .days{padding:0 8px 10px}
 /* 쓰기 */
 textarea{width:100%;min-height:90px;border:2px solid #ffd8a8;border-radius:16px;padding:12px 14px;font-size:18px;line-height:1.6;background:#fffdf9;resize:vertical}
 textarea:focus{outline:none;border-color:var(--subj)}
+.exc{margin-top:4px}
+.mine{background:#fff4e6;border-radius:16px;padding:12px 14px;font-size:17px;line-height:1.6;margin-bottom:12px}
+.mine b,.exw>b{display:block;font-size:13px;color:var(--soft);margin-bottom:2px}
+.exw{border:2px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:10px}
+.exw>b{font-size:18px;color:#d9480f;margin:0}.exw .mn{font-size:14px;color:var(--soft);font-weight:700;margin:2px 0 8px}
+.exs{border-radius:14px;padding:9px 12px;margin-top:7px;font-size:16px;line-height:1.55}
+.exs.good{background:#ebfbee}.exs.bad{background:#fff0f0}
+.exs .lb{display:block;font-size:12px;font-weight:800;margin-bottom:1px}.exs.good .lb{color:#2b8a3e}.exs.bad .lb{color:#e03131}
+.exs .why{display:block;font-size:13.5px;color:#c92a2a;font-weight:700;margin-top:4px}
+.exs mark{background:#ffe8cc;color:inherit;border-radius:5px;padding:0 2px}
+.selfq{text-align:center;font-weight:800;font-size:16px;margin:16px 0 0}
+.go.re{background:#fff;color:var(--subj-s);box-shadow:0 0 0 2px var(--subj) inset;margin-top:10px}
+.fxb{display:inline-block;background:#e7f5ff;color:#1971c2;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:800;margin-left:6px;vertical-align:1px}
+.wrow .org{display:block;color:var(--soft);font-size:12.5px;text-decoration:line-through;margin-top:2px}
 .model{margin-top:12px;background:#ebfbee;border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.6}
 .model b{color:#2b8a3e}
 /* 읽기 */
@@ -281,7 +296,7 @@ function render(){
   $("wGrid").innerHTML=ws.map(w=>'<button data-w="'+esc(w)+'">'+esc(w)+'<small>'+esc(GL[w].k)+'</small></button>').join("");
   // 쓴 문장
   const wr=Object.entries(S.wr).filter(x=>x[1]&&x[1].txt).sort((a,b)=>b[1].t-a[1].t);
-  $("wrList").innerHTML=wr.length?wr.slice(0,30).map(([k,x])=>'<div class="wrow"><small>'+ymd(x.t).slice(5).replace("-","/")+' · '+esc(x.q||x.w||"")+'</small>'+esc(x.txt)+'</div>').join("")
+  $("wrList").innerHTML=wr.length?wr.slice(0,30).map(([k,x])=>'<div class="wrow"><small>'+ymd(x.t).slice(5).replace("-","/")+' · '+esc(x.q||x.w||"")+(x.fx?'<span class="fxb">🔄 스스로 고쳐 씀</span>':'')+'</small>'+esc(x.txt)+(x.fx&&x.o?'<span class="org">처음: '+esc(x.o)+'</span>':'')+'</div>').join("")
     :'<div class="empty">Day 3부터 수아가 직접 쓴 문장이 여기에 모여요.</div>';
   $("nextTip").textContent=wk.next||"";
 }
@@ -432,28 +447,71 @@ function choose(s){
   draw();
 }
 
+/* ---------- 예시와 비교해 보기 (스스로 점검) ----------
+   제출하면 바른 예 2개 + 헷갈리는 예 1개를 보여 주고, 수아가 직접
+   [⭕ 잘 썼어요] 또는 [🔄 다시 고쳐 쓰기]를 고른다.
+   기록: S.wr[key] = {w,q,txt,t} 에 고쳐 썼으면 fx:1, o:처음 쓴 글 을 더한다(기존 기록은 그대로). */
+const quoted=t=>(String(t).match(/‘([^’]+)’/g)||[]).map(m=>m.slice(1,-1)).filter(w=>EXD(w));
+function EXD(w){ const X=window.EOHWI_EX||{}; if(X[w]) return X[w];
+  const g=GL[w]; return g&&g.ex?[g.m,g.ex,"","",""]:null }
+function hlx(t,w){ const k=w.split(" ")[0].replace(/(하다|이다|다)$/,""); const i=t.indexOf(w)>=0?w:(k.length>=1&&t.indexOf(k)>=0?k:null);
+  return i?esc(t).split(esc(i)).join('<mark>'+esc(i)+'</mark>'):esc(t) }
+function exHTML(words,txt,model){
+  return '<div class="exc"><div class="mine"><b>✏️ 내가 쓴 글</b>'+esc(txt)+'</div>'+
+    (model?'<div class="model"><b>💡 예시 풀이</b> · '+esc(model)+'</div>':'')+
+    words.map(w=>{ const e=EXD(w); if(!e) return "";
+      return '<div class="exw"><b>‘'+esc(w)+'’</b><div class="mn">뜻: '+esc(e[0]||(GL[w]||{}).m||"")+'</div>'+
+        [e[1],e[2]].filter(Boolean).map(x=>'<div class="exs good"><span class="lb">⭕ 바른 예</span>'+hlx(x,w)+'</div>').join("")+
+        (e[3]?'<div class="exs bad"><span class="lb">❌ 헷갈리는 예</span>'+hlx(e[3],w)+'<span class="why">'+esc(e[4]||"")+'</span></div>':'')+'</div>' }).join("")+
+    '<p class="selfq">내 글도 ⭕ 바른 예처럼 뜻에 맞게 썼나요?</p></div>';
+}
+/* 쓰기 한 칸을 '제출 → 비교 → 잘 썼어요/고쳐 쓰기'로 돌린다.
+   o.form(prev) : 입력 화면을 그리고 {get(), extra} 를 돌려준다 (prev = 고쳐 쓸 때 남겨 둘 값)
+   o.words(v)   : 비교할 낱말들,  o.model : 예시 풀이(없으면 null)
+   o.rec(v)     : 저장할 기록,   o.done()  : 다음 문제로 */
+function selfCheck(s,o){
+  let first=null, prev=null;
+  const form=()=>{ o.form(prev, v=>{ // 제출
+      if(first===null) first=v.txt;
+      const r=Object.assign(o.rec(v),{t:Date.now()}); if(v.txt!==first){ r.fx=1; r.o=first }
+      S.wr[o.key]=r; save();
+      const ws=o.words(v);
+      $("mb").innerHTML=head(s,o.cnt||"")+'<div class="box">'+exHTML(ws,v.txt,o.model)+'</div>'+
+        '<button class="go" id="okb">⭕ 예시처럼 잘 썼어요!</button><button class="go re" id="reb">🔄 다시 고쳐 써 볼게요!</button>';
+      $("ms").scrollTop=0;
+      $("okb").onclick=()=>o.done();
+      $("reb").onclick=()=>{ prev=v; form(); const ta=$("ta"); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length) } };
+    }); };
+  form();
+}
+
 /* 내 문장 쓰기 */
 const stem=w=>w.replace(/\s/g,"").replace(/(하다|이다|다)$/,"");
 function write(s){
   let i=0; const picked=[];
-  const draw=()=>{ let w=null;
-    $("mb").innerHTML=head(s,' · <span class="cnt">'+(i+1)+' / '+s.n+'</span>')+
-      '<div class="box"><div class="tip" style="margin:0 0 6px"><b>① 낱말 고르기</b></div><div class="opts" id="op">'+s.words.map(x=>'<button data-w="'+esc(x)+'" class="'+(picked.includes(x)?'used':'')+'">'+esc(x)+'</button>').join("")+'</div>'+
-      '<div class="tip" style="margin:16px 0 6px"><b>② 내 문장 쓰기</b></div><textarea id="ta" placeholder="고른 낱말을 넣어서 문장을 써 봐요"></textarea><div class="fb" id="fb"></div></div>'+
-      '<button class="go" id="nx" disabled>'+(i<s.n-1?'다음 문장 ▶':'다 썼어요 ▶')+'</button>';
-    const chk=()=>{ const t=$("ta").value.trim(); let msg="", ok=false;
-      if(!w) msg="먼저 위에서 낱말을 골라요.";
-      else if(t.replace(/\s/g,"").indexOf(stem(w))<0) msg="문장 안에 ‘"+w+"’를 넣어 줘요.";
-      else if(t.length<8) msg="조금만 더 길게 써 볼까?";
-      else { ok=true; msg="좋아요! ✨" }
-      $("fb").className="fb "+(ok?"ok":"no"); $("fb").textContent=t||w?msg:""; $("nx").disabled=!ok };
-    Array.prototype.forEach.call($("op").querySelectorAll("button"),b=>b.onclick=()=>{ if(picked.includes(b.dataset.w)) return;
-      Array.prototype.forEach.call($("op").querySelectorAll("button"),x=>x.classList.remove("ok")); b.classList.add("ok"); w=b.dataset.w; chk(); $("ta").focus() });
-    $("ta").oninput=chk;
-    $("nx").onclick=()=>{ picked.push(w); S.wr[dkey(R.wk.n,R.di)+"-"+R.si+"-"+i]={w,q:"내 문장 · "+w,txt:$("ta").value.trim(),t:Date.now()}; save();
-      if(i<s.n-1){ i++; draw() } else next() };
+  const one=()=>{ const cnt=' · <span class="cnt">'+(i+1)+' / '+s.n+'</span>';
+    selfCheck(s,{key:dkey(R.wk.n,R.di)+"-"+R.si+"-"+i, cnt, model:null,
+      words:v=>[v.w], rec:v=>({w:v.w,q:"내 문장 · "+v.w,txt:v.txt}),
+      done:()=>{ i<s.n-1?(i++,one()):next() },
+      form:(prev,submit)=>{ let w=prev?prev.w:null;
+        $("mb").innerHTML=head(s,cnt)+
+          '<div class="box"><div class="tip" style="margin:0 0 6px"><b>① 낱말 고르기</b></div><div class="opts" id="op">'+s.words.map(x=>'<button data-w="'+esc(x)+'" class="'+(x===w?'ok':picked.includes(x)?'used':'')+'">'+esc(x)+'</button>').join("")+'</div>'+
+          '<div class="tip" style="margin:16px 0 6px"><b>② 내 문장 쓰기</b></div><textarea id="ta" placeholder="고른 낱말을 넣어서 문장을 써 봐요"></textarea><div class="fb" id="fb"></div></div>'+
+          '<button class="go" id="nx" disabled>제출하고 예시와 비교하기 ▶</button>';
+        if(prev) $("ta").value=prev.txt;
+        const chk=()=>{ const t=$("ta").value.trim(); let msg="", ok=false;
+          if(!w) msg="먼저 위에서 낱말을 골라요.";
+          else if(t.replace(/\s/g,"").indexOf(stem(w))<0) msg="문장 안에 ‘"+w+"’를 넣어 줘요.";
+          else if(t.length<8) msg="조금만 더 길게 써 볼까?";
+          else { ok=true; msg="좋아요! ✨" }
+          $("fb").className="fb "+(ok?"ok":"no"); $("fb").textContent=t||w?msg:""; $("nx").disabled=!ok };
+        Array.prototype.forEach.call($("op").querySelectorAll("button"),b=>b.onclick=()=>{ if(picked.includes(b.dataset.w)) return;
+          Array.prototype.forEach.call($("op").querySelectorAll("button"),x=>x.classList.remove("ok")); b.classList.add("ok"); w=b.dataset.w; chk(); $("ta").focus() });
+        $("ta").oninput=chk; if(prev) chk();
+        $("nx").onclick=()=>{ if(!picked.includes(w)) picked.push(w); submit({w,txt:$("ta").value.trim()}) };
+      } });
   };
-  draw();
+  one();
 }
 
 /* 내 말로 풀어 쓰기 · 글 내용 답 쓰기 */
@@ -461,16 +519,27 @@ function explain(s){ freeAnswer(s,false) }
 function ask(s){ freeAnswer(s,true) }
 function freeAnswer(s,self){
   let i=0;
+  if(!self) return (function one(){ const q=s.q[i], cnt=' · <span class="cnt">'+(i+1)+' / '+s.q.length+'</span>';
+    selfCheck(s,{key:dkey(R.wk.n,R.di)+"-"+R.si+"-"+i, cnt, model:q[1],
+      words:()=>quoted(q[0]), rec:v=>({q:q[0],txt:v.txt}),
+      done:()=>{ i<s.q.length-1?(i++,one()):next() },
+      form:(prev,submit)=>{ $("mb").innerHTML=head(s,cnt)+
+          '<div class="box"><div class="sent" style="font-size:19px">'+esc(q[0])+'</div><textarea id="ta" style="margin-top:12px" placeholder="여기에 써 봐요"></textarea></div>'+
+          '<button class="go" id="nx" disabled>제출하고 예시와 비교하기 ▶</button>';
+        if(prev) $("ta").value=prev.txt;
+        const chk=()=>{ $("nx").disabled=$("ta").value.trim().length<4 }; $("ta").oninput=chk; chk();
+        $("nx").onclick=()=>submit({txt:$("ta").value.trim()}) } });
+  })();
+  /* 글 내용 답 쓰기: 모범 답 보기 (그대로) */
   const draw=()=>{ const q=s.q[i]; let shown=false;
     $("mb").innerHTML=head(s,' · <span class="cnt">'+(i+1)+' / '+s.q.length+'</span>')+
       '<div class="box"><div class="sent" style="font-size:19px">'+esc(q[0])+'</div><textarea id="ta" style="margin-top:12px" placeholder="여기에 써 봐요"></textarea><div id="md"></div></div>'+
-      '<button class="go" id="nx" disabled>'+(self?'모범 답 보기':'예시 보기')+'</button>';
+      '<button class="go" id="nx" disabled>모범 답 보기</button>';
     $("ta").oninput=()=>{ if(!shown) $("nx").disabled=$("ta").value.trim().length<4 };
     $("nx").onclick=()=>{
       if(!shown){ shown=true; $("ta").readOnly=true;
         S.wr[dkey(R.wk.n,R.di)+"-"+R.si+"-"+i]={q:q[0],txt:$("ta").value.trim(),t:Date.now()}; save();
-        $("md").innerHTML='<div class="model"><b>'+(self?'모범 답':'예시')+'</b> · '+esc(q[1])+'</div>'+
-          (self?'<p class="tip">내 답과 비슷한가요? 다르면 글을 다시 읽어 봐요.</p>':'<p class="tip">내 말로 쓴 답도 뜻이 맞으면 정답이에요!</p>');
+        $("md").innerHTML='<div class="model"><b>모범 답</b> · '+esc(q[1])+'</div><p class="tip">내 답과 비슷한가요? 다르면 글을 다시 읽어 봐요.</p>';
         $("nx").textContent=i<s.q.length-1?'다음 ▶':'다 했어요 ▶'; return }
       if(i<s.q.length-1){ i++; draw() } else next();
     };
@@ -481,18 +550,22 @@ function freeAnswer(s,self){
 /* 정해진 물음에 내 문장 쓰기 (정답 없음) */
 function prompt(s){
   let i=0;
-  const draw=()=>{ const q=s.q[i], need=q[1];
-    $("mb").innerHTML=head(s,' · <span class="cnt">'+(i+1)+' / '+s.q.length+'</span>')+
-      '<div class="box"><div class="sent" style="font-size:19px">'+esc(q[0])+'</div><textarea id="ta" style="margin-top:12px" placeholder="여기에 써 봐요"></textarea><div class="fb" id="fb"></div></div>'+
-      '<button class="go" id="nx" disabled>'+(i<s.q.length-1?'다음 ▶':'다 썼어요 ▶')+'</button>';
-    $("ta").oninput=()=>{ const t=$("ta").value.trim(); let ok=t.length>=6, msg="";
-      if(need&&t.replace(/\s/g,"").indexOf(need.replace(/\s/g,""))<0){ ok=false; msg="문장 안에 ‘"+need+"…’를 넣어 줘요." }
-      else if(!ok) msg=t?"조금만 더 써 볼까?":""; else msg="좋아요! ✨";
-      $("fb").className="fb "+(ok?"ok":"no"); $("fb").textContent=msg; $("nx").disabled=!ok };
-    $("nx").onclick=()=>{ S.wr[dkey(R.wk.n,R.di)+"-"+R.si+"-"+i]={q:q[0],txt:$("ta").value.trim(),t:Date.now()}; save();
-      if(i<s.q.length-1){ i++; draw() } else next() };
+  const one=()=>{ const q=s.q[i], need=q[1], cnt=' · <span class="cnt">'+(i+1)+' / '+s.q.length+'</span>', ws=quoted(q[0]);
+    const fin=()=>{ i<s.q.length-1?(i++,one()):next() };
+    const form=(prev,submit)=>{ $("mb").innerHTML=head(s,cnt)+
+        '<div class="box"><div class="sent" style="font-size:19px">'+esc(q[0])+'</div><textarea id="ta" style="margin-top:12px" placeholder="여기에 써 봐요"></textarea><div class="fb" id="fb"></div></div>'+
+        '<button class="go" id="nx" disabled>'+(ws.length?'제출하고 예시와 비교하기 ▶':(i<s.q.length-1?'다음 ▶':'다 썼어요 ▶'))+'</button>';
+      if(prev) $("ta").value=prev.txt;
+      const chk=()=>{ const t=$("ta").value.trim(); let ok=t.length>=6, msg="";
+        if(need&&t.replace(/\s/g,"").indexOf(need.replace(/\s/g,""))<0){ ok=false; msg="문장 안에 ‘"+need+"…’를 넣어 줘요." }
+        else if(!ok) msg=t?"조금만 더 써 볼까?":""; else msg="좋아요! ✨";
+        $("fb").className="fb "+(ok?"ok":"no"); $("fb").textContent=msg; $("nx").disabled=!ok };
+      $("ta").oninput=chk; if(prev) chk();
+      $("nx").onclick=()=>submit({txt:$("ta").value.trim()}) };
+    if(!ws.length) return form(null,v=>{ S.wr[dkey(R.wk.n,R.di)+"-"+R.si+"-"+i]={q:q[0],txt:v.txt,t:Date.now()}; save(); fin() });
+    selfCheck(s,{key:dkey(R.wk.n,R.di)+"-"+R.si+"-"+i, cnt, model:null, words:()=>ws, rec:v=>({q:q[0],txt:v.txt}), done:fin, form});
   };
-  draw();
+  one();
 }
 
 /* 글 읽으며 낱말 찾기 */
