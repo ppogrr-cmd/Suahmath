@@ -14,12 +14,13 @@
 <script src="/tamgu/data3.js?v=1"></script>
 <script src="/tamgu/data4.js?v=1"></script>
 <script src="/tamgu/data56.js?v=1"></script>
+<script src="/tamgu/data_fun.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--subj:#1098ad;--subj-d:#0b4f5c;--subj-l:#66d9e8;--subj-s:#0c8599;--ink:#1f2a4d;--soft:#6b7390;--line:#c5f6fa;--tint:#e3fafc;--sci:#1c7ed6;--soc:#e8590c}
+:root{--subj:#1098ad;--subj-d:#0b4f5c;--subj-l:#66d9e8;--subj-s:#0c8599;--ink:#1f2a4d;--soft:#6b7390;--line:#c5f6fa;--tint:#e3fafc;--sci:#1c7ed6;--soc:#e8590c;--fun:#7048e8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{min-height:100dvh;background:linear-gradient(180deg,#e3fafc 0%,#f1fcfd 55%,#fbffff 100%);color:var(--ink);
@@ -51,7 +52,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .today .tc .ic{font-size:28px;width:36px;text-align:center}
 .today .tc b{display:block;font-size:16px;line-height:1.35}
 .today .tc small{display:block;font-size:12px;font-weight:800;margin-bottom:2px}
-.today .tc.sci small{color:var(--sci)}.today .tc.soc small{color:var(--soc)}
+.today .tc.sci small{color:var(--sci)}.today .tc.soc small{color:var(--soc)}.today .tc.fun small{color:var(--fun)}
 .today .tc.ok{background:#ebfbee}
 .mdots{display:flex;gap:6px;margin-top:12px}
 .mdots i{flex:1;height:10px;border-radius:5px;background:#d8f5f9}.mdots i.on{background:var(--subj)}
@@ -70,7 +71,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .tile small{font-size:12px;color:var(--soft);font-weight:800}
 .tile.sci{background:#e7f5ff}.tile.sci .pb i{background:var(--sci)}
 .tile.soc{background:#fff4e6}.tile.soc .pb i{background:var(--soc)}
+.tile.fun{background:#f3f0ff}.tile.fun .pb i{background:var(--fun)}
 .tile.full small{color:#2b8a3e}
+.seg button.fun{background:#f3f0ff;color:var(--fun)}.seg button.fun.on{background:var(--fun);color:#fff}
 /* 공부 화면 */
 .ms{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#e3fafc,#fbffff);overflow-y:auto}
 .ms[hidden]{display:none}
@@ -82,7 +85,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .stepTip{font-size:14px;color:var(--soft);font-weight:700;margin-bottom:10px}
 .box{background:#fff;border-radius:24px;padding:20px;box-shadow:0 6px 18px rgba(31,42,77,.08);margin-top:10px}
 .story .tag{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;border-radius:99px;padding:5px 11px}
-.story .tag.sci{background:#e7f5ff;color:var(--sci)}.story .tag.soc{background:#fff4e6;color:var(--soc)}
+.story .tag.sci{background:#e7f5ff;color:var(--sci)}.story .tag.soc{background:#fff4e6;color:var(--soc)}.story .tag.fun{background:#f3f0ff;color:var(--fun)}
+.story.fun mark{background:linear-gradient(transparent 55%,#d0bfff 55%)}
 .story .big{font-size:54px;text-align:center;margin:10px 0 2px}
 .story h2{font-family:"Jua";font-weight:400;font-size:26px;line-height:1.35;margin:4px 0 12px;text-align:center;word-break:keep-all}
 .story .body{font-size:18.5px;line-height:1.9;word-break:keep-all}
@@ -130,7 +134,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div class="wrap">
   <div class="hero">
     <h1>수아의 탐구 🔭</h1>
-    <p>과학·사회 이야기 카드 2장을 읽고, 확인 퀴즈 3문제를 풀어요. 하루 3분!</p>
+    <p>과학·사회 이야기 카드 2장(또는 💡 호기심 상식 2장)을 읽고, 확인 퀴즈 3문제를 풀어요. 하루 3분!</p>
     <div class="hstat"><span><b id="sRead">0</b>읽은 카드</span><span><b id="sStreak">0</b>연속일</span><span><b id="sTotal">0</b>전체 카드</span></div>
   </div>
   <div class="card" id="cToday"></div>
@@ -156,6 +160,9 @@ const UNITS=window.TAMGU||[];
 /* 카드 찾기: id = 단원id-번호 */
 const CARDS={}; UNITS.forEach(u=>u.cards.forEach((c,i)=>{ CARDS[u.id+"-"+i]={...c,id:u.id+"-"+i,u} }));
 const TOTAL=Object.keys(CARDS).length;
+/* 학년 이름(호기심 상식은 g:0) · 과목 색 클래스 */
+const gName=u=>u.g?u.g+"학년":"호기심 상식";
+const subCls=sub=>sub==="과학"?"sci":sub==="사회"?"soc":"fun";
 
 /* ---------- 기록 (기기·서버 동기화) ----------
    dn: {카드id:{t, ok:맞힌 수}}  sk: {days:[미션 한 날]}  ms: {d, ids:[과학, 사회], done, t}
@@ -182,19 +189,24 @@ function rewardCatchUp(){ const t=ymd(); let sent={}; try{ sent=JSON.parse(local
 
 /* ---------- 오늘의 미션 고르기 ----------
    기본은 3·4학년(수아 학년: 3학년 2학기 → 4학년). 과목마다 '가장 덜 읽은 테마'의 다음 카드를 골라 매일 테마가 골고루 돌아간다. */
-const MG={"34":[3,4],"5":[5],"6":[6]};
-function nextCard(sub,skip){
+const MG={"34":[3,4],"5":[5],"6":[6],"fun":[0]};
+function nextCard(sub,skip,exUnit){
   const gs=MG[cfg.mg||"34"]||[3,4];
   const pick=pool=>{ let best=null,bs=1e9;
-    pool.forEach((u,ui)=>{ const left=u.cards.map((c,i)=>u.id+"-"+i).filter(id=>!S.dn[id]&&!skip.includes(id)); if(!left.length) return;
+    pool.forEach((u,ui)=>{ if(exUnit&&u.id===exUnit) return; const left=u.cards.map((c,i)=>u.id+"-"+i).filter(id=>!S.dn[id]&&!skip.includes(id)); if(!left.length) return;
       const r=(u.cards.length-left.length)/u.cards.length+u.g*.001+ui*1e-5; if(r<bs){ bs=r; best=left[0] } });
     return best };
   return pick(UNITS.filter(u=>u.sub===sub&&gs.includes(u.g))) || pick(UNITS.filter(u=>u.sub===sub)) ||
          shuffle(Object.keys(CARDS).filter(id=>CARDS[id].u.sub===sub&&!skip.includes(id)))[0];
 }
+/* 오늘 읽을 카드 2장: 교과는 과학 1 + 사회 1, 💡 호기심 상식은 서로 다른 테마에서 1장씩 */
+function pickPair(skip){
+  if((cfg.mg||"34")==="fun"){ const a=nextCard("상식",skip); return [a,nextCard("상식",skip.concat([a]),a&&CARDS[a].u.id)] }
+  const a=nextCard("과학",skip); return [a,nextCard("사회",skip.concat([a]))];
+}
 function todayMs(){
   const t=ymd();
-  if(!S.ms||S.ms.d!==t||!S.ms.ids||S.ms.ids.some(id=>!CARDS[id])){ S.ms={d:t,ids:[nextCard("과학",[]),nextCard("사회",[])],done:false,t:Date.now()}; save() }
+  if(!S.ms||S.ms.d!==t||!S.ms.ids||S.ms.ids.some(id=>!CARDS[id])){ S.ms={d:t,ids:pickPair([]),done:false,t:Date.now()}; save() }
   return S.ms;
 }
 
@@ -203,33 +215,33 @@ function render(){
   const read=Object.keys(S.dn).filter(id=>CARDS[id]).length, st=streak();
   $("pStreak").textContent="🔥 "+st+"일"; $("sRead").textContent=read; $("sStreak").textContent=st; $("sTotal").textContent=TOTAL;
   const ms=todayMs(), done=ms.done;
-  const mgName={"34":"3·4학년","5":"5학년","6":"6학년"};
+  const mgName={"34":"3·4학년","5":"5학년","6":"6학년","fun":"💡 호기심 상식"};
   $("cToday").innerHTML='<h3>🎯 오늘의 미션'+(done?'<span class="stamp">완료 ✓</span>':'<small>약 3분</small>')+'</h3>'+
-    '<div class="today">'+ms.ids.map(id=>{ const c=CARDS[id]; return '<div class="tc '+(c.u.sub==="과학"?"sci":"soc")+(done?" ok":"")+'"><span class="ic">'+c.u.ic+'</span><span><small>'+c.u.sub+' · '+c.u.g+'학년 · '+esc(c.u.t)+'</small><b>'+esc(c.t)+'</b></span></div>' }).join("")+'</div>'+
+    '<div class="today">'+ms.ids.map(id=>{ const c=CARDS[id]; return '<div class="tc '+subCls(c.u.sub)+(done?" ok":"")+'"><span class="ic">'+c.u.ic+'</span><span><small>'+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</small><b>'+esc(c.t)+'</b></span></div>' }).join("")+'</div>'+
     '<div class="mdots">'+[0,1,2,3,4].map(i=>'<i class="'+(done?"on":"")+'"></i>').join("")+'</div>'+
     '<p class="tip">이야기 카드 2장 → 확인 퀴즈 3문제'+(done?' · 오늘 사탕을 받았어요 🍬':' · 다 하면 사탕 +1 🍬')+'</p>'+
     (done?'<button class="go done" id="goM">오늘 미션 완료 ✓ 다시 읽기</button><button class="go sub" id="goMore">한 번 더 탐구하기 ▶</button>'
          :'<button class="go" id="goM">시작하기 ▶</button>')+
-    '<div class="seg" id="mgSeg"><small>미션 학년</small>'+["34","5","6"].map(k=>'<button data-mg="'+k+'" class="'+((cfg.mg||"34")===k?"on":"")+'">'+mgName[k]+'</button>').join("")+'</div>';
+    '<div class="seg" id="mgSeg"><small>미션 학년</small>'+["34","5","6","fun"].map(k=>'<button data-mg="'+k+'" class="'+(k==="fun"?"fun ":"")+((cfg.mg||"34")===k?"on":"")+'">'+mgName[k]+'</button>').join("")+'</div>';
   $("goM").onclick=()=>startRun(ms.ids,done?"review":"mission");
-  if($("goMore")) $("goMore").onclick=()=>{ const sk=[...ms.ids]; const a=nextCard("과학",sk); sk.push(a); startRun([a,nextCard("사회",sk)],"extra") };
+  if($("goMore")) $("goMore").onclick=()=>startRun(pickPair([...ms.ids]),"extra");
   $("mgSeg").onclick=e=>{ const b=e.target.closest("[data-mg]"); if(!b) return; cfg.mg=b.dataset.mg; saveCfg();
     if(!S.ms.done){ S.ms=null; } render() };
   // 탐험 지도
-  const g=cfg.g||3;
-  $("gSeg").innerHTML=[3,4,5,6].map(x=>{ const ids=Object.keys(CARDS).filter(id=>CARDS[id].u.g===x), n=ids.filter(id=>S.dn[id]).length;
-    return '<button data-g="'+x+'" class="'+(x===g?"on":"")+'">'+x+'학년 <small style="color:inherit;opacity:.8">'+n+'/'+ids.length+'</small></button>' }).join("");
+  const g=(cfg.g===undefined||cfg.g===null)?3:cfg.g;
+  $("gSeg").innerHTML=[3,4,5,6,0].map(x=>{ const ids=Object.keys(CARDS).filter(id=>CARDS[id].u.g===x), n=ids.filter(id=>S.dn[id]).length;
+    return '<button data-g="'+x+'" class="'+(x===0?"fun ":"")+(x===g?"on":"")+'">'+(x?x+'학년':'💡 호기심 상식')+' <small style="color:inherit;opacity:.8">'+(x?n+'/'+ids.length:'('+n+'/'+ids.length+')')+'</small></button>' }).join("");
   $("gSeg").onclick=e=>{ const b=e.target.closest("[data-g]"); if(!b) return; cfg.g=+b.dataset.g; saveCfg(); render() };
-  $("map").innerHTML=["과학","사회"].map(sub=>{ const us=UNITS.filter(u=>u.g===g&&u.sub===sub); if(!us.length) return "";
+  $("map").innerHTML=(g===0?["상식"]:["과학","사회"]).map(sub=>{ const us=UNITS.filter(u=>u.g===g&&u.sub===sub); if(!us.length) return "";
     const all=us.reduce((a,u)=>a+u.cards.length,0), dn=us.reduce((a,u)=>a+u.cards.filter((c,i)=>S.dn[u.id+"-"+i]).length,0);
-    return '<div class="sh"><i style="background:var('+(sub==="과학"?"--sci":"--soc")+')"></i>'+sub+'<small>'+dn+' / '+all+'장</small></div><div class="tgrid">'+
+    return '<div class="sh"><i style="background:var(--'+subCls(sub)+')"></i>'+(sub==="상식"?"💡 호기심 상식 · 교과서 밖 신기한 이야기":sub)+'<small>'+dn+' / '+all+'장</small></div><div class="tgrid">'+
       us.map(u=>{ const n=u.cards.filter((c,i)=>S.dn[u.id+"-"+i]).length, L=u.cards.length;
-        return '<button class="tile '+(sub==="과학"?"sci":"soc")+(n===L?" full":"")+'" data-u="'+u.id+'"><span class="ic">'+u.ic+'</span><b>'+esc(u.t)+'</b><span class="pb"><i style="width:'+(n/L*100)+'%"></i></span><small>'+n+' / '+L+(n===L?' 완료 ✓':'')+'</small></button>' }).join("")+'</div>' }).join("");
+        return '<button class="tile '+subCls(sub)+(n===L?" full":"")+'" data-u="'+u.id+'"><span class="ic">'+u.ic+'</span><b>'+esc(u.t)+'</b><span class="pb"><i style="width:'+(n/L*100)+'%"></i></span><small>'+n+' / '+L+(n===L?' 완료 ✓':'')+'</small></button>' }).join("")+'</div>' }).join("");
   $("map").onclick=e=>{ const b=e.target.closest("[data-u]"); if(b) openUnit(b.dataset.u) };
 }
 function openUnit(uid){
   const u=UNITS.find(x=>x.id===uid); if(!u) return;
-  $("popBox").innerHTML='<div class="story"><span class="tag '+(u.sub==="과학"?"sci":"soc")+'">'+u.sub+' · '+u.g+'학년</span></div><h3>'+u.ic+' '+esc(u.t)+'</h3>'+
+  $("popBox").innerHTML='<div class="story"><span class="tag '+subCls(u.sub)+'">'+(u.g?u.sub+' · '+gName(u):'💡 호기심 상식')+'</span></div><h3>'+u.ic+' '+esc(u.t)+'</h3>'+
     '<p class="tip">카드를 눌러 읽고 확인 퀴즈 2문제를 풀어요. (미리 보기는 사탕 없이 진도만 올라가요)</p>'+
     '<div class="clist">'+u.cards.map((c,i)=>{ const id=u.id+"-"+i, d=S.dn[id]; return '<button data-c="'+id+'" class="'+(d?"ok":"")+'"><span class="n">'+(d?"✓":i+1)+'</span><span>'+esc(c.t)+'</span>'+(d?'<span class="st">'+(d.ok!=null?d.ok+'/'+c.q.length+' 맞힘':'')+'</span>':'')+'</button>' }).join("")+'</div>'+
     '<button class="go sub" id="popX">닫기</button>';
@@ -260,9 +272,9 @@ function hlBody(c){ let t=esc(c.b); c.k.slice().sort((a,b)=>b.length-a.length).f
 function draw(){
   prog(); $("ms").scrollTop=0;
   const nC=R.cs.length;
-  if(R.step<nC){ const c=R.cs[R.step], sc=c.u.sub==="과학"?"sci":"soc", last=R.step===nC-1;
+  if(R.step<nC){ const c=R.cs[R.step], sc=subCls(c.u.sub), last=R.step===nC-1;
     $("mb").innerHTML='<div class="stepT">📖 이야기 카드 '+(R.step+1)+' / '+nC+'</div><div class="stepTip">천천히 읽어 봐요. 색칠한 말이 퀴즈에 나와요!</div>'+
-      '<div class="box story '+sc+'"><span class="tag '+sc+'">'+c.u.ic+' '+c.u.sub+' · '+c.u.g+'학년 · '+esc(c.u.t)+'</span>'+
+      '<div class="box story '+sc+'"><span class="tag '+sc+'">'+c.u.ic+' '+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</span>'+
       '<div class="big">'+c.u.ic+'</div><h2>'+esc(c.t)+'</h2><div class="body">'+hlBody(c)+'</div>'+
       '<div class="kw"><em>핵심어</em>'+c.k.map(k=>'<span>'+esc(k)+'</span>').join("")+'</div></div>'+
       '<div class="row">'+(R.step>0?'<button class="go sub" id="bk" style="flex:0 0 30%">◀ 앞 카드</button>':'')+'<button class="go" id="nx">'+(last?'퀴즈 풀러 가기 ▶':'다음 카드 ▶')+'</button></div>';
