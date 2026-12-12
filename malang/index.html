@@ -915,145 +915,127 @@ document.getElementById('rand').onclick=()=>{
   blip(700);renderSteps();renderPreview();
 };
 
-/* ---------- 소리 ---------- */
+/* ---------- 소리: 실제 녹음 파일 재생 (/sounds/) ----------
+   합성음(oscillator·노이즈)은 모두 없애고 파일만 쓴다. 함수 이름은 예전 그대로라 부르는 곳은 바뀌지 않는다.
+   재생: 미리 받아 둔 소리를 Web Audio로 재생(겹쳐 재생·속도·볼륨이 아이폰에서도 정확함).
+         아직 준비가 안 됐거나 Web Audio를 못 쓰면 <audio>.cloneNode() 로 재생한다.
+   매번 재생 속도 0.94~1.06 랜덤, 볼륨 0.5~0.7, 🔊 토글을 따른다. */
 let AC,MASTER,soundOn=true,audioUnlocked=false;
 try{soundOn=localStorage.getItem(KEY+'-snd')!=='off'}catch(e){}
 // iOS: 무음 스위치가 켜져 있어도 미디어 소리로 재생되게
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-function silentWav(){const sr=8000,n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-let keepAlive;
+const SND={
+  pop:    {f:['/sounds/squish-pop.mp3'],v:.55},                              // 가벼운 톡 터치·떼기
+  jelly:  {f:['/sounds/jelly-squish.mp3'],v:.6},                             // 젤리·실리콘·투명 말랑이 누르기
+  knead:  {f:['/sounds/clay-knead.mp3'],v:.6},                               // 클레이·모찌·마시멜로 주무르기
+  crack:  {f:['/sounds/wax-crack-1.mp3','/sounds/wax-crack-2.mp3'],v:.7},    // 왁뿌 깨기
+  bubble: {f:['/sounds/water-bubble.mp3'],v:.6},                             // 물·물방울·글로시
+  sparkle:{f:['/sounds/sparkle-1.mp3','/sounds/sparkle-2.mp3'],v:.65},       // 완성·선물 상자·도감 해금
+};
+const SBUF={},SEL={},SPLAY={};   // 디코딩한 소리 · 미리 받아 둔 <audio> · 지금 울리는 개수
+let sTurn=0;
 function ac(){
   try{
-    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
-      const comp=AC.createDynamicsCompressor();MASTER=AC.createGain();MASTER.gain.value=1.6;MASTER.connect(comp).connect(AC.destination)}
+    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=1;MASTER.connect(AC.destination);decodeAll()}
     if(AC.state!=='running')AC.resume();
   }catch(e){}
   return AC;
 }
+/* 페이지에 들어오자마자 파일을 받아 둔다 (소리는 첫 터치 뒤에만 남) */
+const SRAW={};
+Object.values(SND).forEach(d=>d.f.forEach(u=>{
+  try{const a=new Audio();a.preload='auto';a.src=u;a.setAttribute('playsinline','');a.load();SEL[u]=a}catch(e){}
+  fetch(u).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){SRAW[u]=b;if(AC)decodeOne(u)}}).catch(()=>{});
+}));
+function decodeOne(u){const b=SRAW[u];if(!b||SBUF[u]||!AC)return;delete SRAW[u];
+  try{const p=AC.decodeAudioData(b,x=>{SBUF[u]=x},()=>{});if(p&&p.then)p.then(x=>{SBUF[u]=x}).catch(()=>{})}catch(e){}}
+function decodeAll(){Object.keys(SRAW).forEach(decodeOne)}
+function silentWav(){const sr=8000,n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+let keepAlive;
 function unlock(){
-  // iOS 사파리는 touchend/click 같은 '손을 뗄 때' 이벤트에서만 소리를 켜 줘서, 매번 상태를 확인해 다시 켠다
+  // iOS 사파리는 '손을 뗄 때' 이벤트에서만 소리를 켜 줘서, 첫 터치 때 조용히 잠금을 푼다
   const a=ac();if(!a)return;
   if(a.state!=='running'){try{a.resume()}catch(e){}}
   if(!audioUnlocked){
     try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}
     try{keepAlive=new Audio(silentWav());keepAlive.loop=true;keepAlive.volume=.01;keepAlive.setAttribute('playsinline','')}catch(e){}
+    decodeAll();
   }
   if(keepAlive&&keepAlive.paused){keepAlive.play().then(()=>{audioUnlocked=true}).catch(()=>{})}
   if(a.state==='running')audioUnlocked=true;
 }
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')try{AC.resume()}catch(e){}});
-function out(){return MASTER||AC.destination}
-function when(fn){const a=ac();if(!a||!soundOn)return;if(a.state==='running'){fn(a);return}let done=false;a.resume().then(()=>{if(!done){done=true;fn(a)}}).catch(()=>{});setTimeout(()=>{done=true},150)}
-function blip(f){when(a=>{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.09);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(out());o.start(t);o.stop(t+.18)})}
-/* ---------- ASMR 소리 (노이즈 조각으로 만드는 끈적·찰박 소리) ---------- */
-let NBUF=null,BBUF=null,REV=null;
-function nbufs(a){
-  if(NBUF)return;
-  const L=a.sampleRate*2;NBUF=a.createBuffer(1,L,a.sampleRate);BBUF=a.createBuffer(1,L,a.sampleRate);
-  const w=NBUF.getChannelData(0),b=BBUF.getChannelData(0);let last=0;
-  for(let i=0;i<L;i++){w[i]=Math.random()*2-1;last=(last+.02*w[i])/1.02;b[i]=last*3.5}
+/* 소리 한 번 재생. o: {v 볼륨 배수, rate 속도(없으면 0.94~1.06 랜덤), off 시작 위치(초), dur 길이(초), i 파일 번호} */
+function play(name,o={}){
+  if(!soundOn)return null;const d=SND[name];if(!d)return null;
+  if((SPLAY[name]||0)>=4)return null;            // 같은 소리는 4개까지만 겹쳐서 뭉개지지 않게
+  const u=d.f[o.i!=null?o.i%d.f.length:(sTurn++)%d.f.length];
+  const vol=Math.max(.05,Math.min(.75,d.v*(o.v==null?1:o.v)));
+  const rate=o.rate||(.94+Math.random()*.12);
+  const a=ac(),buf=SBUF[u];
+  SPLAY[name]=(SPLAY[name]||0)+1;const done=()=>{SPLAY[name]=Math.max(0,(SPLAY[name]||1)-1)};
+  if(a&&buf&&a.state==='running'){
+    try{const s=a.createBufferSource(),g=a.createGain(),t=a.currentTime;s.buffer=buf;s.playbackRate.value=rate;
+      const off=Math.max(0,Math.min(buf.duration-.05,o.off||0)),dur=o.dur?Math.min(o.dur,buf.duration-off):buf.duration-off;
+      g.gain.setValueAtTime(vol,t);if(o.dur){g.gain.setValueAtTime(vol,t+Math.max(.01,dur/rate-.08));g.gain.linearRampToValueAtTime(.0001,t+dur/rate)}
+      s.connect(g).connect(MASTER);s.start(t,off,dur+.02);s.onended=done;
+      return {stop(){try{g.gain.setTargetAtTime(.0001,a.currentTime,.03);setTimeout(()=>{try{s.stop()}catch(e){}},150)}catch(e){}}};
+    }catch(e){}
+  }
+  // 예비: <audio> 복제 재생 (겹쳐 재생 가능)
+  try{const base=SEL[u];if(!base){done();return null}
+    const el=base.cloneNode();el.volume=vol;el.playbackRate=rate;el.preservesPitch=false;el.mozPreservesPitch=false;el.webkitPreservesPitch=false;
+    if(o.off)try{el.currentTime=o.off}catch(e){}
+    let tm=null;el.onended=()=>{clearTimeout(tm);done()};
+    const pr=el.play();if(pr&&pr.catch)pr.catch(done);
+    if(o.dur)tm=setTimeout(()=>{try{el.pause()}catch(e){}done()},o.dur/rate*1000);
+    return {stop(){try{el.pause()}catch(e){}clearTimeout(tm);done()}};
+  }catch(e){done();return null}
 }
-function asmrOut(a){
-  if(!REV){try{
-    const L=Math.floor(a.sampleRate*.35),ir=a.createBuffer(2,L,a.sampleRate);
-    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,4)}
-    const cv=a.createConvolver();cv.buffer=ir;const wg=a.createGain();wg.gain.value=.22;const dry=a.createGain();dry.gain.value=1;
-    const inp=a.createGain();inp.connect(dry).connect(out());inp.connect(cv).connect(wg).connect(out());REV=inp;
-  }catch(e){REV=out()}}
-  return REV;
-}
-// 아주 짧은 젖은 '틱' (끈적하게 떨어지는 소리의 알갱이)
-function wetClick(a,t,freq,vol,dur,q){
-  nbufs(a);const s=a.createBufferSource();s.buffer=NBUF;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q||4;
-  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.0015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  s.connect(f).connect(g).connect(asmrOut(a));s.start(t,Math.random()*1.5);s.stop(t+dur+.01);
-}
-// 묵직한 '쑤욱' 노이즈 (필터가 내려가며 닫힘)
-function squelch(a,t,dur,f0,f1,vol,brown){
-  nbufs(a);const s=a.createBufferSource();s.buffer=brown?BBUF:NBUF;const f=a.createBiquadFilter();f.type='lowpass';f.Q.value=2.5;
-  f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  s.connect(f).connect(g).connect(asmrOut(a));s.start(t,Math.random()*1.5);s.stop(t+dur+.02);
-}
-const SKIN={ // 재질별 소리 성격
-  soft:   {pops:7, pf:[700,1800], sq:[1800,260], v:.9},
-  chewy:  {pops:12,pf:[450,1300], sq:[1200,180], v:1},
-  bouncy: {pops:5, pf:[1200,2600],sq:[2600,400], v:.8},
-  fluffy: {pops:4, pf:[2500,5000],sq:[4000,900], v:.6},
-  crunchy:{pops:0, pf:[3000,8000],sq:[3000,600], v:.7},
-};
+/* 반죽 소리는 2.5초짜리라 매번 다른 부분을 짧게 잘라 써서 주무를 때마다 다르게 들리게 */
+function kneadBit(v=1,dur=.55){return play('knead',{v,off:.05+Math.random()*1.7,dur})}
+
 let CUR_BASE='clay';
-function wetness(){return {water:1.5,slime:1.7,silicone:1,clay:.6}[CUR_BASE]||1}
-function noise(dur,freq,q,vol){when(a=>{wetClick(a,a.currentTime,freq,vol*.08,dur,q)})}
-function squishSound(t){when(a=>{
-  const now=a.currentTime,K=SKIN[t]||SKIN.soft,wt=wetness();
-  if(t==='crunchy'){ // 사각사각 알갱이 부서지는 소리
-    for(let i=0;i<26;i++)wetClick(a,now+Math.random()*.28,K.pf[0]+Math.random()*(K.pf[1]-K.pf[0]),.25+Math.random()*.35,.008+Math.random()*.012,1.5);
-    squelch(a,now,.2,2400,500,.25,true);return}
-  squelch(a,now,.32,K.sq[0],K.sq[1],.55*K.v,true);
-  if(t==='fluffy')squelch(a,now+.02,.25,6000,1500,.12,false);
-  const n=Math.round(K.pops*wt);
-  for(let i=0;i<n;i++){const tt=now+.02+Math.pow(Math.random(),1.6)*.3;wetClick(a,tt,K.pf[0]+Math.random()*(K.pf[1]-K.pf[0]),(.18+Math.random()*.3)*K.v*wt,.012+Math.random()*.02,3+Math.random()*4)}
-})}
-function crackSound(){when(a=>{const now=a.currentTime;
-  wetClick(a,now,4500,1.1,.02,1);wetClick(a,now+.004,2200,.8,.05,2);
-  for(let i=0;i<10;i++)wetClick(a,now+.01+Math.random()*.16,2500+Math.random()*5000,.2+Math.random()*.4,.01+Math.random()*.015,2);
-  squelch(a,now,.12,3500,800,.25,false)})}
-function stretchSound(){} // 연속 소리는 stretchTick 이 담당
-// 늘어나는 동안 계속: 끈적하게 떨어지는 틱(속도에 비례) + 부드러운 '스으윽'
+const isJellyBase=b=>b==='silicone'||b==='slime';
+const isClayFeel=t=>t==='chewy'||t==='fluffy'||t==='crunchy';
+/* UI 버튼·작은 톡 */
+function blip(f){play('pop',{v:.85,rate:f?Math.max(.94,Math.min(1.06,.94+(f-260)/1200*.12)):undefined})}
+/* 말랑이를 누를 때 (재질별) */
+function squishSound(t){
+  if(CUR_BASE==='water'){play('bubble');play('jelly',{v:.55});return}
+  if(isJellyBase(CUR_BASE)){play('jelly');return}
+  // 클레이: 가볍게 톡 + 모찌·마시멜로·알갱이 느낌이면 반죽 소리
+  play('pop');if(isClayFeel(t))kneadBit(.8,.45);
+}
+function pressSound(s){CUR_BASE=s.base;squishSound(s.texture);if(s.coat==='sugar')kneadBit(.6,.3)}
+function crackSound(){play('crack')}
+function stretchSound(){}
+/* 놀이 화면에서 끌고 늘이는 동안: 재질에 맞는 소리를 속도에 맞춰 띄엄띄엄 */
 function makeStretchVoice(tex){
-  let src=null,g=null,f=null,acc=0;
+  let next=0,cur=null;
   return{
-    tick(speed,amt,dt){when(a=>{
-      nbufs(a);
-      if(!src){src=a.createBufferSource();src.buffer=BBUF;src.loop=true;f=a.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;g=a.createGain();g.gain.value=0;src.connect(f).connect(g).connect(asmrOut(a));src.start()}
-      const now=a.currentTime,K=SKIN[tex]||SKIN.soft,wt=wetness();
-      const sp=Math.min(1,speed);
-      g.gain.setTargetAtTime(sp*.5*K.v,now,.04);
-      f.frequency.setTargetAtTime((tex==='crunchy'?2500:500)+amt*900+sp*600,now,.05);
-      acc+=dt*(tex==='crunchy'?140:55)*sp*(.4+amt)*wt;
-      while(acc>1){acc-=1;const t=now+Math.random()*.03;
-        if(tex==='crunchy')wetClick(a,t,3000+Math.random()*5000,.2+Math.random()*.35,.006+Math.random()*.01,1.5);
-        else wetClick(a,t,K.pf[0]*(1+amt*.5)+Math.random()*(K.pf[1]-K.pf[0]),(.08+Math.random()*.22)*K.v*wt,.01+Math.random()*.025,4+Math.random()*5)}
-    })},
-    quiet(){if(g&&AC)g.gain.setTargetAtTime(0,AC.currentTime,.05)},
-    stop(){try{if(src){g.gain.setTargetAtTime(0,AC.currentTime,.03);const s=src;setTimeout(()=>{try{s.stop()}catch(e){}},300)}}catch(e){}src=null}
+    tick(speed,amt,dt){if(!soundOn)return;const now=performance.now();const sp=Math.min(1,speed);if(sp<.15||now<next)return;
+      if(CUR_BASE==='water'){cur=play('bubble',{v:.5+sp*.3});next=now+420-sp*150}
+      else if(isJellyBase(CUR_BASE)){cur=play('jelly',{v:.4+sp*.3});next=now+480-sp*160}
+      else{cur=kneadBit(.55+sp*.35,.5);next=now+380-sp*120}},
+    quiet(){if(cur&&cur.stop)cur.stop();cur=null},
+    stop(){if(cur&&cur.stop)cur.stop();cur=null}
   }
 }
-// 놓을 때: 탁 돌아가는 찰박 소리 (얼마나 늘였는지에 비례)
-function boing(sv,t){when(a=>{const now=a.currentTime,K=SKIN[t]||SKIN.soft,amt=Math.min(1.5,Math.abs(sv-1)),wt=wetness();
-  squelch(a,now,.18+amt*.15,K.sq[0]*1.4,K.sq[1],(.35+amt*.4)*K.v,true);
-  const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(110,now);o.frequency.exponentialRampToValueAtTime(55,now+.12);
-  og.gain.setValueAtTime(.0001,now);og.gain.exponentialRampToValueAtTime(.25+amt*.25,now+.006);og.gain.exponentialRampToValueAtTime(.0001,now+.16);o.connect(og).connect(asmrOut(a));o.start(now);o.stop(now+.18);
-  const n=Math.round((4+amt*8)*wt);for(let i=0;i<n;i++)wetClick(a,now+.01+Math.random()*.2,K.pf[0]+Math.random()*(K.pf[1]-K.pf[0]),(.12+Math.random()*.25)*K.v*wt,.01+Math.random()*.02,4)})}
-/* 물젤리·슬라임: 뽀글뽀글 기포 + 쫍! */
-function bubbleSound(n=6){when(a=>{const now=a.currentTime;
-  for(let i=0;i<n;i++){const t=now+.02+Math.random()*.32,o=a.createOscillator(),g=a.createGain(),f=260+Math.random()*420;
-    o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.6,t+.05);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16+Math.random()*.12,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.07);
-    o.connect(g).connect(asmrOut(a));o.start(t);o.stop(t+.08)}
-  wetClick(a,now,900,.5,.035,2.5);squelch(a,now,.09,2200,400,.25,true)})}
-/* 설탕 코팅·사각 알갱이를 문지를 때: 사각사각 자글자글 */
-function rubSound(sp=1){when(a=>{const now=a.currentTime,n=Math.round(5+sp*9);
-  for(let i=0;i<n;i++)wetClick(a,now+Math.random()*.09,3200+Math.random()*6000,(.1+Math.random()*.22)*Math.min(1.3,.5+sp),.005+Math.random()*.008,1.2);
-  squelch(a,now,.07,7000,2500,.06*sp,false)})}
-/* 파츠 넣기: 톡! */
-function tokSound(){when(a=>{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(1900,t);o.frequency.exponentialRampToValueAtTime(950,t+.04);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.45,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g).connect(asmrOut(a));o.start(t);o.stop(t+.08);wetClick(a,t,3500,.35,.012,3)})}
-/* 왁스 코팅 고르기: 풍덩~ */
-function plopSound(){when(a=>{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(70,t+.28);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.34);o.connect(g).connect(asmrOut(a));o.start(t);o.stop(t+.36);
-  squelch(a,t,.3,1600,200,.4,true);for(let i=0;i<5;i++)wetClick(a,t+.12+Math.random()*.3,500+Math.random()*700,.2,.03,5)})}
-/* 완성: 반짝 팡파레 */
-function fanfare(){when(a=>{const t=a.currentTime;[523,659,784,1046,1318].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),tt=t+i*.09;o.type='triangle';o.frequency.value=f;
-    g.gain.setValueAtTime(.0001,tt);g.gain.exponentialRampToValueAtTime(.3,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+(i===4?.7:.22));o.connect(g).connect(out());o.start(tt);o.stop(tt+.75)});
-  for(let i=0;i<14;i++){const tt=t+.4+Math.random()*.6,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=2400+Math.random()*2600;
-    g.gain.setValueAtTime(.0001,tt);g.gain.exponentialRampToValueAtTime(.08,tt+.004);g.gain.exponentialRampToValueAtTime(.0001,tt+.12);o.connect(g).connect(out());o.start(tt);o.stop(tt+.13)}})}
-/* 재질에 맞는 누르기 소리 묶음 */
-function pressSound(s){CUR_BASE=s.base;squishSound(s.texture);if(s.base==='water'||s.base==='slime')bubbleSound(s.base==='slime'?7:5);if(s.coat==='sugar')rubSound(.8)}
-function twistSound(){when(a=>{const now=a.currentTime;for(let i=0;i<7;i++)wetClick(a,now+i*.028+Math.random()*.008,1100+i*60,.22,.018,9)})}
-function thud(v){when(a=>{const now=a.currentTime,o=a.createOscillator(),g=a.createGain(),vol=Math.min(.7,Math.abs(v)/1400);o.type='sine';o.frequency.setValueAtTime(120,now);o.frequency.exponentialRampToValueAtTime(48,now+.14);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol,now+.006);g.gain.exponentialRampToValueAtTime(.0001,now+.2);o.connect(g).connect(asmrOut(a));o.start(now);o.stop(now+.22);squelch(a,now,.15,1800,300,vol*.6,true)})}
+/* 놓을 때 (떼기): 톡 */
+function boing(sv,t){const amt=Math.min(1.5,Math.abs(sv-1));play('pop',{v:.7+amt*.2});if(CUR_BASE==='water'&&amt>.3)play('bubble',{v:.5})}
+function bubbleSound(n=6){play('bubble',{v:n>=5?1:.7})}
+/* 설탕 코팅·사각 알갱이 문지르기 */
+function rubSound(sp=1){kneadBit(Math.min(1,.45+sp*.3),.28)}
+function tokSound(){play('pop')}
+/* 왁스 코팅에 퐁당 */
+function plopSound(){play('bubble',{rate:.94});play('jelly',{v:.5,rate:.95})}
+/* 완성·선물 상자·도감 해금 */
+function fanfare(){play('sparkle')}
+function chime(){play('sparkle',{v:.8})}
+function twistSound(){if(isJellyBase(CUR_BASE)||CUR_BASE==='water')play('jelly',{v:.5});else kneadBit(.55,.35)}
+function thud(v){play('pop',{v:Math.min(1,.6+Math.abs(v)/3000),rate:.94})}
 function setSound(on){soundOn=on;try{localStorage.setItem(KEY+'-snd',on?'on':'off')}catch(e){}document.getElementById('snd').textContent=on?'🔊':'🔇';if(on)blip(660)}
 
 /* ---------- 완성 결과 ---------- */
@@ -1447,6 +1429,8 @@ function sqAttach(host,getItem,opt={}){
       const sp=Math.abs(dx-prev),now=performance.now();
       if((it.s.coat==='sugar'||it.s.texture==='crunchy')&&sp>1.5&&now-lastRub>70){lastRub=now;rubSound(Math.min(1.5,sp/8))}
       if((it.s.base==='water'||it.s.base==='slime')&&sp>3&&now-lastBub>260){lastBub=now;bubbleSound(2)}
+      else if(it.s.base==='clay'&&sp>2&&now-lastBub>320){lastBub=now;kneadBit(Math.min(1,.5+sp/30),.45)}        // 클레이 주무르기
+      else if(it.s.base==='silicone'&&sp>3&&now-lastBub>450){lastBub=now;play('jelly',{v:.5})}
       sqWake(eng)},
     release(){if(!held)return;const it=getItem();held=null;T.q=0;T.k=0;T.x=0;
       if(it&&Math.abs(st.q)+Math.abs(st.k)*.02>.12){CUR_BASE=it.s.base;boing(1+Math.abs(st.q)*1.3,it.s.texture)}
@@ -1549,8 +1533,7 @@ function burst(box,chars,n){for(let i=0;i<n;i++){const d=document.createElement(
 function bigSay(box,t){const d=document.createElement('div');d.className='bigsay';d.textContent=t;box.appendChild(d);setTimeout(()=>d.remove(),1400)}
 function bubble(box,t){box.querySelectorAll('.bubble').forEach(x=>x.remove());const d=document.createElement('div');d.className='bubble';d.textContent=t;box.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function heartPop(box){const d=document.createElement('span');d.className='heartpop';d.textContent='💗';d.style.left=(30+Math.random()*40)+'%';box.appendChild(d);setTimeout(()=>d.remove(),900)}
-function revealSound(){crackSound();[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>blip(f),120+i*85))}
-function chime(){[1046,1318,1568].forEach((f,i)=>setTimeout(()=>blip(f),i*70))}
+function revealSound(){crackSound();setTimeout(()=>play('sparkle'),260)}
 
 /* ---------- 친밀도 하트 ---------- */
 const LOVE_T=[5,15,30,50,80,120,170,230,300,400];
@@ -1662,7 +1645,7 @@ function showReveal(o){
     ${o.item?`<div class="gname">${o.item.ic} ${o.item.name}</div>`:''}<p class="gsub">${o.sub||'만들기에서 바로 써 볼 수 있어요!'}</p>
     <div class="actions">${o.item?`<button class="btn main" data-g="use" data-id="${o.item.id}">✨ 바로 써 보기</button>`:''}${o.more?`<button class="btn" data-g="next">🎁 다음 상자 (${o.more})</button>`:`<button class="btn" data-g="close">닫기</button>`}</div>`;
   $id('gm').classList.add('show');gBusy=false;
-  const card=$id('gcard');burst(card,['🎉','✨','💖','⭐','🌈'],22);[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>blip(f),i*90));
+  const card=$id('gcard');burst(card,['🎉','✨','💖','⭐','🌈'],22);play('sparkle');
 }
 
 /* ---------- 진열장 ---------- */
@@ -1719,7 +1702,8 @@ function startShelf(stage,items){
   function move(e){const g=ptr.get(e.pointerId);if(!g)return;e.preventDefault();const p=pos(e),now=performance.now(),dt=Math.max(.008,(now-g.lt)/1000);
     if(Math.hypot(p.x-g.x0,p.y-g.y0)>10)g.moved=true;
     const b=g.b;const spd=Math.hypot(p.x-g.lx,p.y-g.ly);b.vx=b.vx*.5+(p.x-g.lx)/dt*.5;b.vy=b.vy*.5+(p.y-g.ly)/dt*.5;g.lx=p.x;g.ly=p.y;g.lt=now;
-    if(spd>2){b.jt=now;if((b.it.s.coat==='sugar'||b.it.s.texture==='crunchy')&&now-(b.rubT||0)>80){b.rubT=now;rubSound(Math.min(1.4,spd/10))}}
+    if(spd>2){b.jt=now;if((b.it.s.coat==='sugar'||b.it.s.texture==='crunchy')&&now-(b.rubT||0)>80){b.rubT=now;rubSound(Math.min(1.4,spd/10))}
+      else if(now-(b.rubT||0)>340){b.rubT=now;const bs=b.it.s.base;if(bs==='clay')kneadBit(Math.min(1,.5+spd/40),.45);else if(bs==='water')play('bubble',{v:.5});else play('jelly',{v:.45})}}
     b.x=Math.max(sz/2,Math.min(W-sz/2,p.x-g.ox));b.y=Math.max(sz,Math.min(floor,p.y-g.oy))}
   function up(e){const g=ptr.get(e.pointerId);if(!g)return;ptr.delete(e.pointerId);try{stage.releasePointerCapture(e.pointerId)}catch(_){}
     const b=g.b;b.held=null;
