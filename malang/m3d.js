@@ -38,6 +38,7 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+if ('transmissionResolutionScale' in renderer) renderer.transmissionResolutionScale = .6;   // 물·젤리 굴절은 낮은 해상도로 충분 (훨씬 가벼움)
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -320,7 +321,7 @@ function buildModel(s, o = {}) {
   // 버텍스 원본 + 이음새 짝(노멀 평균용)
   const P = geo.attributes.position; M.P0 = Float32Array.from(P.array); M.N0 = Float32Array.from(geo.attributes.normal.array);
   const map = new Map(), dup = [];
-  for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); const a = map.get(k); if (a) a.push(i); else map.set(k, [i]); }
+  if (!o.lite) for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); const a = map.get(k); if (a) a.push(i); else map.set(k, [i]); }
   map.forEach(v => { if (v.length > 1) dup.push(v); }); M.dup = dup;
   const ray = new THREE.Raycaster(), hitAt = (from, dir) => { ray.set(from, dir.normalize()); const h = ray.intersectObject(body, false)[0]; return h ? h.point : null; };
   body.updateMatrixWorld(true);
@@ -485,36 +486,51 @@ function burst(M, n, color) {
   squash.add(p); bursts.push({ p, vel, t:0 });
 }
 
-function snapshot(s, o = {}) {
-  const size = o.size || 320;
-  // 지금 무대를 잠깐 치우고 그 레시피만 단독 촬영 (같은 WebGL 캔버스를 다시 씀)
-  const keep = cur, keepVis = keep ? keep.group.visible : true;
-  if (keep) keep.group.visible = false;
-  const M = buildModel(s, o); squash.add(M.group);
-  const sq = squash.scale.clone(), rr = root.rotation.clone(); squash.scale.set(1, 1, 1); root.rotation.set(0, -.35, 0);
+/* 썸네일 촬영: 썸네일 모델은 레이어 1에만 올려 미리보기(레이어 0)를 건드리지 않고 같은 캔버스에서 찍는다 */
+const SNAPL = 1;
+[key, rim].forEach(l => l.layers.enable(SNAPL)); scene.children.forEach(o => { if (o.isHemisphereLight) o.layers.enable(SNAPL); });
+function snapModel(s, o) {
+  const M = buildModel(s, { ...o, lite:true });
+  M.group.traverse(x => x.layers.set(SNAPL));
   M.group.traverse(x => { if (x.userData.flap) x.userData.flap.forEach((w, i) => w.rotation.y = (i ? 1 : -1) * -.3); });
-  const bg = scene.background, tv = tray.visible, cv = contact.visible; tray.visible = false; contact.visible = false;
+  const pivot = new THREE.Group(); pivot.position.y = TRAY_TOP; pivot.rotation.y = -.35; pivot.add(M.group); scene.add(pivot); M.pivot = pivot;
   const h = M.top + (M.acc ? .35 : 0), wide = M.acc && M.acc.userData.flap ? 1.3 : 1;
-  const cam = new THREE.PerspectiveCamera(30, 1, .1, 60); cam.position.set(0, TRAY_TOP + h * .5 + .35, (3.9 + h * .95) * wide); cam.lookAt(0, TRAY_TOP + h * .5, 0);
-  const W = renderer.domElement.width, H = renderer.domElement.height, side = Math.min(W, H), sx = (W - side) / 2, sy = (H - side) / 2;
+  const cam = new THREE.PerspectiveCamera(30, 1, .1, 60); cam.position.set(0, TRAY_TOP + h * .5 + .35, (3.9 + h * .95) * wide); cam.lookAt(0, TRAY_TOP + h * .5, 0); cam.layers.set(SNAPL);
+  M.cam = cam; return M;
+}
+function snapShoot(M, size) {
+  const cvs = renderer.domElement, pw = cvs.width, ph = cvs.height, pr = renderer.getPixelRatio(), bg = scene.background;
+  renderer.setPixelRatio(1); renderer.setSize(size, size, false);      // 미리보기 크기(숨겨져 있어도)와 상관없이 썸네일 크기로
   const out = document.createElement('canvas'); out.width = out.height = size; const og = out.getContext('2d');
   const mask = document.createElement('canvas'); mask.width = mask.height = size; const mg = mask.getContext('2d');
-  cam.aspect = W / H; cam.updateProjectionMatrix();
-  // 1) 색: 밝은 배경을 굴절하도록 연한 배경으로
-  scene.background = new THREE.Color('#fff8fb'); renderer.render(scene, cam); og.drawImage(renderer.domElement, sx, sy, side, side, 0, 0, size, size);
-  // 2) 실루엣 마스크 (흰색 / 검은 배경)
-  const hidden = []; M.group.traverse(x => { if (x.isPoints) { hidden.push(x); x.visible = false; } });
-  scene.background = new THREE.Color('#000'); scene.overrideMaterial = MASKMAT; renderer.render(scene, cam); scene.overrideMaterial = null; mg.drawImage(renderer.domElement, sx, sy, side, side, 0, 0, size, size);
-  hidden.forEach(x => x.visible = true);
-  const id = og.getImageData(0, 0, size, size), md = mg.getImageData(0, 0, size, size).data;
-  for (let i = 0; i < md.length; i += 4) id.data[i + 3] = md[i];
-  // 갤럭시 별빛처럼 실루엣 안의 반짝임은 색 이미지에 이미 들어 있다
-  og.putImageData(id, 0, 0);
-  // 되돌리기
-  disposeModel(M); scene.background = bg; tray.visible = tv; contact.visible = cv; squash.scale.copy(sq); root.rotation.copy(rr);
-  if (keep) keep.group.visible = keepVis;
-  renderer.render(scene, camera);
-  return out.toDataURL('image/png');
+  let url = null;
+  try {
+    scene.background = new THREE.Color('#fff8fb'); renderer.render(scene, M.cam); og.drawImage(cvs, 0, 0, size, size);
+    const hidden = []; M.group.traverse(x => { if (x.isPoints && x.visible) { hidden.push(x); x.visible = false; } });
+    scene.background = new THREE.Color('#000'); scene.overrideMaterial = MASKMAT; renderer.render(scene, M.cam); scene.overrideMaterial = null; mg.drawImage(cvs, 0, 0, size, size);
+    hidden.forEach(x => x.visible = true);
+    const id = og.getImageData(0, 0, size, size), md = mg.getImageData(0, 0, size, size).data;
+    let cover = 0; for (let i = 0; i < md.length; i += 4) { id.data[i + 3] = md[i]; if (md[i] > 60) cover++; }
+    og.putImageData(id, 0, 0);
+    if (cover > size * size * .01) url = out.toDataURL('image/png');   // 거의 빈 그림이면 실패(null) → 저장하지 않음
+  } finally {
+    scene.overrideMaterial = null; scene.background = bg;
+    renderer.setPixelRatio(pr); renderer.setSize(Math.max(1, pw / pr), Math.max(1, ph / pr), false); sizeKey = '';
+  }
+  return url;
+}
+function snapFree(M) { scene.remove(M.pivot); disposeModel(M); wake(); }
+function snapshot(s, o = {}) { const M = snapModel(s, o); try { return snapShoot(M, o.size || 320); } finally { snapFree(M); } }
+/* 썸네일 굽기용: 셰이더를 먼저 백그라운드로 준비(compileAsync)한 뒤 찍어서 화면이 덜 멈춘다. 한 번에 하나씩. */
+let snapChain = Promise.resolve();
+function snapshotAsync(s, o = {}) {
+  const job = snapChain.then(async () => {
+    const M = snapModel(s, o);
+    try { if (renderer.compileAsync) await renderer.compileAsync(scene, M.cam); return snapShoot(M, o.size || 320); }
+    catch (e) { console.warn('snapshot', e); return null; }
+    finally { snapFree(M); }
+  });
+  snapChain = job.catch(() => null); return job;
 }
 const MASKMAT = new THREE.MeshBasicMaterial({ color:0xffffff });
 
@@ -566,9 +582,10 @@ const up = ev => {
 let raf = 0, last = 0, lastActive = 0, visible = true, sizeKey = '';
 function resize() {
   const p = canvas.parentElement; if (!p) return false;
-  const w = Math.max(1, Math.round(p.clientWidth)), h = Math.max(1, Math.round(p.clientHeight)), k = w + 'x' + h;
+  const w = Math.round(p.clientWidth), h = Math.round(p.clientHeight), k = w + 'x' + h;
+  if (w <= 2 || h <= 2) return false;            // 숨겨진 동안은 크기를 건드리지 않는다 (1×1로 줄면 썸네일이 빈 그림이 됨)
   if (k !== sizeKey) { sizeKey = k; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  return w > 2 && h > 2;
+  return true;
 }
 function frame(now) {
   raf = 0; if (!visible || document.hidden || !canvas.isConnected) return;
@@ -615,5 +632,5 @@ function attach(el) {
   if (io) { io.disconnect(); io.observe(canvas); } visible = true; wake();
 }
 
-window.M3D = { ok:true, attach, show, setCrack, snapshot, on:ON, canvas, wake, _debug:{ scene, renderer, get cur() { return cur; }, dents, SQ, ROT } };
+window.M3D = { ok:true, attach, show, setCrack, snapshot, snapshotAsync, on:ON, canvas, wake, _debug:{ scene, renderer, get cur() { return cur; }, dents, SQ, ROT } };
 document.dispatchEvent(new CustomEvent('m3d-ready'));

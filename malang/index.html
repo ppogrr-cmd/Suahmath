@@ -275,7 +275,7 @@ header{flex-wrap:wrap}
 }
 </style>
 <script type="importmap">{"imports":{"three":"/malang/vendor/three.module.min.js"}}</script>
-<script type="module" src="/malang/m3d.js?v=1"></script>
+<script type="module" src="/malang/m3d.js?v=2"></script>
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
@@ -925,18 +925,25 @@ document.addEventListener('m3d-ready',()=>{
    서버 동기화에는 넣지 않는다(한 장 수십 KB라 도감이 무거워짐). 다른 기기에서는 처음 볼 때 그 기기의 3D 캔버스로 다시 굽는다.
    썸네일이 아직 없으면 예전 SVG 그림을 보여 준다. */
 const THUMB=new Map();   // id → {k,url}
-const thumbKey=it=>JSON.stringify([it.s.base,it.s.color,it.s.shape,it.s.texture,(it.s.parts||[]).slice(0,3),it.s.coat,it.s.face,it.s.acc,it.broken?1:0,1]);
+const thumbKey=it=>JSON.stringify([it.s.base,it.s.color,it.s.shape,it.s.texture,(it.s.parts||[]).slice(0,3),it.s.coat,it.s.face,it.s.acc||'none',it.broken?1:0,2]);   // 끝 숫자 = 썸네일 버전 (예전에 빈 그림으로 저장된 것은 다시 굽는다)
 let TDB=null;
 function tdb(){return TDB||(TDB=new Promise(res=>{try{const r=indexedDB.open('malang-thumbs',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}))}
 function thumbPut(id,k,url){THUMB.set(id,{k,url});tdb().then(db=>{if(!db)return;try{db.transaction('t','readwrite').objectStore('t').put({k,url},id)}catch(e){}})}
 function thumbOf(it){const t=THUMB.get(it.id);return t&&t.k===thumbKey(it)?t.url:null}
 tdb().then(db=>{if(!db)return;try{const q=db.transaction('t').objectStore('t').openCursor();q.onsuccess=()=>{const c=q.result;if(c){THUMB.set(c.key,c.value);c.continue()}else{refreshThumbs()}}}catch(e){}});
-const TQ=[];let tBusy=false;
-function thumbNeed(it){if(!thumbOf(it)&&!TQ.some(x=>x.id===it.id))TQ.push(it);if(M3D_ON)thumbPump()}
+/* 굽기 대기열: 한 번에 하나씩, 셰이더를 백그라운드로 준비한 뒤 찍고, 아이가 화면을 만지는 동안엔 쉰다 */
+const TQ=[],TFAIL={};let tBusy=false,lastTouch=0;
+['pointerdown','pointermove','touchmove','wheel','scroll'].forEach(ev=>addEventListener(ev,()=>{lastTouch=performance.now()},{passive:true,capture:true}));
+function thumbNeed(it){if(!thumbOf(it)&&(TFAIL[it.id]||0)<2&&!TQ.some(x=>x.id===it.id))TQ.push(it);if(M3D_ON)thumbPump()}
 function thumbPump(){if(tBusy||!M3D_ON||!TQ.length)return;tBusy=true;
-  setTimeout(()=>{tBusy=false;const it=TQ.shift();if(!it)return;
-    if(!thumbOf(it)&&store.includes(it)){try{thumbPut(it.id,thumbKey(it),M3D.snapshot(it.s,{broken:it.broken}));swapThumb(it)}catch(e){console.warn(e)}}
-    thumbPump()},90)}
+  const go=()=>{
+    if(performance.now()-lastTouch<900||KNEAD3D||document.hidden){setTimeout(go,500);return}   // 만지는 중이면 잠깐 쉬기
+    const it=TQ.shift();if(!it||thumbOf(it)||!store.includes(it)){tBusy=false;thumbPump();return}
+    M3D.snapshotAsync(it.s,{broken:it.broken}).then(u=>{
+      if(u){thumbPut(it.id,thumbKey(it),u);swapThumb(it)}else TFAIL[it.id]=(TFAIL[it.id]||0)+1;
+      tBusy=false;setTimeout(thumbPump,250)});
+  };
+  (window.requestIdleCallback||((f)=>setTimeout(f,120)))(go,{timeout:800})}
 /* 그림 자리: 썸네일이 있으면 이미지, 없으면 SVG(+굽기 예약) */
 function picHTML(it,o={}){const u=thumbOf(it);if(u)return `<img class="th3" src="${u}" alt="" draggable="false">`;thumbNeed(it);return draw(it.s,{crack:it.crack||0,broken:it.broken,...o})}
 function swapThumb(it){const u=thumbOf(it);if(!u)return;document.querySelectorAll(`[data-tid="${it.id}"]`).forEach(el=>{const old=el.querySelector('svg,img.th3');if(old)old.outerHTML=`<img class="th3" src="${u}" alt="" draggable="false">`})}
@@ -1128,7 +1135,7 @@ function kneadThen(done){
 }
 function makeNow(){
   const s=JSON.parse(JSON.stringify(S));
-  let shot=null;if(M3D_ON){try{shot=M3D.snapshot(s,{})}catch(e){console.warn(e)}}
+  let shot=null;if(M3D_ON){try{shot=M3D.snapshot(s,{})}catch(e){console.warn(e)}}   // 실패하면 null → 나중에 대기열에서 다시 굽는다
   const a=analyze(s);
   const isNew=a.secret&&!found.includes(a.secret.id);
   const ch=todayChallenge();
