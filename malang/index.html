@@ -138,7 +138,10 @@ img.th3{width:100%;height:100%;display:block;object-fit:contain;-webkit-user-dra
 .pv-bottom{display:flex;gap:8px;justify-content:center;padding:6px 14px calc(18px + env(safe-area-inset-bottom));flex-wrap:wrap}
 .pv-info{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(92vw,520px);background:#fff;border-radius:22px;padding:14px;box-shadow:0 10px 30px rgba(120,60,90,.18);display:none;z-index:3}
 .pv-info.show{display:block}
-.jelly{width:100%;height:100%;will-change:transform;transform-origin:50% 60%}
+.jelly{position:relative;width:100%;height:100%;will-change:transform;transform-origin:50% 60%}
+.jelly canvas{position:absolute;pointer-events:none}
+.jshadow{position:absolute;left:50%;bottom:3%;width:64%;height:10%;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(110,66,88,.38),rgba(150,100,125,.14) 60%,rgba(200,160,180,0))}
 .jelly svg{width:100%;height:100%;display:block;pointer-events:none}
 .toybox{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .toybox .say{position:absolute;left:50%;top:2%;transform:translateX(-50%);font-family:'Jua';font-size:26px;color:var(--pink);pointer-events:none;animation:float .9s ease-out forwards;white-space:nowrap;z-index:2;text-shadow:0 2px 0 #fff}
@@ -1194,22 +1197,23 @@ function attachPlay(box,item,opt={}){
   const waxed=s.coat==='wax'||s.coat==='wax2',need=s.coat==='wax2'?6:5;
   let faceOv=null,faceT=null;
   const maxS=MAXS[s.base]*(tex==='crunchy'?.8:tex==='chewy'?1.15:1),minS=tex==='crunchy'?.6:.42;
-  box.innerHTML='<div class="jelly"></div>';
-  const jelly=box.firstChild;
+  box.innerHTML='<div class="jshadow"></div><div class="jelly"></div>';   // 그림자는 젤리와 따로 (비틀어도 바닥에 그대로)
+  const jshadow=box.firstChild,jelly=box.lastChild;
   let crack=item.crack||0,broken=!!item.broken;
   CUR_BASE=s.base;const voice=makeStretchVoice(tex);
   // ----- 그물망(메시) 렌더링: 잡은 곳만 당겨지고 가운데는 가늘어짐 -----
   const NG=12,NV=(NG+1)*(NG+1),RX=new Float32Array(NV),RY=new Float32Array(NV),DX=new Float32Array(NV),DY=new Float32Array(NV),VX=new Float32Array(NV),VY=new Float32Array(NV),JIT=new Float32Array(NV);
   for(let j=0;j<=NG;j++)for(let i=0;i<=NG;i++){const n=j*(NG+1)+i;RX[n]=i/NG;RY[n]=j/NG;JIT[n]=.75+Math.random()*.5}
-  const grabs=new Map();let TX=null,mesh=false,cv=null,cx=null,W=0,H=0,S=0,ox=0,oy=0,dpr=1,dirty=true,fspd=0;
+  const grabs=new Map();let TX=null,mesh=false,cv=null,cx=null,W=0,H=0,S=0,ox=0,oy=0,dpr=1,dirty=true,fspd=0,MX=0,MY=0;   // MX·MY: 캔버스 바깥 여유(늘리고 비틀어도 테두리에서 잘리지 않게)
   function layout(){W=box.clientWidth;H=box.clientHeight;S=Math.min(W,H);ox=(W-S)/2;oy=(H-S)/2;dpr=Math.min(2,window.devicePixelRatio||1);
-    if(cv){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}dirty=true}
+    MX=Math.round(W*.45);MY=Math.round(H*.45);
+    if(cv){cv.width=Math.round((W+2*MX)*dpr);cv.height=Math.round((H+2*MY)*dpr);cv.style.width=(W+2*MX)+'px';cv.style.height=(H+2*MY)+'px';cv.style.left=-MX+'px';cv.style.top=-MY+'px'}dirty=true}
   const paint=()=>{
     const svg=draw(s,{crack,broken,noShadow:true,face:faceOv}),svgFull=()=>draw(s,{crack,broken,face:faceOv});
-    const tu=!faceOv&&thumbOf({...item,broken});
-    if(!tu&&M3D_ON){thumbNeed({...item,broken,id:item.id,s});setTimeout(()=>{if(thumbOf({...item,broken}))paint()},400)}
+    let tu=!faceOv&&thumbOf({...item,broken});
+    if(!tu&&!faceOv&&M3D_ON){try{const u=M3D.snapshot(s,{broken});if(u){thumbPut(item.id,thumbKey({...item,broken}),u);tu=u}}catch(e){}}
     if(tu){const im=new Image();im.onload=()=>{const T=document.createElement('canvas'),ts=Math.min(1024,Math.round(Math.max(box.clientWidth,box.clientHeight)*Math.min(2,window.devicePixelRatio||1)));T.width=T.height=ts;
-        const g=T.getContext('2d');g.drawImage(im,ts*.08,ts*.06,ts*.84,ts*.84);
+        const g=T.getContext('2d');g.drawImage(im,-ts*.1,-ts*.12,ts*1.2,ts*1.2);
         if(crack&&!broken){g.globalCompositeOperation='source-atop';g.strokeStyle='rgba(255,255,255,.95)';g.lineCap='round';let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
           for(let k=0;k<crack;k++){let x=ts*(.3+r()*.4),y=ts*(.3+r()*.4),a=r()*6.28;g.lineWidth=ts*.007;g.beginPath();g.moveTo(x,y);for(let i=0;i<9;i++){a+=(r()-.5)*1.1;x+=Math.cos(a)*ts*.035;y+=Math.sin(a)*ts*.03;g.lineTo(x,y)}g.stroke()}g.globalCompositeOperation='source-over'}
         TX=T;if(!mesh){jelly.innerHTML='';cv=document.createElement('canvas');cv.style.display='block';jelly.appendChild(cv);cx=cv.getContext('2d');mesh=true;layout()}dirty=true};
@@ -1254,11 +1258,11 @@ function attachPlay(box,item,opt={}){
     if(e<.12){if(e>0||dirty){DX.fill(0);DY.fill(0);VX.fill(0);VY.fill(0);drawFlat()}return}
     drawMesh();
   }
-  function shade(){const x=ox+S*.51,y=oy+S*.91,sx=S*.32,sy=S*.05;cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(x,y);cx.scale(1,sy/sx);const gr=cx.createRadialGradient(0,0,0,0,0,sx);gr.addColorStop(0,'rgba(110,66,88,.42)');gr.addColorStop(.6,'rgba(150,100,125,.16)');gr.addColorStop(1,'rgba(200,160,180,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(0,0,sx,0,Math.PI*2);cx.fill();cx.restore()}
-  function drawFlat(){if(!cx||!TX)return;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);shade();cx.drawImage(TX,ox,oy,S,S);dirty=false}
+  function shade(){const x=ox+MX+S*.51,y=oy+MY+S*.91,sx=S*.32,sy=S*.05;cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(x,y);cx.scale(1,sy/sx);const gr=cx.createRadialGradient(0,0,0,0,0,sx);gr.addColorStop(0,'rgba(110,66,88,.42)');gr.addColorStop(.6,'rgba(150,100,125,.16)');gr.addColorStop(1,'rgba(200,160,180,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(0,0,sx,0,Math.PI*2);cx.fill();cx.restore()}
+  function drawFlat(){if(!cx||!TX)return;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr,0,0,dpr,0,0);cx.drawImage(TX,ox+MX,oy+MY,S,S);dirty=false}
   function drawMesh(){
-    if(!cx||!TX)return;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);shade();
-    const ts=TX.width,u=ts,X_=n=>ox+RX[n]*S+DX[n],Y_=n=>oy+RY[n]*S+DY[n];
+    if(!cx||!TX)return;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
+    const ts=TX.width,u=ts,X_=n=>ox+MX+RX[n]*S+DX[n],Y_=n=>oy+MY+RY[n]*S+DY[n];
     const tri=(a,b,c)=>{
       const x0=X_(a),y0=Y_(a),x1=X_(b),y1=Y_(b),x2=X_(c),y2=Y_(c),u0=RX[a]*u,v0=RY[a]*u,u1=RX[b]*u,v1=RY[b]*u,u2=RX[c]*u,v2=RY[c]*u;
       const s00=u1-u0,s01=u2-u0,s10=v1-v0,s11=v2-v0,det=s00*s11-s01*s10;if(Math.abs(det)<1e-6)return;
@@ -1407,6 +1411,7 @@ function attachPlay(box,item,opt={}){
     meshStep(held,dt);
     const ss=mesh?1+(X.s-1)*.3:X.s,inv=1/Math.sqrt(ss),H=box.clientHeight;
     jelly.style.transform=`translate(${X.tx}px,${X.ty+jy+X.q*H*.18}px) rotate(${th}rad) scale(${ss},${inv}) rotate(${-th}rad) rotate(${X.rot}deg) scale(${1+X.q*.7},${1-X.q})`;
+    jshadow.style.transform=`translateX(calc(-50% + ${X.tx}px)) scale(${Math.max(.5,Math.min(1.8,ss*(1+X.q*.6))).toFixed(3)},1)`;jshadow.style.opacity=Math.max(.25,Math.min(1,1+jy/(H*.6))).toFixed(2);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
