@@ -38,6 +38,12 @@ main{max-width:1180px;margin:0 auto;padding:8px 20px 40px}
 .stage{position:sticky;top:12px;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:18px;text-align:center;box-shadow:0 8px 0 #f6e3ea}
 .stage .bowl{position:relative;aspect-ratio:1/1;border-radius:22px;background:radial-gradient(circle at 50% 60%,#fff 0,#fff3f7 70%);overflow:hidden}
 .stage .bowl svg{width:100%;height:100%;display:block;transform-origin:50% 90%}
+.stage .bowl canvas.m3d,#mkx .pad canvas.m3d{position:absolute;inset:0}
+.bowl.is3d{background:radial-gradient(circle at 50% 60%,#fff 0,#fff3f7 70%,#fde8ef 100%)}
+.bowl .hint3d{position:absolute;left:0;right:0;bottom:6px;font-size:12px;color:var(--soft);pointer-events:none;opacity:.85;transition:opacity .6s}
+img.th3{width:100%;height:100%;display:block;object-fit:contain;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.item img.th3{aspect-ratio:1/1;height:auto}
+.sitem img.th3{transform-origin:50% 90%}
 .stage .bowl{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
 .item svg{transform-origin:50% 90%}
 .item{touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -268,6 +274,8 @@ header{flex-wrap:wrap}
   header h1{font-size:24px}
 }
 </style>
+<script type="importmap">{"imports":{"three":"/malang/vendor/three.module.min.js"}}</script>
+<script type="module" src="/malang/m3d.js?v=1"></script>
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
@@ -885,8 +893,57 @@ function renderSteps(){
     const lk=isLocked(o.id);
     return `<button class="opt${on?' on':''}${lk?' locked':''}${o.lock&&!lk?' special':''}" data-k="${st.k}" data-id="${o.id}">${top}${o.name}${lk?`<span class="sub">${o.badge?'🏅 칭호 '+o.badge+'개':'🎁 선물 상자'}</span>`:o.sub?`<span class="sub">${o.sub}</span>`:o.lock?'<span class="sub">✨ 한정</span>':''}${lk?'<i class="lk">🔒</i>':''}</button>`}).join('')}</div></div>`).join('');
 }
+/* ===== 3D 연결 (malang/m3d.js) =====
+   WebGL 캔버스는 하나뿐: 평소엔 만들기 미리보기 안에, 완성 손맛 중엔 그 화면 안으로 옮긴다.
+   3D를 못 쓰는 기기(오래된 브라우저 등)는 예전 SVG 그대로. */
+let M3D_ON=false,KNEAD3D=false,M3D_CTX=null;
+const waxNeed=s=>s.coat==='wax2'?6:5;
+function preview3D(){
+  if(!M3D_ON)return false;
+  const el=$id('preview');
+  if(!KNEAD3D){if(!el.classList.contains('is3d')){el.innerHTML='<div class="hint3d">👆 톡·꾹 눌러 보고, 옆으로 밀어 돌려 봐요</div>';el.classList.add('is3d');setTimeout(()=>{const h=el.querySelector('.hint3d');if(h)h.style.opacity=0},5000)}
+    M3D.attach(el);M3D_CTX={s:S,preview:true}}
+  M3D.show(KNEAD3D?{...S,coat:'none'}:S,{crack:KNEAD3D?0:pvCrack,broken:!KNEAD3D&&pvCrack>=waxNeed(S)&&(S.coat==='wax'||S.coat==='wax2'),phys:physOf(S)});
+  return true;
+}
+document.addEventListener('m3d-ready',()=>{
+  M3D_ON=true;
+  M3D.on.press=()=>{unlock();const c=M3D_CTX||{s:S},s=c.s;
+    if(c.preview&&(s.coat==='wax'||s.coat==='wax2')&&pvCrack<waxNeed(s)){
+      pvCrack++;if(pvCrack>=waxNeed(s)){revealSound();M3D.setCrack(pvCrack,true)}else{crackSound();M3D.setCrack(pvCrack,false)}
+      clearTimeout(pvCrackT);pvCrackT=setTimeout(()=>{pvCrack=0;renderPreview()},4500);return}
+    pressSound(s)};
+  let lastRub3=0;
+  M3D.on.release=a=>{const s=(M3D_CTX||{s:S}).s;if(a>.08){CUR_BASE=s.base;boing(1+a*1.4,s.texture)}};
+  M3D.on.rub=sp=>{const s=(M3D_CTX||{s:S}).s,now=performance.now();if(sp<1.2||now-lastRub3<300)return;lastRub3=now;
+    if(s.coat==='sugar'||s.texture==='crunchy')rubSound(Math.min(1.4,sp/6));else if(s.base==='clay')kneadBit(.7,.45);else if(s.base==='water'||s.base==='slime')bubbleSound(2);else play('jelly',{v:.45})};
+  document.addEventListener('m3d-lost',()=>{M3D_ON=false;const el=$id('preview');el.classList.remove('is3d');renderPreview()});
+  renderPreview();thumbPump();
+});
+
+/* ===== 썸네일: 완성할 때 3D 캔버스로 찍은 PNG (이 기기의 IndexedDB에 보관) =====
+   서버 동기화에는 넣지 않는다(한 장 수십 KB라 도감이 무거워짐). 다른 기기에서는 처음 볼 때 그 기기의 3D 캔버스로 다시 굽는다.
+   썸네일이 아직 없으면 예전 SVG 그림을 보여 준다. */
+const THUMB=new Map();   // id → {k,url}
+const thumbKey=it=>JSON.stringify([it.s.base,it.s.color,it.s.shape,it.s.texture,(it.s.parts||[]).slice(0,3),it.s.coat,it.s.face,it.s.acc,it.broken?1:0,1]);
+let TDB=null;
+function tdb(){return TDB||(TDB=new Promise(res=>{try{const r=indexedDB.open('malang-thumbs',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}))}
+function thumbPut(id,k,url){THUMB.set(id,{k,url});tdb().then(db=>{if(!db)return;try{db.transaction('t','readwrite').objectStore('t').put({k,url},id)}catch(e){}})}
+function thumbOf(it){const t=THUMB.get(it.id);return t&&t.k===thumbKey(it)?t.url:null}
+tdb().then(db=>{if(!db)return;try{const q=db.transaction('t').objectStore('t').openCursor();q.onsuccess=()=>{const c=q.result;if(c){THUMB.set(c.key,c.value);c.continue()}else{refreshThumbs()}}}catch(e){}});
+const TQ=[];let tBusy=false;
+function thumbNeed(it){if(!thumbOf(it)&&!TQ.some(x=>x.id===it.id))TQ.push(it);if(M3D_ON)thumbPump()}
+function thumbPump(){if(tBusy||!M3D_ON||!TQ.length)return;tBusy=true;
+  setTimeout(()=>{tBusy=false;const it=TQ.shift();if(!it)return;
+    if(!thumbOf(it)&&store.includes(it)){try{thumbPut(it.id,thumbKey(it),M3D.snapshot(it.s,{broken:it.broken}));swapThumb(it)}catch(e){console.warn(e)}}
+    thumbPump()},90)}
+/* 그림 자리: 썸네일이 있으면 이미지, 없으면 SVG(+굽기 예약) */
+function picHTML(it,o={}){const u=thumbOf(it);if(u)return `<img class="th3" src="${u}" alt="" draggable="false">`;thumbNeed(it);return draw(it.s,{crack:it.crack||0,broken:it.broken,...o})}
+function swapThumb(it){const u=thumbOf(it);if(!u)return;document.querySelectorAll(`[data-tid="${it.id}"]`).forEach(el=>{const old=el.querySelector('svg,img.th3');if(old)old.outerHTML=`<img class="th3" src="${u}" alt="" draggable="false">`})}
+function refreshThumbs(){store.forEach(it=>{if(thumbOf(it))swapThumb(it)})}
+
 function renderPreview(){
-  document.getElementById('preview').innerHTML=draw(S);
+  if(!preview3D()){$id('preview').classList.remove('is3d');document.getElementById('preview').innerHTML=draw(S)}
   const chips=[by(BASES,S.base).name,by(COLORS,S.color).name,by(TEXTURES,S.texture).name,by(SHAPES,S.shape).name,...S.parts.map(p=>by(PARTS,p).name)];
   if(S.coat!=='none')chips.push(by(COATS,S.coat).name);
   if(S.acc&&S.acc!=='none')chips.push(by(ACCS,S.acc).name);
@@ -1047,13 +1104,14 @@ function kneadThen(done){
   if(!ov){ov=document.createElement('div');ov.id='mkx';document.body.appendChild(ov)}
   const waxed=S.coat==='wax'||S.coat==='wax2',coated=S.coat!=='none';
   ov.innerHTML=`<div class="bx"><h3>톡톡 3번 치대서 완성하기!</h3><div class="sub">말랑이를 꾹꾹 눌러 모양을 잡아 줘요</div>
-    <div class="pad" id="mkPad">${draw({...S,coat:'none'})}<div class="coat" id="mkCoat"></div><div class="sweep" id="mkSw"></div></div><div class="dots"><i></i><i></i><i></i></div></div>`;
+    <div class="pad" id="mkPad">${M3D_ON?'':draw({...S,coat:'none'})}<div class="coat" id="mkCoat"></div><div class="sweep" id="mkSw"></div></div><div class="dots"><i></i><i></i><i></i></div></div>`;
   ov.classList.add('show');
   let n=0,fin=false;const pad=$id('mkPad'),dots=ov.querySelectorAll('.dots i');
   const item={s:{...S,coat:'none'}};
-  const eng=sqAttach(pad,()=>item,{});
+  if(M3D_ON){KNEAD3D=true;M3D_CTX={s:item.s};M3D.attach(pad);pad.insertBefore(M3D.canvas,pad.firstChild);M3D.show(item.s,{phys:physOf(S)})}
+  const eng=M3D_ON?{press(){},release(){},move(){}}:sqAttach(pad,()=>item,{});
   const sayIt=(t,top)=>{const d=document.createElement('div');d.className='ttap';d.style.top=top+'%';d.style.fontSize='26px';d.style.animation='float .9s ease-out forwards';d.textContent=t;pad.appendChild(d);setTimeout(()=>d.remove(),900)};
-  pad.onpointerdown=e=>{if(fin)return;e.preventDefault();eng.press(e.clientX,e.clientY,e.pointerId);n++;dots[n-1]&&dots[n-1].classList.add('on');
+  pad.onpointerdown=e=>{if(fin)return;if(!M3D_ON)e.preventDefault();eng.press(e.clientX,e.clientY,e.pointerId);n++;dots[n-1]&&dots[n-1].classList.add('on');
     sayIt(['톡!','톡톡!','꾸욱!'][n-1]||'톡!',8);
     if(n>=3){fin=true;setTimeout(()=>{eng.release();finish()},260)}};
   pad.onpointerup=pad.onpointercancel=()=>eng.release();
@@ -1062,14 +1120,15 @@ function kneadThen(done){
     const h=ov.querySelector('h3');
     if(coated){h.textContent=waxed?'🕯️ 왁스에 퐁당!':S.coat==='sugar'?'🍭 설탕 솔솔~':'🌟 반짝이 솔솔~';
       if(waxed){plopSound();$id('mkCoat').classList.add('go')}else rubSound(1.2);
-      setTimeout(()=>{pad.querySelector('svg').outerHTML=draw(S);},waxed?480:300);
+      setTimeout(()=>{if(M3D_ON){M3D_CTX={s:S};M3D.show(S,{phys:physOf(S)})}else pad.querySelector('svg').outerHTML=draw(S);},waxed?480:300);
     }else h.textContent='✨ 거의 다 됐어요!';
     setTimeout(()=>{$id('mkSw').classList.add('go');fanfare();h.textContent='짜잔! 완성!'},coated?950:350);
-    setTimeout(()=>{ov.classList.remove('show');ov.innerHTML='';done()},coated?1900:1300);
+    setTimeout(()=>{if(M3D_ON){KNEAD3D=false;M3D.attach($id('preview'));renderPreview()}ov.classList.remove('show');ov.innerHTML='';done()},coated?1900:1300);
   }
 }
 function makeNow(){
   const s=JSON.parse(JSON.stringify(S));
+  let shot=null;if(M3D_ON){try{shot=M3D.snapshot(s,{})}catch(e){console.warn(e)}}
   const a=analyze(s);
   const isNew=a.secret&&!found.includes(a.secret.id);
   const ch=todayChallenge();
@@ -1078,6 +1137,7 @@ function makeNow(){
   const item={id:'i'+Date.now(),s,name:a.name,rar:a.rar,t:Date.now(),crack:0,broken:false};
   store.unshift(item);
   if(store.length>200)store.length=200;
+  if(shot)thumbPut(item.id,thumbKey(item),shot);
   save();
   openCard(item,isNew);
 }
@@ -1139,6 +1199,14 @@ function attachPlay(box,item,opt={}){
     if(cv){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px'}dirty=true}
   const paint=()=>{
     const svg=draw(s,{crack,broken,noShadow:true,face:faceOv}),svgFull=()=>draw(s,{crack,broken,face:faceOv});
+    const tu=!faceOv&&thumbOf({...item,broken});
+    if(!tu&&M3D_ON){thumbNeed({...item,broken,id:item.id,s});setTimeout(()=>{if(thumbOf({...item,broken}))paint()},400)}
+    if(tu){const im=new Image();im.onload=()=>{const T=document.createElement('canvas'),ts=Math.min(1024,Math.round(Math.max(box.clientWidth,box.clientHeight)*Math.min(2,window.devicePixelRatio||1)));T.width=T.height=ts;
+        const g=T.getContext('2d');g.drawImage(im,ts*.08,ts*.06,ts*.84,ts*.84);
+        if(crack&&!broken){g.globalCompositeOperation='source-atop';g.strokeStyle='rgba(255,255,255,.95)';g.lineCap='round';let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+          for(let k=0;k<crack;k++){let x=ts*(.3+r()*.4),y=ts*(.3+r()*.4),a=r()*6.28;g.lineWidth=ts*.007;g.beginPath();g.moveTo(x,y);for(let i=0;i<9;i++){a+=(r()-.5)*1.1;x+=Math.cos(a)*ts*.035;y+=Math.sin(a)*ts*.03;g.lineTo(x,y)}g.stroke()}g.globalCompositeOperation='source-over'}
+        TX=T;if(!mesh){jelly.innerHTML='';cv=document.createElement('canvas');cv.style.display='block';jelly.appendChild(cv);cx=cv.getContext('2d');mesh=true;layout()}dirty=true};
+      im.src=tu;if(!mesh)jelly.innerHTML=`<img class="th3" src="${tu}" alt="">`;return}
     if(!/href="(blob:|\/)/.test(svg)){
       const im=new Image();
       im.onload=()=>{const T=document.createElement('canvas'),ts=Math.min(1024,Math.round(Math.max(box.clientWidth,box.clientHeight)*Math.min(2,window.devicePixelRatio||1)));T.width=T.height=ts;
@@ -1460,7 +1528,7 @@ function renderBook(){
   <h2>🔑 비밀 레시피<span class="count">${found.length} / ${SECRETS.length}</span></h2>
   <div class="secrets">${SECRETS.map(x=>{const g=found.includes(x.id);return `<div class="sc${g?' got':''}"><b>${g?x.name:'???'}</b> <span class="rar r${x.r}" style="font-size:11px;padding:2px 8px">${RAR[x.r]}</span><div style="color:var(--soft);margin-top:4px">힌트: ${x.hint}</div></div>`}).join('')}</div>
   <h2>🧺 내가 만든 말랑이<span class="count">${store.length}개 · 눌러서 갖고 놀기 · ☆ 누르면 진열장에 올려요 (${shelf.ids.length}/6)</span></h2>
-  ${store.length?`<div class="grid">${store.map((it,i)=>{const pin=shelf.ids.includes(it.id);return `<button class="item" data-i="${i}"><span class="pin${pin?' on':''}" data-pin="${it.id}" role="button" aria-label="진열장">${pin?'🌟':'☆'}</span><span class="playtag">🖐 놀기</span>${draw(it.s,{crack:it.crack||0,broken:it.broken})}<b>${it.name}</b><span class="rar r${it.rar}" style="font-size:12px;padding:2px 10px">${RAR[it.rar]}</span>${it.love?`<span class="lovechip">💗 ${loveLv(it.love)}</span>`:''}</button>`}).join('')}</div>`:'<div class="empty">아직 만든 게 없어요. 만들기 탭에서 첫 말랑이를 만들어 봐요!</div>'}`;
+  ${store.length?`<div class="grid">${store.map((it,i)=>{const pin=shelf.ids.includes(it.id);return `<button class="item" data-i="${i}"><span class="pin${pin?' on':''}" data-pin="${it.id}" role="button" aria-label="진열장">${pin?'🌟':'☆'}</span><span class="playtag">🖐 놀기</span><span class="thw" data-tid="${it.id}" style="display:block">${picHTML(it)}</span><b>${it.name}</b><span class="rar r${it.rar}" style="font-size:12px;padding:2px 10px">${RAR[it.rar]}</span>${it.love?`<span class="lovechip">💗 ${loveLv(it.love)}</span>`:''}</button>`}).join('')}</div>`:'<div class="empty">아직 만든 게 없어요. 만들기 탭에서 첫 말랑이를 만들어 봐요!</div>'}`;
 }
 document.getElementById('book').addEventListener('click',e=>{
   const c=e.target.closest('[data-claim]');if(c){claimBadge(+c.dataset.claim);return}
@@ -1639,7 +1707,9 @@ async function openNow(){
 }
 function showReveal(o){
   let pic='';
-  if(o.item){const s={...S,parts:[...S.parts]};if(o.item.color)s.color=o.item.id;else{s.acc=o.item.id}pic=`<div class="gpic">${draw(s)}</div>`}
+  if(o.item){const s={...S,parts:[...S.parts]};if(o.item.color)s.color=o.item.id;else{s.acc=o.item.id}
+    let u=null;if(M3D_ON){try{u=M3D.snapshot(s,{})}catch(e){}}
+    pic=`<div class="gpic">${u?`<img class="th3" src="${u}" alt="">`:draw(s)}</div>`}
   else pic=`<div class="gbox open">🍬</div>`;
   $id('gcard').innerHTML=`<button class="x" data-g="close">✕</button><div class="rays"></div>${pic}<h2>${o.title}</h2>
     ${o.item?`<div class="gname">${o.item.ic} ${o.item.name}</div>`:''}<p class="gsub">${o.sub||'만들기에서 바로 써 볼 수 있어요!'}</p>
@@ -1677,10 +1747,10 @@ $id('shelf').addEventListener('click',e=>{const t=e.target.closest('[data-th]');
   if(e.target.closest('[data-goto="book"]'))show('book')});
 function startShelf(stage,items){
   let W=0,H=0,sz=0,floor=0,alive=true,raf=0;
-  const B=items.map((it,i)=>{const el=document.createElement('div');el.className='sitem';el.style.setProperty('--bd',(Math.random()*4).toFixed(2)+'s');el.innerHTML=draw(it.s,{crack:it.crack||0,broken:it.broken});stage.appendChild(el);
+  const B=items.map((it,i)=>{const el=document.createElement('div');el.className='sitem';el.dataset.tid=it.id;el.style.setProperty('--bd',(Math.random()*4).toFixed(2)+'s');el.innerHTML=picHTML(it);stage.appendChild(el);
     return {it,el,x:0,y:0,vx:0,vy:0,sq:0,vsq:0,sk:0,vsk:0,px:0,vpx:0,py:0,vpy:0,held:null,i,P:physOf(it.s),faceT:null,ph:Math.random()*6.3,mp:el.querySelector('.mp'),said:0}});
   const LINES=['꾹 눌러 봐!','오늘도 수고했어!','헤헤 간지러워~','말랑말랑~','수아 최고!','또 놀아 줘!','쫀득쫀득!','반가워!','공부 다 했어?','나 예쁘지?'];
-  const redraw=(b,o={})=>{b.el.innerHTML=draw(b.it.s,{crack:b.it.crack||0,broken:b.it.broken,...o});b.mp=b.el.querySelector('.mp')};
+  const redraw=(b,o={})=>{b.el.innerHTML=(o.face&&!thumbOf(b.it))?draw(b.it.s,{crack:b.it.crack||0,broken:b.it.broken,...o}):picHTML(b.it,o);b.mp=b.el.querySelector('.mp')};
   function talk(b,t){const now=performance.now();if(now-b.said<1400)return;b.said=now;
     stage.querySelectorAll('.bubble.sb.talk').forEach(x=>x.remove());
     const bb=document.createElement('div');bb.className='bubble sb talk';bb.textContent=t;bb.style.left=(b.x/W*100)+'%';bb.style.top=Math.max(2,(b.y-sz*1.02)/H*100)+'%';stage.appendChild(bb);setTimeout(()=>bb.remove(),2200)}
@@ -1746,7 +1816,7 @@ function startShelf(stage,items){
 
 /* 미리보기: 누르면 물리 반응 + 왁스 코팅이면 잠깐 금이 간다(저장되지 않음) */
 let pvCrack=0,pvCrackT=null;
-sqBind($id('preview'),null,()=>({s:S}),{onPress:it=>{
+sqBind($id('preview'),null,()=>({s:S}),{skip:()=>M3D_ON,onPress:it=>{
   const waxed=S.coat==='wax'||S.coat==='wax2';
   if(waxed){pvCrack=Math.min(6,pvCrack+1);crackSound();$id('preview').innerHTML=draw(S,{crack:pvCrack});
     clearTimeout(pvCrackT);pvCrackT=setTimeout(()=>{pvCrack=0;renderPreview()},4000)}
