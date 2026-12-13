@@ -141,6 +141,20 @@ textarea:focus{outline:none;border-color:var(--subj)}
 .exs mark{background:#ffe8cc;color:inherit;border-radius:5px;padding:0 2px}
 .selfq{text-align:center;font-weight:800;font-size:16px;margin:16px 0 0}
 .go.re{background:#fff;color:var(--subj-s);box-shadow:0 0 0 2px var(--subj) inset;margin-top:10px}
+.card h3 .pcb{margin-left:auto;border:0;background:#fff3bf;color:#8a6100;font:800 13px "Pretendard Variable",sans-serif;border-radius:999px;padding:6px 12px;cursor:pointer}
+.card h3 .pcb.on{background:#2b8a3e;color:#fff}
+.card h3 .pcb i{font-style:normal;background:#e8590c;color:#fff;border-radius:99px;padding:0 6px;margin-left:5px;font-size:11px}
+#pcGate{background:#fff9db;border-radius:14px;padding:12px;margin:4px 0 8px;font-size:14px}
+#pcGate input{width:120px;font-size:18px;letter-spacing:6px;text-align:center;border:1.5px solid #ffd43b;border-radius:10px;padding:6px;margin:6px 6px 0 0}
+#pcGate button{border:0;background:#fab005;color:#fff;font-weight:800;border-radius:10px;padding:8px 14px}
+#pcGate .er{color:#e03131;font-weight:700;font-size:13px;margin-top:4px}
+.pcs{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;margin-top:5px}
+.pcs.ok{background:#ebfbee;color:#2b8a3e}.pcs.re{background:#fff4e6;color:#d9480f}
+.pcm{display:block;color:#5c5f66;font-size:13px;margin-top:3px}
+.pcr{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.pcr button{border:1.5px solid #dee2e6;background:#fff;border-radius:10px;padding:6px 10px;font-weight:800;font-size:13px}
+.pcr button.on.ok{background:#2b8a3e;border-color:#2b8a3e;color:#fff}.pcr button.on.re{background:#e8590c;border-color:#e8590c;color:#fff}
+.pcr input{flex:1;min-width:140px;border:1.5px solid #dee2e6;border-radius:10px;padding:6px 8px;font-size:13px}
 .fxb{display:inline-block;background:#e7f5ff;color:#1971c2;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:800;margin-left:6px;vertical-align:1px}
 .wrow .org{display:block;color:var(--soft);font-size:12.5px;text-decoration:line-through;margin-top:2px}
 .model{margin-top:12px;background:#ebfbee;border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.6}
@@ -183,7 +197,7 @@ textarea:focus{outline:none;border-color:var(--subj)}
   <div class="card" id="cMiss"></div>
   <div class="card"><h3 id="dHead">📅 하루하루 <small id="dSum"></small></h3><div id="dList"></div></div>
   <div class="card"><h3 id="wHead">🗂️ 이번 주 낱말 <small>눌러서 뜻 보기</small></h3><div class="wgrid" id="wGrid"></div></div>
-  <div class="card"><h3>✏️ 수아가 쓴 문장 <small>엄마·아빠 확인</small></h3><div id="wrList"></div></div>
+  <div class="card"><h3>✏️ 수아가 쓴 문장 <button class="pcb" id="pcBtn">엄마·아빠 확인</button></h3><div id="pcGate" hidden></div><div id="wrList"></div></div>
   <p class="tip" id="nextTip" style="margin:14px 4px 0"></p>
 </div>
 
@@ -207,10 +221,10 @@ const LS="eohwi-suah-v1";
    wr:  {"주-날-단계-번호": {w 낱말, q 물음, txt 쓴 글, t}}
    sk:  {days:[미션 한 날]} */
 let S=(()=>{ try{ return JSON.parse(localStorage.getItem(LS))||{} }catch(e){ return {} } })();
-function norm(){ S.dn=S.dn||{}; S.miss=S.miss||{}; S.wr=S.wr||{}; S.sk=S.sk||{days:[]}; S.sk.days=S.sk.days||[] }
+function norm(){ S.dn=S.dn||{}; S.miss=S.miss||{}; S.wr=S.wr||{}; S.pc=S.pc||{}; S.sk=S.sk||{days:[]}; S.sk.days=S.sk.days||[] }
 norm();
 function byT(a={},b={}){ const o={...a}; for(const k in b){ const x=b[k], y=o[k]; if(!y||((x&&Math.max(x.t||0,x.c||0))>Math.max(y.t||0,y.c||0))) o[k]=x } return o }
-function merge(j){ if(!j) return; S.dn=byT(S.dn,j.dn); S.miss=byT(S.miss,j.miss); S.wr=byT(S.wr,j.wr);
+function merge(j){ if(!j) return; S.dn=byT(S.dn,j.dn); S.miss=byT(S.miss,j.miss); S.wr=byT(S.wr,j.wr); S.pc=byT(S.pc,j.pc);
   S.sk.days=[...new Set([...(S.sk.days||[]),...((j.sk||{}).days||[])])].sort().slice(-400) }
 let pushT=null;
 function save(push=true){ try{ localStorage.setItem(LS,JSON.stringify(S)) }catch(e){} if(push){ clearTimeout(pushT); pushT=setTimeout(sync,600) } }
@@ -248,6 +262,35 @@ function streak(){ const set=new Set(S.sk.days); let d=ymd(), n=0; if(!set.has(d
   while(set.has(d)){ n++; const t=new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()-1); d=t.toISOString().slice(0,10) } return n }
 
 /* ===== 첫 화면 ===== */
+/* ---------- 엄마·아빠 확인 ----------
+   '엄마·아빠 확인'을 누르고 보상 탭과 같은 PIN을 넣으면, 문장마다 👍 잘 썼어 / ✏️ 다시 써 보자 + 한마디를 남긴다.
+   기록은 S.pc[문장 키] = {v:"ok"|"re", m:한마디, t} — 기기끼리 /api/esync로 맞춘다. 수아가 고쳐 쓰면 다시 확인받는다. */
+let PCM=(()=>{ try{ return sessionStorage.getItem("eohwi-pc")==="1" }catch(e){ return false } })();
+function setPCM(on){ PCM=on; try{ sessionStorage.setItem("eohwi-pc",on?"1":"") }catch(e){} $("pcGate").hidden=true; render() }
+document.addEventListener("click",e=>{
+  if(e.target.closest("#pcBtn")){
+    if(PCM) return setPCM(false);
+    const g=$("pcGate"); g.hidden=!g.hidden;
+    g.innerHTML='엄마·아빠만 들어갈 수 있어요. 보상 탭과 같은 PIN을 넣어 주세요.<br><input id="pcPin" type="password" inputmode="numeric" autocomplete="off"><button id="pcGo">확인</button><div class="er" id="pcEr"></div>';
+    if(!g.hidden) setTimeout(()=>$("pcPin").focus(),50); return;
+  }
+  if(e.target.closest("#pcGo")){
+    const pin=$("pcPin").value.trim(); if(!pin) return;
+    $("pcEr").textContent="확인 중…";
+    fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"pin",pin})})
+      .then(r=>r.json()).then(j=>{ if(j&&j.ok) setPCM(true); else $("pcEr").textContent="PIN이 맞지 않아요." })
+      .catch(()=>$("pcEr").textContent="인터넷 연결을 확인해 주세요.");
+    return;
+  }
+  const b=e.target.closest(".pcr button"); if(b&&PCM){
+    const row=b.closest(".wrow"), k=row.dataset.k, cur=S.pc[k];
+    const v=cur&&cur.v===b.dataset.v&&(cur.t||0)>=((S.wr[k]||{}).t||0)?"":b.dataset.v;   // 같은 버튼을 다시 누르면 취소
+    S.pc[k]={v,m:row.querySelector(".pcr input").value.trim(),t:Date.now()}; save(); render();
+  }
+});
+document.addEventListener("change",e=>{ const i=e.target.closest(".pcr input"); if(!i||!PCM) return;
+  const k=i.closest(".wrow").dataset.k, cur=S.pc[k]||{v:""}; S.pc[k]={v:cur.v||"",m:i.value.trim(),t:Date.now()}; save() });   // 다시 그리지 않는다(바로 버튼을 누를 수 있게)
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="pcPin") $("pcGo").click() });
 function render(){
   norm();
   const wk=curWk(), nd=nextDay(wk), done=todayDone();
@@ -297,7 +340,13 @@ function render(){
   $("wGrid").innerHTML=ws.map(w=>'<button data-w="'+esc(w)+'">'+esc(w)+'<small>'+esc(GL[w].k)+'</small></button>').join("");
   // 쓴 문장
   const wr=Object.entries(S.wr).filter(x=>x[1]&&x[1].txt).sort((a,b)=>b[1].t-a[1].t);
-  $("wrList").innerHTML=wr.length?wr.slice(0,30).map(([k,x])=>'<div class="wrow"><small>'+ymd(x.t).slice(5).replace("-","/")+' · '+esc(x.q||x.w||"")+(x.fx?'<span class="fxb">🔄 스스로 고쳐 씀</span>':'')+'</small>'+esc(x.txt)+(x.fx&&x.o?'<span class="org">처음: '+esc(x.o)+'</span>':'')+'</div>').join("")
+  const pcOf=(k,x)=>{ const p=S.pc[k]; return p&&p.v&&(p.t||0)>=(x.t||0)?p:null };   // 고쳐 쓰면 확인을 다시 받는다
+  const todo=wr.slice(0,30).filter(([k,x])=>!pcOf(k,x)).length;
+  $("pcBtn").className="pcb"+(PCM?" on":""); $("pcBtn").innerHTML=PCM?"확인 끝내기":"엄마·아빠 확인"+(todo?'<i>'+todo+'</i>':'');
+  $("wrList").innerHTML=wr.length?wr.slice(0,30).map(([k,x])=>{ const p=pcOf(k,x);
+    return '<div class="wrow" data-k="'+esc(k)+'"><small>'+ymd(x.t).slice(5).replace("-","/")+' · '+esc(x.q||x.w||"")+(x.fx?'<span class="fxb">🔄 스스로 고쳐 씀</span>':'')+'</small>'+esc(x.txt)+(x.fx&&x.o?'<span class="org">처음: '+esc(x.o)+'</span>':'')+
+      (PCM?'<div class="pcr"><button class="ok'+(p&&p.v==="ok"?' on':'')+'" data-v="ok">👍 잘 썼어</button><button class="re'+(p&&p.v==="re"?' on':'')+'" data-v="re">✏️ 다시 써 보자</button><input placeholder="한마디 (선택)" value="'+esc(p&&p.m||"")+'"></div>'
+        :(p?'<span class="pcs '+p.v+'">'+(p.v==="ok"?"👍 엄마·아빠 확인":"✏️ 다시 써 보자")+'</span>'+(p.m?'<span class="pcm">💬 '+esc(p.m)+'</span>':''):''))+'</div>' }).join("")
     :'<div class="empty">Day 3부터 수아가 직접 쓴 문장이 여기에 모여요.</div>';
   $("nextTip").textContent=wk.next||"";
 }

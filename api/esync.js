@@ -1,5 +1,5 @@
 // 어휘 — 기기끼리 기록을 맞추는 저장소 (suahstudy/eohwi).
-// dn: 끝낸 Day, miss: 틀린 낱말, wr: 수아가 쓴 문장, sk: 미션 한 날
+// dn: 끝낸 Day, miss: 틀린 낱말, wr: 수아가 쓴 문장, pc: 엄마·아빠 확인, sk: 미션 한 날
 const KEY = "eohwi-suah";
 const BASE = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -7,7 +7,7 @@ async function kv(path, opts = {}) {
   const r = await fetch(`${BASE()}/${path}`, { ...opts, headers: { Authorization: `Bearer ${TOKEN()}`, ...(opts.headers || {}) } });
   return r.json();
 }
-const EMPTY = { dn: {}, miss: {}, wr: {}, sk: { days: [] } };
+const EMPTY = { dn: {}, miss: {}, wr: {}, pc: {}, sk: { days: [] } };
 async function read() {
   const j = await kv(`get/${KEY}`);
   if (!j || !j.result) return { ...EMPTY };
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
       const cur = await read();
       const days = [...new Set([...((cur.sk || {}).days || []), ...((b.sk || {}).days || [])])].sort().slice(-400);
-      const merged = { dn: byT(cur.dn, b.dn), miss: byT(cur.miss, b.miss), wr: byT(cur.wr, b.wr), sk: { days } };
+      const merged = { dn: byT(cur.dn, b.dn), miss: byT(cur.miss, b.miss), wr: byT(cur.wr, b.wr), pc: byT(cur.pc, b.pc), sk: { days } };
       await kv(`set/${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(merged) });
       return res.status(200).json(merged);
     }

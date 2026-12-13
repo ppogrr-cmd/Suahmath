@@ -100,6 +100,8 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({ ...view(o), gave });
     }
+    // 엄마·아빠 확인 화면(어휘 등)에 들어갈 때 쓰는 PIN 확인 — 아무것도 바꾸지 않는다
+    if (b.op === "pin") return res.status(pinOk(b.pin) ? 200 : 403).json({ ok: pinOk(b.pin) });
     if (b.op === "redeem") {
       const v = view(o);
       const item = SHOP.find((x) => x.id === b.item) || SHOP[SHOP.length - 1];
