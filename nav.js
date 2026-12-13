@@ -20,9 +20,9 @@
   var c=cur(), r=document.documentElement.style;
   r.setProperty("--subj",c[2]); r.setProperty("--subj-d",c[3]); r.setProperty("--subj-l",c[4]); r.setProperty("--subj-s",c[5]);
 
-  var css='.sj{display:inline-flex;gap:2px;background:#fff;border-radius:99px;padding:4px;box-shadow:0 2px 10px rgba(31,42,77,.12);max-width:100%;overflow-x:auto;scrollbar-width:none}'+
+  var css='.sj{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;background:#fff;border-radius:22px;padding:4px;box-shadow:0 2px 10px rgba(31,42,77,.12);flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;overflow:visible}'+
     '.sj::-webkit-scrollbar{display:none}'+
-    '.sj a{flex:none;display:inline-flex;align-items:center;gap:6px;color:#7a8099;text-decoration:none;font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;font-size:15px;font-weight:800;line-height:1.2;padding:8px 16px 8px 13px;border-radius:99px;white-space:nowrap}'+
+    '.sj a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;color:#7a8099;text-decoration:none;font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;font-size:15px;font-weight:800;line-height:1.2;padding:8px 16px 8px 13px;border-radius:99px;white-space:nowrap}'+
     '.sj a i{width:8px;height:8px;border-radius:50%;flex:none}'+
     '.sj a.on{color:#fff}.sj a.on i{background:#fff !important;opacity:.85}';
   var st=document.createElement("style"); st.textContent=css; (document.head||document.documentElement).appendChild(st);

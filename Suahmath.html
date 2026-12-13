@@ -17,7 +17,7 @@
 :root{--subj:#3b5bdb;--subj-d:#1f2a4d;--subj-l:#4f8cff;--subj-s:#2b44a8}
   :root{
     --paper:#F7F7F2; --grid:#E2E5DC; --ink:#23282B; --ink-soft:#6B7278;
-    --line:#D8DBD2; --wrong:#DE3B2F; --again:#E8931C; --known:#2E9E5B; --done:#161A1D; --act:#2F5FD0;
+    --line:#D8DBD2; --wrong:#DE3B2F; --again:#E8931C; --new:#A3A9BD; --known:#2E9E5B; --done:#161A1D; --act:#2F5FD0;
     --case:#213551; --pink:#FF8CB7; --card:#FFFFFF; --radius:14px; --safe-b:env(safe-area-inset-bottom,0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -41,10 +41,10 @@
     background:rgba(255,255,255,.07);transition:background .18s,box-shadow .18s}
   .lamp b{display:block;font-size:23px;font-weight:700;line-height:1.05;letter-spacing:-0.03em}
   .lamp span{display:block;font-size:10px;margin-top:3px;opacity:.85;line-height:1.25;word-break:keep-all}
-  .lamp.lit-red{background:var(--wrong)} .lamp.lit-again{background:var(--again)} .lamp.lit-green{background:var(--known)} .lamp.lit-done{background:var(--done);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+  .lamp.lit-red{background:var(--new)} .lamp.lit-again{background:var(--wrong)} .lamp.lit-green{background:var(--known)} .lamp.lit-done{background:var(--done);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
   .lamp.off{color:rgba(255,255,255,.4)}
   .lamp[aria-pressed="true"]{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--case)}
-  .w{color:var(--wrong)} .ag{color:var(--again)} .kn{color:var(--known)} .bk{color:var(--done)}
+  .w{color:var(--wrong)} .ag{color:var(--again)} .nw{color:#7b8199} .kn{color:var(--known)} .bk{color:var(--done)}
 
   .big{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--ink);color:#fff;
     border-radius:var(--radius);padding:18px;font-size:17px;font-weight:600;margin-bottom:10px}
@@ -63,7 +63,7 @@
   .item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);
     border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:8px}
   .item .dot{flex:none;width:20px;height:20px;border-radius:50%}
-  .item.l-red .dot{background:var(--wrong)} .item.l-again .dot{background:var(--again)} .item.l-green .dot{background:var(--known)} .item.l-done .dot{background:var(--done)}
+  .item.l-red .dot{background:var(--new)} .item.l-again .dot{background:var(--wrong)} .item.l-green .dot{background:var(--known)} .item.l-done .dot{background:var(--done)}
   .item .meta{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
   .item .top{display:flex;align-items:center;gap:6px}
   .unit{font-size:13px;font-weight:600}
@@ -139,7 +139,7 @@
   .pick .unit{font-size:13px;font-weight:600}
   .pick .note{font-size:13px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pick .dot{flex:none;width:12px;height:12px;border-radius:50%}
-  .pick.l-red .dot{background:var(--wrong)} .pick.l-again .dot{background:var(--again)} .pick.l-green .dot{background:var(--known)}
+  .pick.l-red .dot{background:var(--new)} .pick.l-again .dot{background:var(--wrong)} .pick.l-green .dot{background:var(--known)}
   .stick{position:sticky;bottom:calc(10px + var(--safe-b));padding-top:10px}
   .stick button{width:100%;padding:17px;border-radius:var(--radius);background:var(--act);color:#fff;font-weight:700;font-size:17px}
   .stick button:disabled{opacity:.4}
@@ -605,8 +605,8 @@
   </div>
 
   <div class="signal">
-    <button class="lamp" id="lampRed" data-f="red" aria-pressed="false"><b id="cw">0</b><span>틀렸어요</span></button>
-    <button class="lamp" id="lampAgain" data-f="again" aria-pressed="false"><b id="ca">0</b><span>아직 모르겠어요</span></button>
+    <button class="lamp" id="lampAgain" data-f="again" aria-pressed="false"><b id="ca">0</b><span>틀렸어요</span></button>
+    <button class="lamp" id="lampRed" data-f="red" aria-pressed="false"><b id="cw">0</b><span>아직 안 푼 문제</span></button>
     <button class="lamp" id="lampGreen" data-f="green" aria-pressed="false"><b id="ck">0</b><span>이제는 알아요</span></button>
     <button class="lamp" id="lampDone" data-f="done" aria-pressed="false"><b id="cd">0</b><span>틀릴 리 없어요</span></button>
   </div>
@@ -1928,7 +1928,8 @@ var SEMS=["3-1학기","3-2학기","4-1학기","4-2학기"];
 var SEED_SEM="3-2학기", PAGE=25;
 
 var prog=jload(PROG,{}), cfg=jload(SET,{order:"seq",sync:false,code:""});
-var filter="red", semPick="", unitPick="", shown=PAGE;
+var filter="again", semPick="", unitPick="", shown=PAGE;
+function defFilter(){ return items().some(function(it){ return it.lamp==="again" })?"again":"red" }
 var rev={queue:[],i:0,got:0,again:0,perfect:0,done:{}}, detailId=null, detailRing=[], pushTimer=null, pulling=false;
 
 function jload(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)); return v==null?d:v }catch(e){ return d } }
@@ -1943,13 +1944,18 @@ function show(id){ $(id).classList.remove("hidden"); document.body.style.overflo
 function hide(id){ $(id).classList.add("hidden"); document.body.style.overflow="" }
 
 /* 데이터 */
-function lampOf(st,ag){ return st==="done"?"done":(st==="known"?"green":(ag>0?"again":"red")) }
-var LAMP={red:{n:"틀렸어요",c:"w"},again:{n:"아직 모르겠어요",c:"ag"},green:{n:"이제는 알아요",c:"kn"},done:{n:"틀릴 리 없어요",c:"bk"}};
+/* 문제 상태 → 램프
+   done  틀릴 리 없어요 · green 이제는 알아요
+   again 틀렸어요 — 앱에서 풀었는데 틀려서 아직 못 고친 문제 (예전 '아직 모르겠어요'도 여기)
+   red   아직 안 푼 문제 — 종이 오답노트에서 옮겨 왔고 앱에서는 한 번도 안 푼 문제 (회색)
+   저장된 기록(status·again·last)은 그대로이고, 보여 주는 분류만 이렇게 나눈다. */
+function lampOf(st,ag,last){ return st==="done"?"done":(st==="known"?"green":((ag>0||last)?"again":"red")) }
+var LAMP={red:{n:"아직 안 푼 문제",c:"nw"},again:{n:"틀렸어요",c:"w"},green:{n:"이제는 알아요",c:"kn"},done:{n:"틀릴 리 없어요",c:"bk"}};
 function items(){
   return SEED.map(function(s){
     var id="s"+s.n, p=prog[id]||{}, X=EXTRA[s.n]||{}, st=p.status||"wrong", ag=p.again||0;
     return {id:id,n:s.n,sem:s.m||SEED_SEM,unit:s.u,title:s.t,src:s.s,q:s.q,fig:!!s.g,hint:X.h||"",ans:X.a||"",mis:X.w||"",ansFig:X.af||"",
-      status:st,again:ag,note:p.note||0,lamp:lampOf(st,ag),wrongCount:p.wrongCount||1,last:p.last||0,
+      status:st,again:ag,note:p.note||0,lamp:lampOf(st,ag,p.last),wrongCount:p.wrongCount||1,last:p.last||0,
       order:(UNITS.indexOf(s.u)+1)*100000+s.n};
   }).sort(function(a,b){ return a.order-b.order });
 }
@@ -2113,7 +2119,7 @@ function renderRev(){
   if(rev.i>=n){
     $("revPos").textContent=""; $("revBar").style.width="100%";
     $("revBody").innerHTML='<div class="done"><div class="big-n kn">'+rev.got+'</div><p>문제를 이제는 알게 됐습니다.</p>'+
-      '<p class="note">아직 모르겠는 문제 '+rev.again+'개는 다음에 다시 나옵니다.'+(rev.perfect?'<br>틀릴 리 없어요로 뺀 문제 '+rev.perfect+'개':'')+'</p><button class="big" id="revEnd" style="margin-top:20px;justify-content:center">끝내기</button></div>';
+      '<p class="note">틀린 문제 '+rev.again+'개는 다음에 다시 나옵니다.'+(rev.perfect?'<br>틀릴 리 없어요로 뺀 문제 '+rev.perfect+'개':'')+'</p><button class="big" id="revEnd" style="margin-top:20px;justify-content:center">끝내기</button></div>';
     $("revEnd").onclick=function(){ hide("scReview"); renderHome() }; return;
   }
   var it=byId(rev.queue[rev.i]); if(!it){ rev.i++; return renderRev() }
@@ -2166,8 +2172,7 @@ function renderDetail(){
     '<button id="btnAns" aria-expanded="false">답 보기</button></div>'+
     '<div id="boxHint" class="box-h hidden"><b>힌트</b>'+esc(it.hint)+'</div>'+
     '<div id="boxAns" class="box-a hidden"><b>답</b>'+esc(it.ans)+(it.ansFig||'')+'</div>'+
-    '<div class="row"><button id="dW" class="'+(it.lamp==="red"?"on-w":"")+'">틀렸어요</button>'+
-    '<button id="dA" class="'+(it.lamp==="again"?"on-ag":"")+'">아직 모르겠어요</button>'+
+    '<div class="row"><button id="dW" class="'+(it.lamp==="again"?"on-w":"")+'">틀렸어요</button>'+
     '<button id="dK" class="'+(it.lamp==="green"?"on-k":"")+'">이제는 알아요</button></div>'+
     '<div class="row solo"><button id="dD" class="'+(it.lamp==="done"?"on-bk":"")+'">'+
     (it.lamp==="done"?"틀릴 리 없어요 · 눌러서 되돌리기":"틀릴 리 없어요 (오답노트에서 빼기)")+'</button></div>'+
@@ -2182,8 +2187,7 @@ function renderDetail(){
   $("dNext").onclick=function(){ detailId=detailRing[at+1]; renderDetail(); window.scrollTo(0,0) };
   $("btnHint").onclick=function(){ toggleBox(this,"boxHint","힌트") };
   $("btnAns").onclick=function(){ toggleBox(this,"boxAns","답") };
-  $("dW").onclick=function(){ setState(it,{status:"wrong",again:0}); renderDetail() };
-  $("dA").onclick=function(){ setState(it,{status:"wrong",again:it.again||1}); renderDetail() };
+  $("dW").onclick=function(){ setState(it,{status:"wrong",again:it.again||1}); renderDetail() };
   $("dK").onclick=function(){ setState(it,{status:"known"}); renderDetail() };
   $("dD").onclick=function(){ setState(it,{status:(it.lamp==="done"?"known":"done")}); renderDetail() };
 }
@@ -2200,7 +2204,8 @@ function renderSet(){
     b.onclick=function(){ cfg.order=p[0]; saveCfg(); renderSet() }; o.appendChild(b);
   });
   var g=0,d=0,cnt=0; items().forEach(function(it){ if(it.lamp==="green") g++; if(it.lamp==="done") d++; if(it.last) cnt++ });
-  $("statTxt").textContent="문제 "+SEED.length+"개 · 푼 기록 "+cnt+"개 · 이제는 알아요 "+g+"개 · 틀릴 리 없어요 "+d+"개";
+  var tried=items().filter(function(x){ return x.lamp!=="red" }).length;
+  $("statTxt").textContent="문제 "+SEED.length+"개 · 풀어 본 문제 "+tried+"개 · 아직 안 푼 문제 "+(SEED.length-tried)+"개 · 이제는 알아요 "+g+"개 · 틀릴 리 없어요 "+d+"개";
 }
 $("syncNow").onclick=function(){
   $("syncMsg").textContent="동기화하는 중…";
@@ -2299,7 +2304,7 @@ $("prGo").onclick=function(){
 Array.prototype.forEach.call(document.querySelectorAll(".lamp"),function(b){
   b.onclick=function(){ filter=b.dataset.f; shown=PAGE; renderHome() };
 });
-$("allBtn").onclick=function(){ filter=(filter==="all"?"red":"all"); shown=PAGE; renderHome() };
+$("allBtn").onclick=function(){ filter=(filter==="all"?defFilter():"all"); shown=PAGE; renderHome() };
 
 
 /* ===== 수아 화면: 캐릭터 · 미션 · 옷장 ===== */
@@ -2329,7 +2334,7 @@ function renderRec(){
   $("kSum").innerHTML='<div><span>정복한 문제</span><b>⭐ '+st+'</b><span>전체 '+tot+'문제 중 '+(tot?Math.round(st/tot*100):0)+'%</span></div>'+
     '<div><span>연속 기록</span><b>🔥 '+now+'일</b><span>최고 '+Math.max(g.best||0,now)+'일</span></div>'+
     '<div><span>오늘 푼 문제</span><b>'+today.s+'</b>'+(today.c?'<small>오늘 ⭐ +'+today.c+'</small>':'<span>맞힌 문제 '+today.r+'개</span>')+'</div>'+
-    '<div><span>지금까지 푼 문제</span><b>'+totalSolved()+'</b><span>맞힌 비율 '+(function(){ var a=logRange(-3650,0); return a.s?Math.round(a.r/a.s*100):0 })()+'%</span></div>';
+    '<div><span>지금까지 푼 문제</span><b>'+items().filter(function(x){ return x.lamp!=="red" }).length+'</b><span>총 '+totalSolved()+'번 풀었어요 · 맞힌 비율 '+(function(){ var a=logRange(-3650,0); return a.s?Math.round(a.r/a.s*100):0 })()+'%</span></div>';
   var mx=Math.max(tw.s,lw.s,1);
   function col(lbl,o,c){ return '<div><b>'+o.s+'</b>문제<i style="height:'+Math.max(4,o.s/mx*80)+'px;background:'+c+'"></i>'+lbl+'<br>맞힘 '+o.r+' · ⭐'+o.c+'</div>' }
   $("kCmp").innerHTML=col("지난주",lw,"#ced4da")+col("이번 주",tw,"linear-gradient(180deg,var(--subj-l),var(--subj))");
@@ -2512,7 +2517,7 @@ var CORRECT=[["4-1-2:AG2",1,"2026-11-14","각도 16쪽 3번"],["4-1-2:AG6",1,"20
 ];
 var CSEL=null, COPEN=null;
 var HEATN=["많이 어려워함 (남은 오답 5개 이상)","조금 어려워함 (남은 오답 1~4개)","좋아지는 중","정복"], HEATC=["#ef8354","#f5c26b","#a6d98d","#3fae72"];
-var LAMPC={red:"#ef8354",again:"#f5c26b",green:"#a6d98d",done:"#3fae72"};
+var LAMPC={red:"#c4c8d4",again:"#ef6a5a",green:"#a6d98d",done:"#3fae72"};
 function conStats(){
   var m={};
   function O(c){ return m[c]||(m[c]={t:0,red:0,again:0,green:0,done:0,ok:0,list:[],recs:[]}) }
@@ -2965,7 +2970,7 @@ function startSet(ids,kind,unit){
 /* ===== 문제 풀이: 개념 카드 · 내 답 쓰기 · 힌트 재도전 · 손글씨 연습장 (모든 학년·단원 공통) =====
    기록 규칙(⭐ 정복·맞힌 문제 통계는 '힌트 없이 첫 시도에 맞힌 경우'만):
      첫 시도 정답      → 원래 '맞았어요'와 같음 (known / green이면 done=⭐, 맞힌 문제 +1)
-     힌트 보고 맞힘    → 푼 문제만 +1, 상태는 '아직 모르겠어요'(again+1) — 정복·맞힘에 안 들어감
+     힌트 보고 맞힘    → 푼 문제만 +1, 상태는 '틀렸어요'(again+1) — 정복·맞힘에 안 들어감
      두 번 다 틀림     → 원래 '틀렸어요'와 같음 (again+1, wrongCount+1) */
 var CCARD={
 "3-2-1":{t:"곱셈",p:["곱하는 수를 일의 자리, 십의 자리로 나눠 따로 곱한 뒤 더해요.","십의 자리 숫자를 곱할 때는 몇십을 곱하는 것이라 한 칸 왼쪽(0 하나)에 써요.","올림한 수는 작게 써 두고 다음 자리 곱에 꼭 더해요."],ex:"47×23 = 47×3(141) + 47×20(940) = 1081",wn:"십의 자리 곱을 한 칸 밀어 쓰지 않는 실수가 가장 많아요.",tip:"곱하는 수를 일의 자리·십의 자리로 나눠 곱하고, 자리를 맞춰 더해 봐요."},
