@@ -63,6 +63,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .chars button small{display:block;font-size:11px;font-weight:700;color:#a49cc0;margin-top:2px}
 .chars button.l1 .hz,.chars button.l2 .hz{color:var(--ink)}.chars button.l1{background:#fff4e6}.chars button.l2{background:#ebfbee}
 .chars button.l1 small,.chars button.l2 small{color:#4a5170}
+.chars button small.nl{display:inline-block;font-size:10px;font-weight:800;color:#8a80b3;background:#e7e1fb;border-radius:99px;padding:2px 7px;margin-top:4px;letter-spacing:-.2px}
 .legend{display:flex;gap:12px;font-size:12px;color:var(--soft);margin-top:10px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .tip{font-size:13px;line-height:1.6;color:var(--soft);margin:8px 0 0}
 .tip b{color:var(--ink)}
@@ -563,7 +564,7 @@ function render(){
   document.getElementById("lvTabs").innerHTML=LVS.map(x=>{ const xs=H.filter(h=>h[6]===x); return `<button class="${x===v?"on":""}" data-v="${x}">${LVN[x]} ${xs.filter(h=>S.kn[h[0]]).length}/${xs.length}</button>` }).join("");
   document.getElementById("allN").textContent=vg; document.getElementById("allBar").style.width=(vg/vs.length*100)+"%";
   document.querySelector("#allN").parentElement.lastChild.textContent=" / "+vs.length;
-  document.getElementById("chars").innerHTML=vs.map(h=>`<button class="l${lv(h[0])}" data-c="${h[0]}"><span class="hz">${h[0]}</span><small>${S.kn[h[0]]?hunum(h):"?"}</small></button>`).join("");
+  document.getElementById("chars").innerHTML=vs.map(h=>`<button class="l${lv(h[0])}" data-c="${h[0]}"><span class="hz">${h[0]}</span>${S.kn[h[0]]?`<small>${hunum(h)}</small>`:`<small class="nl">미학습</small>`}</button>`).join("");
   document.getElementById("exList").innerHTML=S.ex.slice(-5).reverse().map(x=>{ const L=x.lv||8, E2=EXAM[L]; return `<div class="exrow"><span>${x.d.slice(5).replace("-","/")} · ${LVN[L]}</span><b class="${x.n>=E2.pass?"pass":"fail"}">${x.n} / ${E2.n} ${x.n>=E2.pass?"합격 🏅":""}</b></div>` }).join("");
   hjEarn();
 }

@@ -258,6 +258,13 @@
   border-radius:15px;padding:12px 3px;font-size:12.5px;font-weight:600;letter-spacing:-.04em;
   transition:transform .12s}
   #kidHome .go3 button:active{transform:scale(.95)}
+  #kidHome .kshort{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  #kidHome .kshort:empty{display:none}
+  #kidHome .kshort button{border:1.5px dashed #ffc078;background:#fff9db;color:#7a4a00;border-radius:14px;padding:10px 8px;font-weight:800;font-size:14px;line-height:1.25;word-break:keep-all}
+  #kidHome .kshort button.u{border-color:#a5d8ff;background:#e7f5ff;color:#1c4f80}
+  #kidHome .kshort button small{display:block;font-weight:700;font-size:11px;opacity:.75;margin-top:2px}
+  #kidHome .kshort button:only-child{grid-column:1/-1}
+  #kidHome .kshort button:active{transform:scale(.96)}
   #kidHome .go3 button:first-child{background:linear-gradient(180deg,var(--subj-l),var(--subj));color:#fff;border-color:transparent}
   #kidHome .ptot{font-size:13.5px;color:var(--ink-soft);margin-bottom:9px}
   #kidHome .ptot b{color:var(--ink);font-family:var(--round);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -521,6 +528,7 @@
     <div class="miss3" id="kMiss"></div>
     <div class="streak" id="kStk"></div>
     <div class="go3"><button id="kGo">미션 시작</button><button id="kAgain">다시 도전</button><button id="kPick">단원 고르기</button><button id="kRev">⭐ 정복 다시 풀기</button></div>
+    <div class="kshort" id="kShort"></div>
   </div>
   <div class="tcard">
     <h3>진도</h3>
@@ -2620,8 +2628,29 @@ function isoDay(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); var z=f
 function mathEarn(){
   var g=G(); if(!(g.mDone && g.mDay===dayStr(0)) || !window.rewardEarn) return;
   var hist=[], n=g.lastDay===dayStr(0)?(g.streak||0):0;
-  for(var i=1;i<n;i++) hist.push(isoDay(-i));
+  for(var i=1;i<n;i++){ var dd=isoDay(-i); if((g.spark||[]).indexOf(dd)<0) hist.push(dd) }
   rewardEarn("math", isoDay(0), hist);
+}
+/* 홈 바로가기 ① 🔥 딱 1문제로 불꽃 살리기: 오늘 미션을 아직 못 했을 때 1문제만 풀어도 연속 기록(불꽃)이 이어진다.
+   사탕은 그대로 '미션 완료' 때만 나오고, 이렇게 이어 간 날(g.spark)은 사탕 연속 보너스 날짜에서 뺀다.
+   ② 4-1 3단원 오답 5문제: 틀렸어요 → 아직 안 푼 문제 순서로 5문제. */
+var SHORT_SEM="4-1학기", SHORT_NO=3;
+function shortUnit(){ var seen=[]; items().forEach(function(it){ if(it.sem===SHORT_SEM&&seen.indexOf(it.unit)<0) seen.push(it.unit) });
+  seen.sort(function(a,b){ return UNITS.indexOf(a)-UNITS.indexOf(b) }); return seen[SHORT_NO-1]||"" }
+function shortIds(u,n){ var a=items().filter(function(it){ return it.sem===SHORT_SEM&&it.unit===u });
+  function shuf(x){ for(var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t } return x }
+  return shuf(a.filter(function(it){ return it.lamp==="again" })).concat(shuf(a.filter(function(it){ return it.lamp==="red" }))).slice(0,n).map(function(it){ return it.id }) }
+function renderShort(){
+  var g=G(), h="", t=dayStr(0);
+  if(!g.mDone && g.lastDay!==t){
+    var sn=streakNow();
+    h+='<button id="kSpark">🔥 딱 1문제로 불꽃 살리기<small>'+(sn?sn+'일 불꽃이 꺼지지 않게!':'오늘 불꽃을 켜요')+'</small></button>';
+  }
+  var u=shortUnit(), wn=u?items().filter(function(it){ return it.sem===SHORT_SEM&&it.unit===u&&(it.lamp==="again"||it.lamp==="red") }).length:0;
+  if(u&&wn) h+='<button id="kShortU" class="u">📘 4-1 3단원 오답 5문제<small>'+esc(u)+'</small></button>';
+  $("kShort").innerHTML=h;
+  if($("kSpark")) $("kSpark").onclick=function(){ var ids=pickSet(1); if(!ids.length) return toast("풀 문제가 없어요!"); startSet(ids,"spark") };
+  if($("kShortU")) $("kShortU").onclick=function(){ var ids=shortIds(u,5); if(!ids.length) return toast("이 단원은 오답이 없어요!"); startSet(ids,"unit",u) };
 }
 function streakNow(){ var g=G(); return (g.lastDay===dayStr(0)||g.lastDay===dayStr(-1))?(g.streak||0):0 }
 function kSem(){ return cfg.kSem||"" }
@@ -2661,6 +2690,7 @@ function renderKid(){
   $("kStk").innerHTML='<b><em>'+sn+'</em>일 연속</b><span>최고 '+Math.max(g.best||0,sn)+'일</span><span class="wk">'+wk+'</span>';
   $("kGo").textContent=g.mDone?"한 세트 더":(done?"이어서 풀기":"미션 시작");
   $("kGo").disabled=!tot;
+  renderShort();
   var gr=all.filter(function(it){ return it.lamp==="green" }).length, totAll=all.length;
   $("kPtot").innerHTML='<b>'+st+'</b> / '+totAll+' 정복 &nbsp;·&nbsp; <b>'+gr+'</b>개는 이제 알아요';
   $("kPbar").innerHTML='<i class="k" style="width:'+((st+gr)/Math.max(totAll,1)*100)+'%"></i><i class="s" style="width:'+(st/Math.max(totAll,1)*100)+'%"></i>';
@@ -3078,7 +3108,7 @@ function padInit(cv){
   return {undo:function(){ strokes.pop(); draw() }, clear:function(){ strokes=[]; cur=null; draw() }, size:size, n:function(){ return strokes.length }};
 }
 
-window.__kq={ansMatch:function(a,b){ return ansMatch(a,b) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() }};
+window.__kq={ansMatch:function(a,b){ return ansMatch(a,b) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
 var QS=null;   // 지금 문제의 풀이 상태 {try:1|2, hint:힌트를 먼저 봤는지}
 function renderQ(){
   var it=byId(S.ids[S.i]); if(!it){ return nextQ() }
@@ -3180,12 +3210,21 @@ function finishSet(){
       if(g.streak>1) msg="🔥 "+g.streak+"일 연속!"
     }
   }
+  if(S.kind==="spark"){
+    var t2=dayStr(0);
+    if(!g.mDone && g.lastDay!==t2){
+      if(g.lastDay===dayStr(-1)) g.streak=(g.streak||0)+1; else g.streak=1;
+      g.lastDay=t2; g.best=Math.max(g.best||0,g.streak);
+      g.spark=(g.spark||[]).filter(function(d){ return d>=isoDay(-60) }); g.spark.push(isoDay(0));
+      msg="🔥 불꽃 살렸다! "+g.streak+"일 연속";
+    }
+  }
   if(S.right===S.ids.length&&S.ids.length>=5) g.perfect=(g.perfect||0)+1;
   var nb=newBadges();
   saveG();
   var cols=["#3bc9db","#ffbf2e","#4f9dff","#34c38f","#9d7bff"], conf="";
   for(var i=0;i<28;i++) conf+='<i class="k-conf" style="left:'+(Math.random()*100)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s"></i>';
-  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
+  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
     '<div class="big2">'+S.right+' <span style="font-size:22px;color:#7a8099">/ '+S.ids.length+'</span></div>'+(msg?'<p style="color:#e8590c;font-weight:800">'+msg+'</p>':'')+(nb.length?'<div class="k-newb">새 배지! '+nb.map(function(b){ return b[1]+' '+b[2] }).join(' · ')+'</div>':'')+
     (S.kind==="exam"?(EX&&EX.pos<EX.q.length?'<p>이 단원에 '+(EX.q.length-EX.pos)+'문제가 더 있어요</p><button class="k-go" id="kExNext">다음 '+Math.min(EX_N,EX.q.length-EX.pos)+'문제 ▶</button>':'<p>🎉 이 단원 문제를 모두 풀었어요!</p>')+'<button class="k-ghost" id="kExBack">시험 준비로</button>'
     :'<button class="k-go" id="kToCloset">내 기록 보기 📊</button><button class="k-ghost" id="kToHome">홈으로</button>');
