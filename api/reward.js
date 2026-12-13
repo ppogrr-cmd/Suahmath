@@ -87,13 +87,18 @@ export default async function handler(req, res) {
       const ok = o.ledger.some((x) => x.k === "m" && x.s + ":" + x.d === key);
       o.gifts = o.gifts || [];
       if (!ok) return res.status(400).json({ error: "bad-key", ...view(o) });
+      // 사탕은 하루에 한 번만 (2026-12-13부터). 나머지 상자는 사탕 없이 열린다.
+      let gave = false;
       if (!o.gifts.includes(key)) {
         o.gifts.push(key);
         const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-        o.ledger.push({ d, s: "gift", k: "g", n: 1, key, at: Date.now() });
+        if (!o.ledger.some((x) => x.k === "g" && x.d === d)) {
+          o.ledger.push({ d, s: "gift", k: "g", n: 1, key, at: Date.now() });
+          gave = true;
+        }
         await save(o);
       }
-      return res.status(200).json(view(o));
+      return res.status(200).json({ ...view(o), gave });
     }
     if (b.op === "redeem") {
       const v = view(o);

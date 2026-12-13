@@ -1712,7 +1712,9 @@ async function openNow(){
   }else{
     try{const r=await fetch('/api/reward',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'gift',key})});
       if(r.ok){const j=await r.json();GIFTED=j.gifts||GIFTED;opened.push(key);save();if(window.coinRefresh)coinRefresh();
-        showReveal({kind:'candy',title:'보너스 사탕 +1 🍬',sub:'한정 꾸미기를 모두 모았어요! 대신 사탕을 받았어요',more:giftsLeft().length})}
+        if(j.gave)showReveal({kind:'candy',title:'보너스 사탕 +1 🍬',sub:'한정 꾸미기를 모두 모았어요! 대신 오늘의 보너스 사탕을 받았어요<br><small>보너스 사탕은 하루에 한 번만 나와요</small>',more:giftsLeft().length});
+        else{const pets=store.length?[...store].sort(()=>Math.random()-.5).slice(0,3):[];pets.forEach(it=>{it.love=(it.love||0)+2;it.u=Date.now()});if(pets.length)save();
+          showReveal({kind:'love',title:'말랑이 하트 💗',sub:pets.length?`${pets.map(x=>x.name||'말랑이').join(', ')}에게 하트 +2!<br><small>보너스 사탕은 하루에 한 번만 나와요. 내일 또 만나요 🍬</small>`:'오늘 보너스 사탕은 이미 받았어요. 내일 또 만나요 🍬',more:giftsLeft().length})}}
       else{toast('잠깐 연결이 안 돼요. 조금 뒤에 다시 열어 봐요');gBusy=false}}catch(e){toast('잠깐 연결이 안 돼요. 조금 뒤에 다시 열어 봐요');gBusy=false}
   }
   renderGiftBtn();
@@ -1722,7 +1724,7 @@ function showReveal(o){
   if(o.item){const s={...S,parts:[...S.parts]};if(o.item.color)s.color=o.item.id;else{s.acc=o.item.id}
     let u=null;if(M3D_ON){try{u=M3D.snapshot(s,{})}catch(e){}}
     pic=`<div class="gpic">${u?`<img class="th3" src="${u}" alt="">`:draw(s)}</div>`}
-  else pic=`<div class="gbox open">🍬</div>`;
+  else pic=`<div class="gbox open">${o.kind==='love'?'💗':'🍬'}</div>`;
   $id('gcard').innerHTML=`<button class="x" data-g="close">✕</button><div class="rays"></div>${pic}<h2>${o.title}</h2>
     ${o.item?`<div class="gname">${o.item.ic} ${o.item.name}</div>`:''}<p class="gsub">${o.sub||'만들기에서 바로 써 볼 수 있어요!'}</p>
     <div class="actions">${o.item?`<button class="btn main" data-g="use" data-id="${o.item.id}">✨ 바로 써 보기</button>`:''}${o.more?`<button class="btn" data-g="next">🎁 다음 상자 (${o.more})</button>`:`<button class="btn" data-g="close">닫기</button>`}</div>`;
