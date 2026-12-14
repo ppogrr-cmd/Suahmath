@@ -13,7 +13,7 @@ const SHOP = [
   { id: "c100", n: 100, icon: "💰", name: "1만원",  won: 10000, bonus: "말랑이 구매권 2장" },
 ];
 // 부모 비밀번호 — 번호 대신 암호화한 값만 둔다 (sha256("suahstudy-reward:" + 번호))
-const PIN_HASH = "304c81c932b760caa3f027b88625bf212f15a2a6810381218b39868a670f746e";
+const PIN_HASH = "891077c6d68673c94b7fa9e60b4f3678a6cc3f9ed8c8859e108d12632a531739";
 const pinOk = (p) => createHash("sha256").update("suahstudy-reward:" + String(p || "")).digest("hex") === PIN_HASH;
 const SUBJ = { math: "수학", eng: "영어", zh: "중국어", hj: "한자", eo: "어휘", tg: "탐구" };
 const BASE = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
