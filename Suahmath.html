@@ -2907,13 +2907,15 @@ function renderNB(){
   if(!NB||!NB.ids.length){ NB=null; renderExam(); return }
   if(NB.i>=NB.ids.length) NB.i=NB.ids.length-1;
   var it=byId(NB.ids[NB.i]), d=document.createElement("div"); d.className="cm nbv"; d.id="nbView";
-  d.innerHTML='<div class="pg"><h3>📒 오답노트 '+(NB.i+1)+' / '+NB.ids.length+' <small style="font-size:13px;color:#8a8aa0">'+esc(it.unit)+'</small></h3>'+
+  d.innerHTML='<div class="pg"><h3>📒 오답노트 '+(NB.i+1)+' / '+NB.ids.length+' <small style="font-size:13px;color:#8a8aa0">'+esc(it.unit)+'</small><button class="lt" id="nbSet" style="float:right;font-size:13px;padding:6px 10px">📒 '+Math.min(5,NB.ids.length)+'문제 풀기</button></h3>'+
     '<div class="q">'+it.q+'</div>'+noteBtns()+
     '<div id="nbA" class="k-box a hidden" style="margin-top:12px"><b>정답</b>'+esc(it.ans)+(it.ansFig||'')+'</div>'+
     '<div class="bt" style="margin-top:12px"><button class="lt" id="nbAns">정답 보기</button><button class="lt" id="nbDel">✅ 다 알았어요</button></div>'+
     '<div class="bt"><button class="lt" id="nbPrev">◀ 이전</button><button id="nbClose">닫기</button><button class="lt" id="nbNext">다음 ▶</button></div></div>';
   document.body.appendChild(d); bindNoteBtns(it,d);
   $("nbAns").onclick=function(){ $("nbA").classList.toggle("hidden") };
+  // 노트에 넣은 문제(최근 순) 앞에서 5개를 바로 풀기 — 노트 화면은 닫고 문제 화면을 띄운다
+  $("nbSet").onclick=function(){ var ids=NB.ids.slice(0,5); d.remove(); NB=null; startSet(ids,"notebk","오답노트") };
   $("nbDel").onclick=function(){ setState(it,{note:0}); NB.ids.splice(NB.i,1); toast("오답노트에서 뺐어! 잘했어 👏"); renderNB() };
   $("nbPrev").onclick=function(){ if(NB.i>0){ NB.i--; renderNB() } };
   $("nbNext").onclick=function(){ if(NB.i<NB.ids.length-1){ NB.i++; renderNB() } };
@@ -3224,7 +3226,7 @@ function finishSet(){
   saveG();
   var cols=["#3bc9db","#ffbf2e","#4f9dff","#34c38f","#9d7bff"], conf="";
   for(var i=0;i<28;i++) conf+='<i class="k-conf" style="left:'+(Math.random()*100)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s"></i>';
-  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
+  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":S.kind==="notebk"?"📒 오답노트 "+S.ids.length+"문제 끝!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
     '<div class="big2">'+S.right+' <span style="font-size:22px;color:#7a8099">/ '+S.ids.length+'</span></div>'+(msg?'<p style="color:#e8590c;font-weight:800">'+msg+'</p>':'')+(nb.length?'<div class="k-newb">새 배지! '+nb.map(function(b){ return b[1]+' '+b[2] }).join(' · ')+'</div>':'')+
     (S.kind==="exam"?(EX&&EX.pos<EX.q.length?'<p>이 단원에 '+(EX.q.length-EX.pos)+'문제가 더 있어요</p><button class="k-go" id="kExNext">다음 '+Math.min(EX_N,EX.q.length-EX.pos)+'문제 ▶</button>':'<p>🎉 이 단원 문제를 모두 풀었어요!</p>')+'<button class="k-ghost" id="kExBack">시험 준비로</button>'
     :'<button class="k-go" id="kToCloset">내 기록 보기 📊</button><button class="k-ghost" id="kToHome">홈으로</button>');
