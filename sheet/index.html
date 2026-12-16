@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f0ff">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="icon" href="/apple-touch-icon.png?v=4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study">
+<title>Study · 악보</title>
+<script src="/nav.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--ink:#1f2a4d;--soft:#6b7390;--pur:#5f3dc4;--pur-l:#e5dbff;--tint:#f3f0ff;--hl:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{min-height:100dvh;background:linear-gradient(180deg,#f3f0ff 0%,#f8f6ff 55%,#fff 100%);color:var(--ink);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.jua{font-family:"Jua";font-weight:400}
+.subjbar{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.hero{background:linear-gradient(135deg,#5f3dc4,#9775fa);color:#fff;border-radius:24px;padding:18px 20px;margin:6px 0 14px;box-shadow:0 8px 22px rgba(95,61,196,.25)}
+.hero h1{margin:0;font-size:26px}.hero p{margin:6px 0 0;opacity:.92;font-size:14.5px;line-height:1.5}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.song{background:#fff;border:0;border-radius:20px;padding:16px;text-align:left;box-shadow:0 3px 12px rgba(31,42,77,.08);position:relative;display:flex;flex-direction:column;gap:6px;min-height:132px}
+.song .t{font-size:20px}.song .tag{align-self:flex-start;background:#fff0f6;color:#c2255c;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:800}
+.song .meta{color:var(--soft);font-size:13px}
+.song .st{margin-top:auto;font-weight:800;font-size:14.5px}
+.song.lock .st{color:#c2255c}.song.own .st{color:#2b8a3e}
+.song .ph{position:absolute;top:12px;right:12px;background:#fff3bf;color:#8a6100;border-radius:99px;padding:2px 8px;font-size:11.5px;font-weight:800}
+.empty{color:var(--soft);text-align:center;padding:30px}
+/* 뷰어 */
+.vhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.vhead h2{margin:0;font-size:24px;flex:1 1 auto}
+.back{border:0;background:#fff;border-radius:99px;padding:8px 14px;font-weight:800;box-shadow:0 2px 8px rgba(31,42,77,.1)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border-radius:18px;padding:10px;box-shadow:0 3px 12px rgba(31,42,77,.08);margin-bottom:10px}
+.tools button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:15px;background:var(--tint)}
+.tools button.on{background:var(--pur);color:#fff}
+.tools .play{background:#2b8a3e;color:#fff;min-width:96px}.tools .play.stop{background:#e03131}
+.tools .sep{flex:1}
+.seg{display:inline-flex;background:var(--tint);border-radius:12px;padding:3px}
+.seg button{background:transparent;padding:7px 11px;border-radius:9px}
+.seg button.on{background:var(--pur);color:#fff}
+.phnote{background:#fff9db;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px;line-height:1.5;color:#7a5a00}
+.paper{background:#fff;border-radius:20px;padding:14px 10px 18px;box-shadow:0 3px 12px rgba(31,42,77,.08)}
+.paper .ptitle{display:none}
+#score svg{display:block;width:100%;height:auto}
+#score .nt{cursor:pointer}
+#score .nt.cur .hd,#score .nt.cur .st2{fill:var(--hl);stroke:var(--hl)}
+#score .nt.sel .hd{fill:var(--pur);stroke:var(--pur)}
+.finger{display:flex;gap:16px;align-items:center;background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 3px 12px rgba(31,42,77,.08);margin-top:10px}
+.finger .fx{font-size:15px;line-height:1.6}.finger .fx b{font-size:22px}
+.finger svg{flex:none}
+.tip{color:var(--soft);font-size:13px;margin-top:8px;text-align:center}
+/* 팝업 */
+.ov{position:fixed;inset:0;background:rgba(20,16,50,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.dlg{background:#fff;border-radius:24px;padding:22px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg .q{font-size:19px;line-height:1.5}.dlg .now{color:var(--soft);margin-top:6px}.dlg .need{color:#e03131;font-weight:800;margin-top:8px}
+.dlg .row{display:flex;gap:8px;margin-top:16px}.dlg .row button{flex:1;border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:800;background:#f1f3f5}
+.dlg .row .ok{background:var(--pur);color:#fff}.dlg .row .ok:disabled{background:#d0d4dc;color:#fff}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  .subjbar,.tools,.finger,.vhead,.tip,.phnote,.hero,.list,.ov{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .paper{box-shadow:none;padding:0;border-radius:0}
+  .paper .ptitle{display:block;text-align:center;font-size:22px;margin:0 0 6px}
+  #score .nt.cur .hd,#score .nt.sel .hd{fill:#000;stroke:#000}
+}
+</style>
+</head>
+<body>
+<div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
+<div class="wrap" id="app"></div>
+<script>
+/* ============================================================
+   🎵 악보 — 사탕 5개로 인기곡 악보를 열고 리코더로 연습하기
+   · 곡 데이터: /sheet/songs.json (형식 설명은 그 파일의 _guide)
+   · 사탕: /api/reward 와 같은 잔액을 쓴다. 산 곡은 서버(sheets)에 영구 저장, 이 기기에도 복사해 둔다
+   · 오선지·계이름·운지·소리는 모두 같은 음 정보(pitch)에서 만들어서 서로 어긋나지 않는다
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let SONGS=[], OWN=new Set(LS.get("sheetOwned",[])), BAL=LS.get("coinBal",null), COST=5, cur=null;
+const PREF=Object.assign({solfa:true,speed:1,style:"german"},LS.get("sheetPref",{}));
+const savePref=()=>LS.set("sheetPref",PREF);
+
+/* ---------- 음 정보 ---------- */
+const LET="CDEFGAB", SOLFA={C:"도",D:"레",E:"미",F:"파",G:"솔",A:"라",B:"시"}, SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const DUR={w:4,h:2,q:1,"8":.5,"16":.25};
+function parse(tok){
+  const o=typeof tok==="string"?{n:tok}:Object.assign({},tok);
+  const [p,d]=String(o.n).split("/"); const dot=/\.$/.test(d||""); const dk=(d||"q").replace(".","");
+  const beats=(DUR[dk]||1)*(dot?1.5:1);
+  if(/^r$/i.test(p)) return {rest:true,dk,dot,beats,ly:o.ly};
+  const m=/^([A-G])(#|b)?(\d)$/.exec(p); if(!m) return {rest:true,dk,dot,beats,bad:p};
+  const L=m[1],acc=m[2]||"",oct=+m[3];
+  const step=(oct-4)*7+LET.indexOf(L);                    // C4=0 (오선 위치)
+  const midi=12*(oct+1)+SEMI[L]+(acc==="#"?1:acc==="b"?-1:0); // 악보에 적힌 음
+  return {L,acc,oct,step,midi,dk,dot,beats,ly:o.ly,name:L+acc+oct,solfa:SOLFA[L]+(acc==="#"?"♯":acc==="b"?"♭":"")};
+}
+/* 소프라노 리코더는 적힌 음보다 한 옥타브 높게 소리가 난다 → 미리듣기도 실제 리코더 소리 높이로 */
+const freq=midi=>440*Math.pow(2,(midi+12-69)/12);
+
+/* ---------- 리코더 운지 (적힌 음 기준) ----------
+   [뒷구멍(엄지), 1, 2, 3, 4, 5, 6, 7]  1=막기 0=열기 .5=반 막기(엄지 살짝)
+   저먼식과 바로크식은 파(F)·파♯만 다르다 */
+const FB={
+  C4:[1,1,1,1,1,1,1,1], D4:[1,1,1,1,1,1,1,0], E4:[1,1,1,1,1,1,0,0],
+  G4:[1,1,1,1,0,0,0,0], A4:[1,1,1,0,0,0,0,0], Bb4:[1,1,0,1,1,0,0,0], "A#4":[1,1,0,1,1,0,0,0],
+  B4:[1,1,0,0,0,0,0,0], C5:[1,0,1,0,0,0,0,0], "C#5":[0,1,1,0,0,0,0,0], Db5:[0,1,1,0,0,0,0,0], D5:[0,0,1,0,0,0,0,0],
+  E5:[.5,1,1,1,1,1,0,0], G5:[.5,1,1,1,0,0,0,0], A5:[.5,1,1,0,0,0,0,0]
+};
+const FSTYLE={german:{F4:[1,1,1,1,1,0,0,0]},
+             baroque:{F4:[1,1,1,1,1,0,1,1],"F#4":[1,1,1,1,0,1,1,0],F5:[.5,1,1,1,1,0,1,0]}};
+function fingering(n){ return (FSTYLE[PREF.style]||{})[n.name]||FB[n.name]||null }
+function fingerSVG(f){
+  const W=70,H=230; let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<rect x="20" y="4" width="30" height="${H-8}" rx="15" fill="#fff8e7" stroke="#c9a76a" stroke-width="2"/>`;
+  s+=`<rect x="22" y="4" width="26" height="18" rx="9" fill="#e9d3a6"/>`;
+  const hole=(cx,cy,r,v)=>{ if(v===.5) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#333" stroke-width="2"/><path d="M${cx} ${cy-r} A${r} ${r} 0 0 0 ${cx} ${cy+r}Z" fill="#333"/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${v?"#333":"#fff"}" stroke="#333" stroke-width="2"/>` };
+  // 뒷구멍은 왼쪽에 따로 (엄지)
+  s+=hole(8,40,7,f[0])+`<text x="8" y="58" font-size="9" text-anchor="middle" fill="#888">뒤</text>`;
+  const ys=[40,64,88,122,146,170,196];
+  for(let i=1;i<=7;i++){
+    const y=ys[i-1];
+    if(i>=6){ s+=hole(31,y,5,f[i])+hole(43,y,4,f[i]) } else s+=hole(35,y,8,f[i]);
+    s+=`<text x="60" y="${y+4}" font-size="10" fill="#888">${i}</text>`;
+  }
+  s+=`<line x1="20" y1="105" x2="50" y2="105" stroke="#c9a76a" stroke-dasharray="3 3"/>`;
+  return s+`</svg>`;
+}
+
+/* ---------- 오선지 그리기 (SVG) ---------- */
+const SP=12;               // 줄 간격 — 크게
+const KEYSIG={C:[],G:["F"],D:["F","C"],F:["B"],Bb:["B","E"]};
+const SHARP_POS={F:10,C:7}, FLAT_POS={B:6,E:9};   // 조표 자리(step)
+function draw(song){
+  const W=900, left=14, top=34, sysH=SP*4+ (PREF.solfa?78:58);
+  const ks=KEYSIG[song.key]||[], isFlat=song.key==="F"||song.key==="Bb";
+  const [tn,td]=String(song.timeSignature||"4/4").split("/");
+  const notes=[]; const measures=(song.measures||[]).map(m=>m.map(t=>{ const n=parse(t); n.i=notes.length; notes.push(n); return n }));
+  // 마디 너비: 음표 수와 길이에 비례
+  const nw=n=>n.beats>=4?64:n.beats>=2?52:n.beats>=1?44:36;
+  const mw=m=>16+m.reduce((a,n)=>a+nw(n)+(n.acc?10:0),0);
+  const lines=[]; let line=[], used=0;
+  const head=i=>(i===0?100+ks.length*12:74+ks.length*12);
+  measures.forEach(m=>{ const w=mw(m); if(line.length&&used+w>W-left-head(lines.length)-6){ lines.push(line); line=[]; used=0 } line.push(m); used+=w });
+  if(line.length) lines.push(line);
+  let svg=''; const yOf=(st,base)=>base+SP*4-(st-2)*SP/2;   // E4(step 2) = 맨 아래 줄
+  lines.forEach((ln,li)=>{
+    const base=top+li*sysH;
+    for(let k=0;k<5;k++) svg+=`<line x1="${left}" x2="${W-6}" y1="${base+k*SP}" y2="${base+k*SP}" stroke="#333" stroke-width="1.2"/>`;
+    svg+=`<text x="${left+2}" y="${base+SP*3.55}" font-size="${SP*4.6}" font-family="'Noto Music','Bravura','Apple Symbols','Segoe UI Symbol',serif" fill="#222">𝄞</text>`;
+    let x=left+46;
+    ks.forEach((L,k)=>{ const st=isFlat?FLAT_POS[L]:SHARP_POS[L]; svg+=`<text x="${x+k*12}" y="${yOf(st,base)+5}" font-size="20" fill="#222">${isFlat?"♭":"♯"}</text>` });
+    x+=ks.length*12;
+    if(li===0){ svg+=`<text x="${x+10}" y="${base+SP*1.85}" font-size="${SP*2.1}" font-weight="800" text-anchor="middle" fill="#222">${tn}</text><text x="${x+10}" y="${base+SP*3.85}" font-size="${SP*2.1}" font-weight="800" text-anchor="middle" fill="#222">${td}</text>`; x+=28 }
+    x+=8;
+    const avail=W-6-x, natural=ln.reduce((a,m)=>a+mw(m),0), k=Math.max(1,avail/natural);
+    ln.forEach((m,mi)=>{
+      let nx=x+8*k;
+      m.forEach(n=>{
+        const w=nw(n)*k, cx=nx+(n.acc?10:0)+12;
+        n.x=cx; n.line=li;
+        svg+=noteSVG(n,cx,base,yOf);
+        if(PREF.solfa&&!n.rest) svg+=`<text x="${cx}" y="${base+SP*4+34}" font-size="17" font-weight="800" text-anchor="middle" fill="#5f3dc4" font-family="Jua,Pretendard">${n.solfa}</text>`;
+        if(n.ly) svg+=`<text x="${cx}" y="${base+SP*4+(PREF.solfa?58:36)}" font-size="15" text-anchor="middle" fill="#333">${esc(n.ly)}</text>`;
+        nx+=w+(n.acc?10:0)*k;
+      });
+      x+=mw(m)*k;
+      svg+=`<line x1="${x}" x2="${x}" y1="${base}" y2="${base+SP*4}" stroke="#333" stroke-width="${li===lines.length-1&&mi===ln.length-1?3:1.2}"/>`;
+    });
+  });
+  const H=top+lines.length*sysH+6;
+  $("#score").innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+  return notes;
+}
+function noteSVG(n,cx,base,yOf){
+  if(n.rest){
+    const mid=base+SP*2; let g='';
+    if(n.dk==="w") g=`<rect x="${cx-8}" y="${base+SP}" width="16" height="6" fill="#222"/>`;
+    else if(n.dk==="h") g=`<rect x="${cx-8}" y="${base+SP*2-6}" width="16" height="6" fill="#222"/>`;
+    else if(n.dk==="q") g=`<path d="M${cx-3} ${mid-17} l7 9 l-6 7 l7 9 q-9 -3 -6 6 q-8 -6 1 -9 l-7 -8 l6 -6 z" fill="#222"/>`;
+    else g=`<circle cx="${cx-3}" cy="${mid-4}" r="3.5" fill="#222"/><path d="M${cx-3} ${mid-2} q6 2 8 -4 l-6 18" stroke="#222" stroke-width="2" fill="none"/>`;
+    if(n.dot) g+=`<circle cx="${cx+12}" cy="${mid-4}" r="2.4" fill="#222"/>`;
+    return `<g class="nt rest" data-i="${n.i}">${g}</g>`;
+  }
+  const y=yOf(n.step,base), hollow=n.dk==="w"||n.dk==="h", up=n.step<6;
+  let g=`<rect x="${cx-16}" y="${base-30}" width="32" height="${SP*4+60}" fill="transparent"/>`;
+  // 덧줄
+  for(let st=0;st>=n.step&&st>=-4;st-=2){ if(st<=0&&n.step<=st) g+=`<line x1="${cx-14}" x2="${cx+14}" y1="${yOf(st,base)}" y2="${yOf(st,base)}" stroke="#333" stroke-width="1.4"/>` }
+  for(let st=12;st<=n.step;st+=2) g+=`<line x1="${cx-14}" x2="${cx+14}" y1="${yOf(st,base)}" y2="${yOf(st,base)}" stroke="#333" stroke-width="1.4"/>`;
+  if(n.acc) g+=`<text x="${cx-22}" y="${y+6}" font-size="20" text-anchor="middle" fill="#222">${n.acc==="#"?"♯":"♭"}</text>`;
+  g+=`<ellipse class="hd" cx="${cx}" cy="${y}" rx="${SP*.68}" ry="${SP*.48}" transform="rotate(-20 ${cx} ${y})" fill="${hollow?"#fff":"#222"}" stroke="#222" stroke-width="${hollow?2.2:1}"/>`;
+  if(n.dk!=="w"){
+    const sx=up?cx+SP*.62:cx-SP*.62, sy2=up?y-SP*3.4:y+SP*3.4;
+    g+=`<line class="st2" x1="${sx}" x2="${sx}" y1="${y}" y2="${sy2}" stroke="#222" stroke-width="1.6"/>`;
+    const flags=n.dk==="8"?1:n.dk==="16"?2:0;
+    for(let f=0;f<flags;f++){ const fy=sy2+(up?f*7:-f*7); g+=up?`<path d="M${sx} ${fy} q12 8 8 22" stroke="#222" stroke-width="2.4" fill="none"/>`:`<path d="M${sx} ${fy} q12 -8 8 -22" stroke="#222" stroke-width="2.4" fill="none"/>` }
+  }
+  if(n.dot) g+=`<circle cx="${cx+SP*1.1}" cy="${n.step%2===0?y-SP/2:y}" r="2.6" fill="#222"/>`;
+  return `<g class="nt" data-i="${n.i}">${g}</g>`;
+}
+
+/* ---------- 미리듣기 (Web Audio) ---------- */
+let AC=null, playing=null;
+function ac(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)() } if(AC.state==="suspended") AC.resume(); return AC }
+function tone(f,t0,dur,vol){
+  const c=ac(), o=c.createOscillator(), o2=c.createOscillator(), g=c.createGain(), lp=c.createBiquadFilter();
+  o.type="triangle"; o2.type="sine"; o.frequency.value=f; o2.frequency.value=f*2;
+  const g2=c.createGain(); g2.gain.value=.12;
+  lp.type="lowpass"; lp.frequency.value=3200;
+  o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(c.destination);
+  const a=Math.min(.04,dur*.2), r=Math.min(.08,dur*.3);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+a); g.gain.setValueAtTime(vol,t0+Math.max(a,dur-r)); g.gain.linearRampToValueAtTime(0,t0+dur);
+  o.start(t0); o2.start(t0); o.stop(t0+dur+.02); o2.stop(t0+dur+.02);
+  return [o,o2];
+}
+function stopPlay(){
+  if(!playing) return; playing.nodes.forEach(o=>{try{o.stopPlay()}catch(e){}}); playing.timers.forEach(clearTimeout); playing=null;
+  document.querySelectorAll("#score .nt.cur").forEach(e=>e.classList.remove("cur"));
+  const b=$("#play"); if(b){ b.textContent="▶ 미리듣기"; b.classList.remove("stop") }
+}
+function play(){
+  if(playing) return stopPlay();
+  const c=ac(), spb=60/((cur.song.tempo||90)*PREF.speed); let t=c.currentTime+.15;
+  const nodes=[], timers=[];
+  cur.notes.forEach(n=>{
+    const d=n.beats*spb;
+    if(!n.rest) nodes.push(...tone(freq(n.midi),t,d*.92,.22));
+    const ms=(t-c.currentTime)*1000;
+    timers.push(setTimeout(()=>{ document.querySelectorAll("#score .nt.cur").forEach(e=>e.classList.remove("cur")); const el=document.querySelector(`#score .nt[data-i="${n.i}"]`); if(el) el.classList.add("cur") },ms));
+    t+=d;
+  });
+  timers.push(setTimeout(stopPlay,(t-c.currentTime)*1000+120));
+  playing={nodes,timers}; const b=$("#play"); b.textContent="■ 정지"; b.classList.add("stop");
+}
+
+/* ---------- 사탕·구매 ---------- */
+async function loadReward(){
+  try{ const r=await fetch("/api/reward",{cache:"no-store"}); if(!r.ok) return; const j=await r.json();
+    BAL=j.bal; if(j.sheetCost) COST=j.sheetCost;
+    if(Array.isArray(j.sheets)){ OWN=new Set(j.sheets); LS.set("sheetOwned",[...OWN]) }
+    if(window.rewardShowCoin) window.rewardShowCoin(BAL);
+  }catch(e){}
+}
+function ask(song){
+  const n=BAL==null?0:BAL, short=Math.max(0,COST-n);
+  const ov=document.createElement("div"); ov.className="ov";
+  ov.innerHTML=`<div class="dlg"><div class="q jua">🍭 사탕 ${COST}개로<br>「${esc(song.title)}」 악보를 열까요?</div>
+    <div class="now">현재 사탕: ${BAL==null?"확인 중…":n+"개"}</div>
+    ${short?`<div class="need">사탕이 ${short}개 더 필요해요!</div>`:""}
+    <div class="msg need" id="dmsg"></div>
+    <div class="row"><button class="no">다음에</button><button class="ok" ${short||BAL==null?"disabled":""}>열기 🔓</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.classList.contains("no")) ov.remove() });
+  ov.querySelector(".ok").onclick=async ev=>{
+    const btn=ev.target; btn.disabled=true; btn.textContent="여는 중…";
+    try{
+      const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"sheet",id:song.id,title:song.title})});
+      const j=await r.json();
+      if(j&&j.bal!=null){ BAL=j.bal; if(window.rewardShowCoin) window.rewardShowCoin(BAL,true) }
+      if(j&&Array.isArray(j.sheets)){ OWN=new Set(j.sheets); LS.set("sheetOwned",[...OWN]) }
+      if(r.ok&&OWN.has(song.id)){ ov.remove(); openSong(song.id) }
+      else{ $("#dmsg").textContent=j&&j.error==="not-enough"?`사탕이 ${COST-(j.bal||0)}개 더 필요해요!`:"열지 못했어요. 인터넷을 확인해 주세요."; btn.textContent="열기 🔓" }
+    }catch(e){ $("#dmsg").textContent="열지 못했어요. 인터넷을 확인해 주세요."; btn.disabled=false; btn.textContent="열기 🔓" }
+  };
+}
+
+/* ---------- 화면 ---------- */
+const stars=d=>"⭐".repeat(Math.max(1,Math.min(3,d||1)));
+function list(){
+  stopPlay(); cur=null; history.replaceState(null,"","/sheet/");
+  $("#app").innerHTML=`<div class="hero"><h1 class="jua">🎵 수아의 악보 가게</h1>
+    <p>모은 사탕 <b>${COST}개</b>로 인기곡 악보를 열고, 리코더로 연습해요! 한 번 연 악보는 계속 볼 수 있어요.</p></div>
+    <div class="list">${SONGS.length?SONGS.map(s=>{ const own=OWN.has(s.id);
+      return `<button class="song ${own?"own":"lock"}" data-id="${esc(s.id)}">${s.placeholder?'<span class="ph">샘플 슬롯</span>':""}
+        <span class="tag">${esc(s.tag||"인기곡")}</span><span class="t jua">${esc(s.title)}</span>
+        <span class="meta">난이도 ${stars(s.difficulty)} · ${esc(s.timeSignature||"4/4")} · ♩=${s.tempo||90}</span>
+        <span class="st">${own?"🔓 연습하기":`🔒 🍭 ${COST}개로 열기`}</span></button>` }).join(""):'<div class="empty">곡을 준비하고 있어요 🎶</div>'}</div>`;
+  document.querySelectorAll(".song").forEach(b=>b.onclick=()=>{ const s=SONGS.find(x=>x.id===b.dataset.id); OWN.has(s.id)?openSong(s.id):ask(s) });
+}
+function openSong(id){
+  const song=SONGS.find(x=>x.id===id); if(!song||!OWN.has(id)) return list();
+  stopPlay(); history.replaceState(null,"","/sheet/?song="+encodeURIComponent(id));
+  $("#app").innerHTML=`<div class="vhead"><button class="back" id="back">← 악보 목록</button><h2 class="jua">${esc(song.title)}</h2></div>
+    ${song.placeholder?`<div class="phnote">🧩 ${esc(song.note||"샘플 슬롯이에요. 실제 악보 데이터로 바뀔 예정이에요.")}</div>`:""}
+    <div class="tools">
+      <button class="play" id="play">▶ 미리듣기</button>
+      <span class="seg" id="spd"><button data-v="0.7">0.7x</button><button data-v="1">1.0x</button></span>
+      <button id="sol">계이름 ${PREF.solfa?"ON":"OFF"}</button>
+      <span class="seg" id="sty"><button data-v="german">저먼식</button><button data-v="baroque">바로크식</button></span>
+      <span class="sep"></span>
+      <button id="prt">🖨️ A4 인쇄</button>
+    </div>
+    <div class="paper"><h2 class="ptitle jua">${esc(song.title)}${song.placeholder?" (샘플)":""}</h2><div id="score"></div></div>
+    <div class="finger" id="fing"><div class="fx">🎶 음표를 눌러 보세요.<br>리코더 <b>운지법</b>이 여기에 나와요.</div></div>
+    <div class="tip">♩=${song.tempo||90} · ${esc(song.key||"C")}장조 · ${esc(song.timeSignature||"4/4")} · 리코더 소리 높이로 들려줘요</div>`;
+  cur={song,notes:draw(song)};
+  const seg=(el,key,cast)=>{ el.querySelectorAll("button").forEach(b=>{ b.classList.toggle("on",String(PREF[key])===b.dataset.v); b.onclick=()=>{ PREF[key]=cast(b.dataset.v); savePref(); el.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); if(key==="style"&&cur.sel!=null) showFinger(cur.notes[cur.sel]); if(key==="speed"&&playing){ stopPlay(); play() } } }) };
+  seg($("#spd"),"speed",Number); seg($("#sty"),"style",String);
+  $("#play").onclick=play; $("#back").onclick=list; $("#prt").onclick=()=>{ stopPlay(); window.print() };
+  $("#sol").onclick=()=>{ PREF.solfa=!PREF.solfa; savePref(); $("#sol").textContent="계이름 "+(PREF.solfa?"ON":"OFF"); const s=cur.sel; cur.notes=draw(song); bindNotes(); if(s!=null) mark(s) };
+  bindNotes();
+}
+function bindNotes(){ document.querySelectorAll("#score .nt").forEach(g=>g.onclick=()=>{ const n=cur.notes[+g.dataset.i]; if(n.rest) return; mark(n.i); showFinger(n); if(!playing) tone(freq(n.midi),ac().currentTime+.02,.45,.24) }) }
+function mark(i){ cur.sel=i; document.querySelectorAll("#score .nt.sel").forEach(e=>e.classList.remove("sel")); const el=document.querySelector(`#score .nt[data-i="${i}"]`); if(el) el.classList.add("sel") }
+function showFinger(n){
+  const f=fingering(n), st=PREF.style==="german"?"저먼식":"바로크식";
+  $("#fing").innerHTML=f?`${fingerSVG(f)}<div class="fx"><b class="jua">${n.solfa}</b> (${n.name})<br>● 막기 · ○ 열기 · ◐ 엄지 살짝(반)<br><span style="color:#6b7390">${st} 소프라노 리코더 · 위에서부터 1~7번 구멍</span>${/^F/.test(n.name)?'<br><span style="color:#c2255c">파는 저먼식·바로크식 운지가 달라요!</span>':""}</div>`
+    :`<div class="fx"><b class="jua">${n.solfa}</b> (${n.name})<br>이 음은 아직 운지표가 없어요. 선생님께 물어봐요!</div>`;
+}
+
+(async function boot(){
+  try{ const r=await fetch("/sheet/songs.json",{cache:"no-store"}); const j=await r.json(); SONGS=(j.songs||[]).filter(s=>s&&s.id) }catch(e){ SONGS=[] }
+  const q=new URLSearchParams(location.search).get("song");
+  (q&&OWN.has(q))?openSong(q):list();
+  await loadReward();
+  if(!cur) list(); else if(!OWN.has(cur.song.id)) list();
+})();
+</script>
+</body>
+</html>
