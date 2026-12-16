@@ -9,8 +9,7 @@
     ["한자","/hanja/",  "#7048e8","#2b1d63","#9775fa","#5435b8"],
     ["어휘","/eohwi/",  "#f08c00","#6b3a00","#ffc078","#d9480f"],
     ["탐구","/tamgu/",  "#1098ad","#0b4f5c","#66d9e8","#0c8599"],
-    ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"],
-    ["🎵 악보","/sheet/","#5f3dc4","#2a1a5e","#9775fa","#4527a0"]
+    ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"]
   ];
   function cur(){
     var p=location.pathname, best=SUBJECTS[0];
@@ -64,8 +63,6 @@
   }
   /* 미션을 끝낸 날 한 번 부른다. 같은 과목·같은 날은 서버가 한 번만 준다.
      s: "math" | "eng" | "zh" | "hj" | "eo" | "tg", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
-  window.rewardShowCoin=function(n,pop){ lsSet("coinBal",n); showCoin(n,pop) };
-  window.rewardRefreshCoin=function(){ refreshCoin() };
   var sent={};
   window.rewardEarn=function(s,d,hist){
     var key=s+":"+d; if(sent[key]) return; sent[key]=1;

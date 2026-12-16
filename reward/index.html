@@ -145,7 +145,6 @@ function render(){
       📘 과목마다 <b>오늘의 미션을 끝내면 🍬1개</b><br>
       🔥 같은 과목을 <b>10일 연속</b> 하면 보너스 <b>+1</b>, 20일이면 <b>+2</b>, 30일이면 <b>+3</b>…<br>
       🍭 캔디샵에서 ${SHOP.map(x=>`<b>🍬${x.n}개 → ${esc(x.name)}</b>${x.bonus?"(+"+esc(x.bonus)+")":""}`).join(", ")}로 바꿔 달라고 신청해요</div></div>
-    ${(V.sheetLog||[]).length?`<div class="card"><h3>🎵 연 악보</h3>${V.sheetLog.map(x=>`<div class="lg"><i style="background:#9775fa"></i><div class="t">${esc(x.title||x.id)}<small>${mdAt(x.at)}</small></div><b>−${x.n}</b></div>`).join("")}</div>`:""}
     <div class="card"><h3>받은 사탕</h3>${lg||`<div class="empty">아직 받은 사탕이 없어요. 오늘의 미션을 끝내 볼까요?</div>`}</div>`;
 }
 document.getElementById("app").addEventListener("click",e=>{

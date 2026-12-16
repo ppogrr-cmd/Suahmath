@@ -5,10 +5,8 @@ import { createHash } from "crypto";
 //   POST {op:"earn", s, d, hist:[날짜…]}   → 같은 과목·같은 날은 한 번만 준다
 //   POST {op:"redeem", item}               → 캔디샵 상품 교환 신청 (SHOP 참고)
 //   POST {op:"paid", id} / {op:"cancel", id}
-//   POST {op:"sheet", id, title}            → 🎵 악보 한 곡 열기 (사탕 SHEET_COST개, 한 번 열면 영구)
 const KEY = "reward-suah";
 const PRICE = 100;
-const SHEET_COST = 5;   // 악보 한 곡 값 — 가격은 서버가 정한다(화면에서 보내는 값은 믿지 않음)
 // 캔디샵 상품 — 여기만 고치면 상품이 바뀐다
 const SHOP = [
   { id: "c50",  n: 50,  icon: "💵", name: "5천원",  won: 5000,  bonus: "말랑이 구매권 1장" },
@@ -45,7 +43,7 @@ function prevDay(d) {
 function runTo(set, d) { let n = 0; while (set.has(d)) { n++; d = prevDay(d); } return n; }
 function view(o) {
   const earned = o.ledger.reduce((a, x) => a + (x.n || 0), 0);
-  const spent = o.req.reduce((a, x) => a + (x.n || 0), 0) + (o.sheets || []).reduce((a, x) => a + (x.n || 0), 0);
+  const spent = o.req.reduce((a, x) => a + (x.n || 0), 0);
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
   const runs = {};
   for (const s of Object.keys(SUBJ)) {
@@ -54,7 +52,7 @@ function view(o) {
   }
   // mk: 과목별 오늘의 미션을 끝낸 기록 "과목:날짜" (말랑 공방 선물 상자에 쓴다)
   const mk = o.ledger.filter((x) => x.k === "m" && SUBJ[x.s]).map((x) => x.s + ":" + x.d);
-  return { bal: earned - spent, earned, price: PRICE, shop: SHOP, ledger: o.ledger.slice(-200).reverse(), req: [...o.req].reverse(), runs, mk, gifts: o.gifts || [], sheets: (o.sheets || []).map((x) => x.id), sheetLog: [...(o.sheets || [])].reverse(), sheetCost: SHEET_COST };
+  return { bal: earned - spent, earned, price: PRICE, shop: SHOP, ledger: o.ledger.slice(-200).reverse(), req: [...o.req].reverse(), runs, mk, gifts: o.gifts || [] };
 }
 
 export default async function handler(req, res) {
@@ -104,17 +102,6 @@ export default async function handler(req, res) {
     }
     // 엄마·아빠 확인 화면(어휘 등)에 들어갈 때 쓰는 PIN 확인 — 아무것도 바꾸지 않는다
     if (b.op === "pin") return res.status(pinOk(b.pin) ? 200 : 403).json({ ok: pinOk(b.pin) });
-    if (b.op === "sheet") {
-      const id = String(b.id || "").slice(0, 60);
-      if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ error: "bad-id" });
-      o.sheets = o.sheets || [];
-      if (o.sheets.some((x) => x.id === id)) return res.status(200).json({ ...view(o), already: true });   // 이미 연 곡은 다시 받지 않는다
-      const v = view(o);
-      if (v.bal < SHEET_COST) return res.status(400).json({ error: "not-enough", ...v });
-      o.sheets.push({ id, title: String(b.title || "").slice(0, 60), n: SHEET_COST, at: Date.now() });
-      await save(o);
-      return res.status(200).json(view(o));
-    }
     if (b.op === "redeem") {
       const v = view(o);
       const item = SHOP.find((x) => x.id === b.item) || SHOP[SHOP.length - 1];
