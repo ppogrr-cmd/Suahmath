@@ -261,7 +261,7 @@ function startRun(ids,kind){
   else{ const [a,b]=cs, extra=Math.random()<.5?{q:a.q[1],c:a}:{q:b.q[1],c:b};
     qs=shuffle([{q:a.q[0],c:a},{q:b.q[0],c:b},extra]) }
   qs=qs.map(x=>({...x,opts:x.q[0]==="m"?shuffle([x.q[2],...x.q[3].split("|")]):null}));
-  R={kind,cs,qs,step:0,right:0,ok:{}};
+  R={kind,cs,qs,step:0,right:0,ok:{},bad:[],base:qs.length};
   $("ms").hidden=false; document.body.style.overflow="hidden"; draw();
 }
 function closeRun(){ $("ms").hidden=true; document.body.style.overflow=""; R=null; render() }
@@ -282,25 +282,37 @@ function draw(){
     if($("bk")) $("bk").onclick=()=>{ R.step--; draw() };
     return }
   const qi=R.step-nC;
+  if(qi<R.qs.length&&R.qs[qi].rt&&R.right>=tgNeed()) return finish();   // 다시 풀기에서 기준을 채우면 바로 완료
   if(qi<R.qs.length){ const x=R.qs[qi], q=x.q, last=qi===R.qs.length-1;
     let pickH;
     if(q[0]==="o") pickH='<div class="ox" id="op"><button data-v="1">⭕<small>맞아요</small></button><button data-v="0">❌<small>아니에요</small></button></div>';
     else pickH='<div class="opts" id="op">'+x.opts.map(o=>'<button data-v="'+esc(o)+'">'+esc(o)+'</button>').join("")+'</div>';
-    $("mb").innerHTML='<div class="stepT">✅ 확인 퀴즈 '+(qi+1)+' / '+R.qs.length+'</div><div class="stepTip">방금 읽은 카드에서 나와요!</div>'+
+    $("mb").innerHTML='<div class="stepT">'+(x.rt?'🔁 다시 도전 · '+Math.max(0,tgNeed()-R.right)+'개 더 맞히면 완료':'✅ 확인 퀴즈 '+(qi+1)+' / '+R.base)+'</div><div class="stepTip">방금 읽은 카드에서 나와요!</div>'+
       '<div class="box"><span class="qhint">'+x.c.u.ic+' '+esc(x.c.t)+'</span><div class="qt">'+(q[0]==="o"?'O일까요, X일까요?<br>':'')+esc(q[1])+'</div>'+pickH+'<div id="wy"></div></div>'+
       '<button class="go" id="nx" hidden>'+(last?'완료 ▶':'다음 문제 ▶')+'</button>';
     let done=false;
     $("op").onclick=e=>{ const b=e.target.closest("button[data-v]"); if(!b||done) return; done=true;
       const ans=q[0]==="o"?String(q[2]):q[2], ok=b.dataset.v===ans;
       [...$("op").children].forEach(x=>{ if(x.dataset.v===ans) x.classList.add("ok"); else if(x===b) x.classList.add("no"); else x.classList.add("dim") });
-      if(ok){ R.right++; R.ok[x.c.id]=(R.ok[x.c.id]||0)+1 }
+      if(ok){ R.right++; R.ok[x.c.id]=(R.ok[x.c.id]||0)+1 } else R.bad.push(x);
       $("wy").innerHTML='<div class="why '+(ok?"ok":"no")+'"><b>'+(ok?'🎉 정답! 방금 읽은 거죠?':'괜찮아요! 정답은 '+(q[0]==="o"?(q[2]?"⭕":"❌"):'‘'+esc(q[2])+'’')+'')+'</b>💡 왜 그럴까? '+esc(q[4]||q[3])+'</div>';
       $("nx").hidden=false; $("nx").scrollIntoView({behavior:"smooth",block:"end"}) };
     $("nx").onclick=()=>{ R.step++; draw() };
     return }
   finish();
 }
+/* 미션 통과 기준: 확인 퀴즈 70% 이상 (3문제면 2문제). 모자라면 틀린 문제만 다시 풀어 채운다 */
+function tgNeed(){ return R.base===3?2:Math.ceil(R.base*0.7) }
 function finish(){
+  if(R.kind==="mission"&&R.right<tgNeed()&&R.bad.length){
+    const again=R.bad.splice(0);
+    $("mb").innerHTML='<div class="fin"><div class="big">💪</div><h2>조금만 더!</h2>'+
+      '<div class="sc">확인 퀴즈 '+R.right+' / '+R.base+' 맞힘</div>'+
+      '<p class="tip" style="font-size:16px">'+tgNeed()+'개 이상 맞혀야 미션 완료예요.<br><b>카드를 한 번 더 떠올리며 틀린 문제를 다시 풀어 봐요!</b></p>'+
+      '<button class="go" id="fin">틀린 문제 다시 풀기 ▶</button></div>';
+    $("fin").onclick=()=>{ R.qs=R.qs.concat(again.map(x=>({...x,rt:true,opts:x.opts?shuffle(x.opts.slice()):null}))); draw() };
+    return;
+  }
   const t=ymd(), now=Date.now();
   R.cs.forEach(c=>{ S.dn[c.id]={t:now,ok:R.ok[c.id]||0} });
   let reward=false;
@@ -311,7 +323,7 @@ function finish(){
   $("mProg").innerHTML=$("mProg").innerHTML.replace(/class="now"/g,'class="on"');
   $("mb").innerHTML='<div class="fin"><div class="big">'+(R.kind==="mission"?"🏅":"⭐")+'</div><h2>'+
     (R.kind==="mission"?'오늘 미션 완료 ✓':R.kind==="practice"?'카드 탐구 완료!':'한 번 더 탐구 완료!')+'</h2>'+
-    '<div class="sc">확인 퀴즈 '+R.right+' / '+R.qs.length+' 맞힘</div>'+
+    '<div class="sc">확인 퀴즈 '+Math.min(R.right,R.base)+' / '+R.base+' 맞힘</div>'+
     (R.kind==="mission"?'<div class="stamp">🔥 '+st+'일 연속 · 사탕 +1 🍬</div>':'')+
     '<p class="tip">'+R.cs.map(c=>c.u.ic+' '+esc(c.t)).join('<br>')+'</p>'+
     '<button class="go" id="fin">탐구 홈으로</button></div>';

@@ -475,6 +475,8 @@
   .k-in label{font-weight:800;font-size:14px;color:#596080;white-space:nowrap}
   .k-in input{flex:1;min-width:0;border:2px solid #d5def0;border-radius:14px;padding:10px 12px;font-size:19px;font-family:inherit;background:#fbfcff}
   .k-in input:focus{outline:0;border-color:#4f7cff}
+  .k-in input.need{border-color:#fa5252;animation:kshake .3s 2}
+  @keyframes kshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   .k-in small{display:block}
   .k-insub{font-size:12px;color:#8a90a8;margin-top:5px}
   .k-tools{display:flex;gap:8px;margin-top:12px}
@@ -2044,6 +2046,8 @@ function mergeG(a,b){
   else if(!!a.mDone!==!!b.mDone) win=a.mDone?a:b;
   else win=(a.mI||0)>=(b.mI||0)?a:b;
   o.mDay=win.mDay; o.mIds=win.mIds; o.mI=win.mI; o.mDone=win.mDone;
+  // 미션에서 맞힌 문제: 같은 날이면 두 기기 것을 합친다 (통과 기준 70%에 쓰임)
+  if(ma===mb){ var ok={}; (a.mOk||[]).concat(b.mOk||[]).forEach(function(x){ ok[x]=1 }); o.mOk=(win.mIds||[]).filter(function(x){ return ok[x] }) } else o.mOk=win.mOk||[];
   // 연속 기록: 더 최근에 미션을 끝낸 쪽
   var la=dnum(a.lastDay), lb=dnum(b.lastDay);
   if(la!==lb){ var w=la>lb?a:b; o.lastDay=w.lastDay; o.streak=w.streak||0 }
@@ -2677,7 +2681,7 @@ var UNITLOOK={"곱셈":["×","#5c7cfa","#4263eb"],"나눗셈":["÷","#4f9dff","#
   "규칙 찾기":["⋯","#66d9e8","#1098ad"],"분수의 덧셈과 뺄셈":["+½","#da77f2","#ae3ec9"],
   "삼각형":["△","#ff922b","#e8590c"],"소수의 덧셈과 뺄셈":["0.1","#4dabf7","#1c7ed6"],"사각형":["▱","#94d82d","#5c940d"],
   "꺾은선그래프":["📈","#f783ac","#d6336c"],"다각형":["⬠","#9775fa","#6741d9"]};
-var MIS_N=10, REWARD=10, kTab="home", kClosetTab="all", S=null;
+var MIS_N=10, MIS_PASS=0.7, REWARD=10, kTab="home", kClosetTab="all", S=null;
 
 function G(){
   if(!prog._g) prog._g={coins:20,inv:[],v:2,streak:0,lastDay:"",mDay:"",mIds:[],mI:0,mDone:false,last:0};
@@ -2736,10 +2740,16 @@ function pickSet(n,unit,avoid){
 function ensureMission(){
   var g=G();
   if(g.mDay!==dayStr(0)||!g.mIds||!g.mIds.length){
-    g.mDay=dayStr(0); g.mIds=pickSet(MIS_N); g.mI=0; g.mDone=false; saveProg();
+    g.mDay=dayStr(0); g.mIds=pickSet(MIS_N); g.mI=0; g.mDone=false; g.mOk=[]; saveProg();
   }
 }
 
+/* 미션 통과 기준: 오늘 미션 문제 중 70% 이상을 '힌트 없이 첫 시도에' 맞혀야 완료.
+   모자라면 틀린 문제만 다시 풀어(재도전) 맞힐 때마다 채워 간다. */
+function misNeed(){ var g=G(); return Math.ceil((g.mIds||[]).length*MIS_PASS) }
+function misOk(){ var g=G(), ids=g.mIds||[]; return (g.mOk||[]).filter(function(x){ return ids.indexOf(x)>=0 }).length }
+function misLeft(){ var g=G(), ok=g.mOk||[]; return (g.mIds||[]).filter(function(x){ return ok.indexOf(x)<0 && byId(x) }) }
+function misRetry(){ return !G().mDone && (G().mI||0)>=(G().mIds||[]).length && (G().mIds||[]).length>0 }
 function renderKid(){
   try{ vSeed() }catch(e){}
   if($("kidHome").classList.contains("hidden")) return;
@@ -2749,15 +2759,16 @@ function renderKid(){
   $("kStreak").textContent="🔥 "+streakNow()+"일";
   var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, md=g.mDone?tot:done, td=logRange(0,0);
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
-  $("kBubble").textContent=!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":
+  var rt=misRetry(), need=misNeed(), okn=misOk();
+  $("kBubble").textContent=!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
     (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":sn>=2?sn+"일째 이어 오고 있어":"수아야, 오늘도 해볼까?");
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
   function ms(lb,v,gl){ return '<div class="ms '+(v>=gl?"ok":"")+'"><div class="n">'+Math.min(v,gl)+'<span>/'+gl+'</span></div><div class="lb">'+lb+'</div></div>' }
-  $("kMiss").innerHTML=ms("미션 문제",md,tot||MIS_N)+ms("맞힌 문제",td.r||0,tot||MIS_N)+ms("⭐ 정복",td.c||0,1);
+  $("kMiss").innerHTML=ms("미션 문제",md,tot||MIS_N)+ms("미션 맞힘",g.mDone?Math.max(okn,need):okn,need||Math.ceil(MIS_N*MIS_PASS))+ms("⭐ 정복",td.c||0,1);
   var wk=""; for(var i=-6;i<=0;i++){ var L=(g.log||{})[dayStr(i)]; wk+='<i class="'+(L&&L.s?"on":"")+'"></i>' }
   $("kStk").innerHTML='<b><em>'+sn+'</em>일 연속</b><span>최고 '+Math.max(g.best||0,sn)+'일</span><span class="wk">'+wk+'</span>';
-  $("kGo").textContent=g.mDone?"한 세트 더":(done?"이어서 풀기":"미션 시작");
+  $("kGo").textContent=g.mDone?"한 세트 더":rt?"틀린 문제 다시 풀기 ("+(need-okn)+"개 더)":(done?"이어서 풀기":"미션 시작");
   $("kGo").disabled=!tot;
   renderShort();
   var gr=all.filter(function(it){ return it.lamp==="green" }).length, totAll=all.length;
@@ -3047,6 +3058,7 @@ $("kGo").onclick=function(){
   ensureMission(); var g=G();
   if(g.mDone) return startSet(pickSet(MIS_N),"extra");
   if(!g.mIds.length) return toast("풀 문제가 없어요!");
+  if(misRetry()) return startSet(misLeft(),"mretry");
   startSet(g.mIds,"daily");
 };
 $("kAgain").onclick=function(){
@@ -3236,6 +3248,11 @@ function verdictWrong(it){
 $("kCheck").onclick=function(){
   var it=byId(S.ids[S.i]); if(!it) return;
   var v=($("kIn")&&$("kIn").value||"").trim();
+  if(!v && (ansCheckable(it) || !(PAD&&PAD.n()>0))){   // 대충 넘기기 막기: 답을 쓰거나(스스로 채점 문제는 연습장에 풀어도 됨) 해야 확인
+    toast(ansCheckable(it)?"✏️ 내 답을 먼저 써야 확인할 수 있어요":"✏️ 내 답을 쓰거나 연습장에 풀어야 확인할 수 있어요");
+    var ki=$("kIn"); if(ki){ ki.focus(); ki.classList.add("need"); setTimeout(function(){ ki.classList.remove("need") },900) }
+    return;
+  }
   if(v&&ansCheckable(it)){ QS.auto=true; return ansMatch(v,it.ans)?verdictRight(it):verdictWrong(it) }
   QS.auto=false;   // 스스로 채점: 정답을 보여 주고 고르게
   $("kA").classList.remove("hidden"); dock(2);
@@ -3253,6 +3270,7 @@ function commit(kind){
   logAdd("s");
   if(it){
     if(kind==="first"){ logAdd("r");
+      if(S.kind==="daily"||S.kind==="mretry"){ var gg=G(); gg.mOk=gg.mOk||[]; if(gg.mOk.indexOf(it.id)<0) gg.mOk.push(it.id) }
       if(it.lamp==="again"){ G().comeback=(G().comeback||0)+1 }
       if(it.lamp==="green"){ setState(it,{status:"done"}); logAdd("c"); toast("⭐ 정복! 별을 하나 모았어요") } else if(it.lamp!=="done"){ setState(it,{status:"known"}) }
       S.right++;
@@ -3265,6 +3283,7 @@ function commit(kind){
 function nextQ(){
   S.i++;
   if(S.kind==="daily"){ G().mI=S.i; saveG() }
+  if(S.kind==="mretry"&&misOk()>=misNeed()){ S.ids=S.ids.slice(0,S.i); return finishSet() }   // 다시 풀기에서 기준을 채우면 바로 완료
   if(S.i>=S.ids.length) return finishSet();
   renderQ();
 }
@@ -3272,7 +3291,9 @@ $("kQuit").onclick=function(){ closeMis() };
 function closeMis(){ $("kCC").classList.add("hidden"); $("kMis").classList.add("hidden"); document.body.style.overflow=""; S=null; renderKid() }
 function finishSet(){
   var g=G(), bonus=0, msg="";
-  if(S.kind==="daily"){
+  var fail=false;
+  if((S.kind==="daily"||S.kind==="mretry")&&!g.mDone&&misOk()<misNeed()){ fail=true; g.mI=g.mIds.length }
+  if((S.kind==="daily"||S.kind==="mretry")&&!fail){
     if(!g.mDone){
       g.mDone=true; var t=dayStr(0);
       if(g.lastDay===dayStr(-1)) g.streak=(g.streak||0)+1; else if(g.lastDay!==t) g.streak=1;
@@ -3290,12 +3311,25 @@ function finishSet(){
       msg="🔥 불꽃 살렸다! "+g.streak+"일 연속";
     }
   }
+  if(fail){
+    saveG();
+    var okn=misOk(), need=misNeed(), left=misLeft();
+    $("kCBox").innerHTML='<h3 class="jua">조금만 더! 💪</h3><p>오늘 미션 '+g.mIds.length+'문제 중 맞힌 문제</p>'+
+      '<div class="big2">'+okn+' <span style="font-size:22px;color:#7a8099">/ '+g.mIds.length+'</span></div>'+
+      '<p style="font-weight:800;color:#e8590c">'+need+'개 이상 맞혀야 미션 완료예요.<br>틀린 문제를 다시 풀어서 <b>'+(need-okn)+'개</b>만 더 맞혀 봐요!</p>'+
+      '<p style="font-size:13px;color:#7a8099">힌트 없이 처음에 맞혀야 맞힌 걸로 세요.</p>'+
+      '<button class="k-go" id="kRetryGo">틀린 문제 다시 풀기 ▶</button><button class="k-ghost" id="kToHome">나중에 할게요</button>';
+    $("kCele").classList.remove("hidden");
+    $("kRetryGo").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); startSet(left,"mretry") };
+    $("kToHome").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); kGoTab("home") };
+    return;
+  }
   if(S.right===S.ids.length&&S.ids.length>=5) g.perfect=(g.perfect||0)+1;
   var nb=newBadges();
   saveG();
   var cols=["#3bc9db","#ffbf2e","#4f9dff","#34c38f","#9d7bff"], conf="";
   for(var i=0;i<28;i++) conf+='<i class="k-conf" style="left:'+(Math.random()*100)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s"></i>';
-  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":S.kind==="notebk"?"📒 오답노트 "+S.ids.length+"문제 끝!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
+  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"||S.kind==="mretry"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":S.kind==="notebk"?"📒 오답노트 "+S.ids.length+"문제 끝!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
     '<div class="big2">'+S.right+' <span style="font-size:22px;color:#7a8099">/ '+S.ids.length+'</span></div>'+(msg?'<p style="color:#e8590c;font-weight:800">'+msg+'</p>':'')+(nb.length?'<div class="k-newb">새 배지! '+nb.map(function(b){ return b[1]+' '+b[2] }).join(' · ')+'</div>':'')+
     (S.kind==="exam"?(EX&&EX.pos<EX.q.length?'<p>이 단원에 '+(EX.q.length-EX.pos)+'문제가 더 있어요</p><button class="k-go" id="kExNext">다음 '+Math.min(EX_N,EX.q.length-EX.pos)+'문제 ▶</button>':'<p>🎉 이 단원 문제를 모두 풀었어요!</p>')+'<button class="k-ghost" id="kExBack">시험 준비로</button>'
     :'<button class="k-go" id="kToCloset">내 기록 보기 📊</button><button class="k-ghost" id="kToHome">홈으로</button>');

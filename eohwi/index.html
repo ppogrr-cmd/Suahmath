@@ -401,7 +401,7 @@ function startDay(di){
   let steps=d.steps.slice();
   const ml=missList().filter(w=>{ const m=S.miss[w]; return ymd(m.t)<ymd() });
   if(ml.length) steps=[{ty:"warm",t:"시작 전에 30초 복습",tip:"어제까지 틀린 낱말을 소리 내어 읽어 봐요",words:ml.slice(0,8)}].concat(steps);
-  R={wk,di,d,steps,si:0,ok:0,tot:0,missed:new Set()};
+  R={wk,di,d,steps,si:0,ok:0,tot:0,missed:new Set(),fixed:new Set()};
   $("ms").hidden=false; document.body.style.overflow="hidden"; step();
 }
 function startReview(){
@@ -510,10 +510,10 @@ function choose(s){
     Array.prototype.forEach.call($("op").querySelectorAll("button"),b=>b.onclick=()=>{
       if(over) return;
       if(b.dataset.o===ans){ over=true; b.classList.add("ok"); if($("bk")) $("bk").classList.add("fill");
-        if(first){ R.ok++; hit(key) } R.tot++;
+        if(first){ R.ok++; hit(key); if(s.rt) R.fixed.add(key) } if(!s.rt) R.tot++;
         $("fb").className="fb ok"; $("fb").textContent=first?"딩동댕! 👏":"맞았어요!";
         if(!s.def&&!s.rev) say(q[0].replace("___",ans)); else say(s.rev?ans:q[0]+". "+ans);
-        setTimeout(()=>{ if(i<s.q.length-1){ i++; draw() } else next() },1500);
+        setTimeout(()=>{ if(i<s.q.length-1&&!(s.rt&&R.ok>=Math.ceil(R.tot*0.7))){ i++; draw() } else next() },1500);
       }else{ b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); if(first){ first=false; miss(key) }
         $("fb").className="fb no"; $("fb").textContent="다시 골라 봐요!" }
     });
@@ -679,7 +679,25 @@ function family(s){
 /* 끝 */
 function finish(){
   prog();
-  const sc=R.tot?Math.round(R.ok/R.tot*100):100;
+  /* 통과 기준: 한 번에 맞힌 문제가 70% 이상이어야 Day 완료. 모자라면 틀린 낱말만 다시 골라 채운다 */
+  if(!R.review&&R.tot){
+    const need=Math.ceil(R.tot*0.7);
+    if(R.ok<need){
+      R.fixed=R.fixed||new Set();
+      const ws=[...R.missed].filter(w=>GL[w]&&!R.fixed.has(w)), pool=Object.keys(GL);
+      if(ws.length){
+        const q=shuffle(ws).map(w=>{ const g=GL[w], same=pool.filter(x=>x!==w&&GL[x].k===g.k), other=pool.filter(x=>x!==w);
+          return [g.m,w].concat(shuffle(same.length>=3?same:other).slice(0,3)) });
+        $("mb").innerHTML='<div class="fin"><div class="big">💪</div><h2>조금만 더!</h2>'+
+          '<div class="sc">한 번에 맞힌 문제 '+R.ok+' / '+R.tot+'</div>'+
+          '<p class="tip" style="font-size:16px">'+need+'개 이상 맞혀야 Day 완료예요.<br><b style="color:#d9480f">틀린 낱말을 다시 풀어서 '+(need-R.ok)+'개만 더 맞혀 봐요!</b></p>'+
+          '<button class="go" id="nx">틀린 낱말 다시 풀기 ▶</button></div>';
+        $("nx").onclick=()=>{ R.steps.push({ty:"choose",t:"틀린 낱말 다시 풀기",tip:"뜻에 맞는 낱말을 골라요 · "+(need-R.ok)+"개 더 맞히면 완료",rev:1,rt:1,q}); next() };
+        return;
+      }
+    }
+  }
+  const sc=R.tot?Math.min(100,Math.round(R.ok/R.tot*100)):100;
   const missed=[...R.missed];
   let msg;
   if(R.review){ msg="다시 보기 끝!"; }
@@ -692,7 +710,7 @@ function finish(){
   }
   save();
   $("mb").innerHTML='<div class="fin"><div class="big">'+(sc>=90?'🏆':(sc>=70?'🌟':'💪'))+'</div><h2>'+msg+'</h2>'+
-    (R.tot?'<div class="sc">한 번에 맞힌 문제 '+R.ok+' / '+R.tot+'</div>':'')+
+    (R.tot?'<div class="sc">맞힌 문제 '+Math.min(R.ok,R.tot)+' / '+R.tot+'</div>':'')+
     (missed.length?'<div class="box" style="text-align:left"><b>다시 볼 낱말</b><div class="chips">'+missed.map(w=>'<span class="miss">'+esc(w)+'</span>').join("")+'</div><p class="tip">틀린 낱말은 내일 시작할 때 30초만 다시 읽어요. 홈의 ‘다시 보기 퀴즈’로 맞히면 사라져요.</p></div>'
       :'<p class="tip" style="font-size:16px">틀린 낱말 없이 다 맞혔어요! 정말 멋져요 👏</p>')+
     '<button class="go" id="nx">홈으로</button></div>';

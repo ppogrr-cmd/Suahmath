@@ -71,6 +71,7 @@ function mergeG(a,b){
   else if(!!a.mDone!==!!b.mDone) win=a.mDone?a:b;
   else win=(a.mI||0)>=(b.mI||0)?a:b;
   o.mDay=win.mDay; o.mIds=win.mIds; o.mI=win.mI; o.mDone=win.mDone;
+  if(ma===mb){ const ok={}; (a.mOk||[]).concat(b.mOk||[]).forEach((x)=>{ ok[x]=1 }); o.mOk=(win.mIds||[]).filter((x)=>ok[x]) } else o.mOk=win.mOk||[];
   // 연속 기록: 더 최근에 미션을 끝낸 쪽
   var la=dnum(a.lastDay), lb=dnum(b.lastDay);
   if(la!==lb){ var w=la>lb?a:b; o.lastDay=w.lastDay; o.streak=w.streak||0 }

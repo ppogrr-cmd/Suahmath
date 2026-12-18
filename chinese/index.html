@@ -845,6 +845,13 @@ function rollDay(){
 }
 function curStreak(){ return (streak.last===ymd()||streak.last===dayAdd(-1)) ? streak.n : 0; }
 /* 보상: 오늘 미션을 끝냈으면 코인 받기 (같은 날은 한 번만) */
+/* 미션 통과 기준: 오늘 문장의 70% 이상을 ⭐⭐ 이상으로 읽어야 완료. 모자라면 ⭐ 하나짜리만 다시 읽는다 */
+const zhToday=id=>stars[id]&&stars[id].d===ymd();
+function zhNeed(){ return Math.ceil(daily.ids.length*0.7) }
+function zhGood(){ return daily.ids.filter(id=>zhToday(id)&&(stars[id].s||0)>=2).length }
+function zhRead(){ return daily.ids.filter(zhToday).length }
+function zhWeak(){ return daily.ids.filter(id=>!(zhToday(id)&&(stars[id].s||0)>=2)) }
+function zhRetry(){ return !daily.stamp && daily.ids.length>0 && zhRead()>=daily.ids.length && zhGood()<zhNeed() }
 function zhEarn(){ if(daily.stamp && daily.d===ymd() && window.rewardEarn) rewardEarn("zh", ymd(), (streak.days||[]).filter(x=>x<ymd())); }
 function stampDay(){
   if(daily.stamp) return; daily.stamp=true;
@@ -1091,8 +1098,15 @@ function renderRead(){
   const el=document.getElementById("rdIn"), n=R.ids.length;
   let bar=""; for(let i=0;i<n;i++) bar+=`<i class="${i<R.i?"on":""} ${i===R.i?"now":""}"></i>`;
   const top=`<div class="top"><button class="x" data-a="close" aria-label="닫기">✕</button><div class="pbar" style="grid-template-columns:repeat(${n},1fr)">${bar}</div></div>`;
+  if(R.i>=n && (R.kind==="daily"||R.kind==="zrt") && zhRetry()){
+    el.innerHTML=top+`<div class="fin"><div class="big2">💪</div><h2>조금만 더!</h2>
+      <p>오늘 ${daily.ids.length}문장 중 ⭐⭐ 이상이 <b>${zhGood()}문장</b>이에요.<br>${zhNeed()}문장 이상 ⭐⭐로 읽어야 미션 완료예요.</p>
+      <p style="color:#e8590c;font-weight:800">⭐ 하나짜리 문장을 다시 읽어서 ${zhNeed()-zhGood()}문장만 더 채워 봐요!</p>
+      <div class="btns"><button class="sub" data-a="close">나중에 할게요</button><button class="main" data-a="zrt">다시 읽기 ▶</button></div></div>`;
+    return;
+  }
   if(R.i>=n){
-    const daily1=R.kind==="daily";
+    const daily1=R.kind==="daily"||R.kind==="zrt";
     el.innerHTML=top+`<div class="fin"><div class="big2">🎉</div><h2>${daily1?"오늘 중국어 끝!":"다 읽었어요!"}</h2>
       <p>${n}문장을 소리 내어 읽었어요.${daily1?`<br>🔥 ${curStreak()}일 연속`:""}</p>
       <div class="btns"><button class="sub" data-a="close">홈으로</button><button class="main" data-a="again">한 번 더 ▶</button></div></div>`;
@@ -1172,7 +1186,7 @@ function rateNow(s, my){
 function doneStar(s, n){
   R.star=n; stars[s.id]={...(stars[s.id]||{}), s:n, t:Date.now(), d:ymd()};
   rd[s.id]=(rd[s.id]||0)+1;
-  if(R.kind==="daily"){ daily.n=R.ids.filter(id=>stars[id]&&stars[id].d===ymd()).length; if(daily.n>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0); } }
+  if(R.kind==="daily"||R.kind==="zrt"){ daily.n=zhRead(); if(daily.n>=daily.ids.length&&zhGood()>=zhNeed()){ stampDay(); setTimeout(zhEarn,0); } }
   save(); push(); setRec("rate");
   doTxt(n===3?"완벽해요! 🎉":n===2?"좋아요! 조금만 더 연습해요 👍":"괜찮아요, 다시 읽어 봐도 좋아요 💪");
   document.getElementById("btns").classList.remove("lock");
@@ -1181,6 +1195,7 @@ document.getElementById("rd").addEventListener("click",e=>{
   const b=e.target.closest("[data-a]"); if(!b){ if(e.target.closest("#ko")){ showKo=true; store.set("ko",true); document.getElementById("ko").classList.remove("hide"); } return; }
   const a=b.dataset.a, s=R && byId(R.ids[R.i]);
   if(a==="close") return closeRead();
+  if(a==="zrt") return openRead(zhWeak(),"zrt","다시 읽기");
   if(a==="again"){ const ids=R.kind==="daily" ? R.ids : R.ids; R={...R, i:0, kind: R.kind==="daily"?"more":R.kind}; return renderRead(); }
   if(a==="replay" && s){ const my=++tok; stopSound(); return karaoke(s,0.75,my); }
   if(a==="slow" && s){ const my=++tok; stopSound(); return karaoke(s,0.55,my); }
@@ -1237,7 +1252,7 @@ function renderHome(){
   const n=daily.ids.length, done=Math.min(daily.n,n);
   let cells=""; for(let i=0;i<n;i++) cells+=`<i class="${i<done?"on":""} ${i===done&&!daily.stamp?"now":""}"></i>`;
   let wk=""; for(let i=-6;i<=0;i++) wk+=`<i class="${(streak.days||[]).includes(dayAdd(i))?"on":""}"></i>`;
-  const label = daily.stamp ? "한 번 더 읽기" : done ? `이어서 읽기 ▶ (${done}/${n})` : "시작하기 ▶";
+  const label = daily.stamp ? "한 번 더 읽기" : zhRetry() ? `⭐ 하나짜리 다시 읽기 ▶ (${zhNeed()-zhGood()}문장 더)` : done ? `이어서 읽기 ▶ (${done}/${n})` : "시작하기 ▶";
   const readN=SENT.filter(s=>rd[s.id]).length, pc=Math.round(readN/SENT.length*100);
   // 교재 → 과
   const books=[...new Set(SENT.map(s=>s.b||"교재"))];
@@ -1268,6 +1283,7 @@ document.getElementById("home").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
   if(g){
     if(daily.stamp) return openRead(daily.ids,"more","한 번 더");
+    if(zhRetry()) return openRead(zhWeak(),"zrt","다시 읽기");
     return openRead(daily.ids,"daily","오늘의 문장");
   }
   if(e.target.closest("[data-pa]")) return openPa();
