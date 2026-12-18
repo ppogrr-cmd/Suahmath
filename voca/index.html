@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/voca/sko.js?v=4"></script>
+<script src="/voca/sko.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3243,7 +3243,47 @@ const WORDS = [
   {id:"etc-jail", w:"jail", m:"감옥", s:"\"Put him in **jail**!\"", b:"기타자료", l:"The Diligent Raccoon", p:""},
   {id:"etc-catch", w:"catch", m:"잡다", s:"\"How were you able to **catch** him?\"", b:"기타자료", l:"The Diligent Raccoon", p:""},
   {id:"etc-diligence", w:"diligence", m:"부지런함, 성실함", s:"\"But **diligence** is the most important thing!\"", b:"기타자료", l:"The Diligent Raccoon", p:""},
-  {id:"etc-remain", w:"remain", m:"계속 ~이다, 남다", s:"The diligent raccoon **remains** the kingdom's flower keeper.", b:"기타자료", l:"The Diligent Raccoon", p:""}
+  {id:"etc-remain", w:"remain", m:"계속 ~이다, 남다", s:"The diligent raccoon **remains** the kingdom's flower keeper.", b:"기타자료", l:"The Diligent Raccoon", p:""},
+  {id:"etc-well", w:"well", m:"우물", s:"Deep in a **well**, there live two frogs.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-have-never-p-p", w:"have never p.p.", m:"한 번도 ~한 적이 없다", s:"They **have never left** the well.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-fall-from", w:"fall from", m:"~에서 떨어지다", s:"One day, something **falls from** the sky.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-soft", w:"soft", m:"부드러운, 푹신한", s:"It's something big and **soft**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-warm", w:"warm", m:"따뜻한", s:"\"Is it a **warm** blanket?\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-cape", w:"cape", m:"망토", s:"\"Is it a cool **cape**?\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-cloth", w:"cloth", m:"천, 옷감", s:"\"I think someone lost this **cloth**.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-lose", w:"lose", m:"잃어버리다", s:"\"I think someone **lost** this cloth.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-useful", w:"useful", m:"쓸모 있는, 유용한", s:"\"But it's so **useful**.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-give-back", w:"give back", m:"돌려주다", s:"\"Let's not **give** it **back** to its owner.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-owner", w:"owner", m:"주인", s:"\"Let's not give it back to its **owner**.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-sounds-good-to-me", w:"Sounds good to me.", m:"좋아, 찬성이야", s:"\"**Sounds good to me**!\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-a-few-days-later", w:"a few days later", m:"며칠 뒤에", s:"**A few days later**, something falls on Fred's head.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-round", w:"round", m:"둥근", s:"It's something **round** and flat.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-flat", w:"flat", m:"납작한, 평평한", s:"It's something round and **flat**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-yummy-mw", w:"yummy", m:"맛있는", s:"\"Is it a **yummy** candy?\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-mirror", w:"mirror", m:"거울", s:"\"Is it a **mirror**?\" Frida asks.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-useless", w:"useless", m:"쓸모없는", s:"\"It's **useless**!\" Fred says.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-chunk", w:"chunk", m:"덩어리", s:"Another useless **chunk** of metal falls again the next day.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-metal", w:"metal", m:"금속, 쇠", s:"The chunks of **metal** keep falling and falling.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-the-day-after", w:"the day after", m:"그다음 날", s:"Another one falls again the next day and **the day after**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-angry", w:"angry", m:"화난", s:"\"I think the sky is **angry**.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-get-out-of", w:"get ... out of", m:"~을 …밖으로 꺼내다", s:"\"But how can we **get** it **out of** the well?\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-as-high-as-they-can", w:"as high as they can", m:"할 수 있는 한 높이", s:"First, they jump **as high as they can**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-work", w:"work", m:"효과가 있다, 잘 되다", s:"But it doesn't **work**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-throw", w:"throw", m:"던지다", s:"Then, they **throw** the cloth as high as they can.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-either", w:"either", m:"(부정문에서) ~도", s:"But that doesn't work **either**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-idea", w:"idea", m:"생각, 아이디어", s:"Suddenly, Frida has a great **idea**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-plan", w:"plan", m:"계획", s:"\"Aha! I have a **plan**.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-stack", w:"stack", m:"쌓다", s:"They **stack** the chunks of metal.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-pile", w:"pile", m:"더미", s:"Then Frida climbs to the top of the **pile**.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-point-at", w:"point at", m:"~을 가리키다", s:"Fred says, **pointing at** the lumps on his head.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-lump", w:"lump", m:"혹", s:"Fred says, pointing at the **lumps** on his head.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-reach", w:"reach", m:"~에 닿다, 이르다", s:"Finally, she **reaches** the top of the well.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-a-moment-later", w:"a moment later", m:"잠시 뒤에", s:"**A moment later**, a girl runs toward the well.", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-must-be", w:"must be", m:"~임에 틀림없다", s:"\"Mom! This **must be** a magic well!\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-make-a-wish", w:"make a wish", m:"소원을 빌다", s:"\"I **made a wish**.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-coin", w:"coin", m:"동전", s:"\"I threw a **coin** into the well every day.\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-handkerchief", w:"handkerchief", m:"손수건", s:"\"And it finally gave me back my **handkerchief**!\"", b:"기타자료", l:"The Magic Well", p:""},
+  {id:"etc-come-true", w:"come true", m:"(꿈·소원이) 이루어지다", s:"\"My wish **came true**!\"", b:"기타자료", l:"The Magic Well", p:""}
 ];
 
 /* ---------- 저장소 (localStorage, 실패 시 메모리) ---------- */
