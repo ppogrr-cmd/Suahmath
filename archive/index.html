@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f0fc">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="icon" href="/apple-touch-icon.png?v=4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study">
+<title>Study · 아카이브</title>
+<script src="/nav.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--ink:#1f2a4d;--soft:#6b7390;--line:#eedcf5;--tint:#f8f0fc;--write:#1c7ed6;--draw:#e64980;--make:#f08c00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;padding:0}
+body{min-height:100dvh;background:linear-gradient(180deg,#f8f0fc 0%,#fdf8ff 50%,#fff 100%);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+.jua{font-family:"Jua";font-weight:400}
+.subjbar{max-width:1100px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
+
+<style>
+.hero{background:linear-gradient(135deg,var(--subj,#9c36b5),var(--subj-l,#da77f2));color:#fff;border-radius:26px;padding:20px 22px;margin:6px 0 14px;box-shadow:0 10px 26px rgba(134,46,156,.25);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.hero h1{margin:0;font-size:30px;line-height:1.1}
+.hero p{margin:6px 0 0;font-size:14.5px;opacity:.92}
+.hero .cnt{margin-left:auto;display:flex;gap:8px}
+.hero .cnt div{background:rgba(255,255,255,.2);border-radius:16px;padding:8px 12px;text-align:center;min-width:64px}
+.hero .cnt b{display:block;font-size:22px;font-family:Jua}
+.hero .cnt small{font-size:12px;opacity:.9}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chips button{border:0;background:#fff;border-radius:99px;padding:9px 15px;font-weight:800;font-size:15px;box-shadow:0 2px 8px rgba(31,42,77,.08);min-height:42px}
+.chips button.on{background:var(--subj,#9c36b5);color:#fff}
+.month{font-family:Jua;font-size:20px;margin:18px 4px 10px;color:var(--subj-d,#4a1a57)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:12px}
+.card{border:0;padding:0;background:#fff;border-radius:18px;overflow:hidden;text-align:left;box-shadow:0 3px 12px rgba(31,42,77,.08);display:flex;flex-direction:column}
+.card .pic{aspect-ratio:1;background:#f3eaf7;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.card .pic img{width:100%;height:100%;object-fit:cover}
+.card .pic .txt{padding:14px;font-size:13.5px;line-height:1.55;color:#4b4f66;align-self:stretch;overflow:hidden;white-space:pre-wrap;background:repeating-linear-gradient(#fffdf6 0 25px,#e9e4d6 25px 26px);width:100%}
+.card .pic .more{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;font-size:12px;font-weight:800;padding:2px 8px}
+.card .meta{padding:9px 11px 11px}
+.card .t{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .d{font-size:12.5px;color:var(--soft);margin-top:2px;display:flex;gap:6px;align-items:center}
+.kb{font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 7px;color:#fff}
+.kb.write{background:var(--write)}.kb.draw{background:var(--draw)}.kb.make{background:var(--make)}
+.empty{text-align:center;color:var(--soft);padding:40px 10px;font-size:15px;line-height:1.7}
+.fab{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));border:0;background:var(--subj,#9c36b5);color:#fff;font-family:Jua;font-size:20px;border-radius:99px;padding:14px 26px;box-shadow:0 10px 24px rgba(134,46,156,.35);z-index:5;min-height:52px}
+</style>
+<main class="wrap">
+  <section class="hero">
+    <div><h1 class="jua">🗂️ 수아의 아카이브</h1><p>수아가 쓴 글, 그린 그림, 만든 작품을 날짜별로 모아 둬요.</p></div>
+    <div class="cnt" id="cnt"></div>
+  </section>
+  <div class="chips" id="chips"></div>
+  <div id="list"><div class="empty">불러오는 중…</div></div>
+</main>
+<button class="fab" id="add">＋ 새 작품 남기기</button>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(24,16,40,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92dvh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:24px}}
+.sheet h2{margin:0 0 12px;font-family:Jua;font-weight:400;font-size:24px}
+.f{margin-bottom:12px}
+.f label{display:block;font-weight:800;font-size:14px;margin-bottom:6px;color:#4b4f66}
+.f input[type=text],.f input[type=date],.f textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;background:#fff}
+.f textarea{min-height:110px;resize:vertical;line-height:1.6}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;font-weight:800;font-size:15px;min-height:46px}
+.seg button.on{border-color:transparent;color:#fff}
+.seg button.on[data-k=write]{background:var(--write)}.seg button.on[data-k=draw]{background:var(--draw)}.seg button.on[data-k=make]{background:var(--make)}
+.picks{display:flex;gap:8px;flex-wrap:wrap}
+.picks .pv{width:84px;height:84px;border-radius:12px;overflow:hidden;position:relative;background:#f3eaf7}
+.picks .pv img{width:100%;height:100%;object-fit:cover}
+.picks .pv button{position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:26px;padding:0}
+.picks .addp{width:84px;height:84px;border-radius:12px;border:2px dashed #d8b7e6;background:#fcf7fe;color:var(--subj,#9c36b5);font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.picks .addp b{font-size:24px;line-height:1}
+.row{display:flex;gap:8px;margin-top:6px}
+.row button{flex:1;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;background:#f1f3f5;min-height:50px}
+.row .ok{background:var(--subj,#9c36b5);color:#fff}
+.row .ok:disabled{opacity:.6}
+.msg{color:#c2255c;font-weight:700;font-size:14px;min-height:20px;margin-top:6px}
+.hint{font-size:12.5px;color:var(--soft);margin-top:4px}
+</style>
+<div class="ov" id="formOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+    <h2 id="fTitle">새 작품 남기기</h2>
+    <div class="f"><label>어떤 작품이에요?</label>
+      <div class="seg" id="fKind"><button data-k="write">✏️ 글</button><button data-k="draw">🎨 그림</button><button data-k="make">🧩 만들기</button></div></div>
+    <div class="f"><label for="fName">제목</label><input type="text" id="fName" maxlength="60" placeholder="예: 우리 집 고양이"></div>
+    <div class="f"><label for="fDate">만든 날</label><input type="date" id="fDate"></div>
+    <div class="f" id="fPicsBox"><label>사진 (최대 4장)</label>
+      <div class="picks" id="fPics"></div>
+      <input type="file" id="fFile" accept="image/*" multiple hidden>
+      <div class="hint">그림·만들기·손글씨는 사진으로 찍어 올려요.</div></div>
+    <div class="f"><label for="fText">글 (선택)</label><textarea id="fText" placeholder="수아가 쓴 글을 그대로 옮겨 적어도 좋아요."></textarea></div>
+    <div class="f"><label for="fMemo">한마디 (선택)</label><input type="text" id="fMemo" maxlength="400" placeholder="예: 학교 미술 시간에 그렸어요"></div>
+    <div class="msg" id="fMsg"></div>
+    <div class="row"><button id="fCancel">닫기</button><button class="ok" id="fSave">저장하기</button></div>
+  </div>
+</div>
+
+<style>
+.view{position:fixed;inset:0;background:#fff;z-index:15;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom))}
+.view[hidden]{display:none}
+.vbar{max-width:900px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px;align-items:center}
+.vbar button{border:0;background:#f3eaf7;border-radius:12px;padding:0 14px;min-height:44px;font-weight:800;font-size:15px}
+.vbar .sp{flex:1}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#1b1622}
+.slides::-webkit-scrollbar{display:none}
+.slides>div{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;max-height:72dvh}
+.slides img{max-width:100%;max-height:72dvh;object-fit:contain;display:block}
+.dots{text-align:center;padding:8px 0 0;color:var(--soft);font-size:13px}
+.vbody{max-width:760px;margin:0 auto;padding:14px 18px}
+.vbody h2{font-family:Jua;font-weight:400;font-size:28px;margin:4px 0 6px}
+.vbody .d{color:var(--soft);font-size:14px;display:flex;gap:8px;align-items:center}
+.vbody .text{white-space:pre-wrap;line-height:1.85;font-size:17px;margin-top:16px;background:repeating-linear-gradient(#fffdf6 0 32px,#ebe5d4 32px 33px);padding:6px 16px 10px;border-radius:12px;border:1px solid #efe8d6}
+.vbody .memo{margin-top:14px;background:var(--tint);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.6}
+</style>
+<section class="view" id="view" hidden aria-label="작품 보기">
+  <div class="vbar"><button id="vBack">← 목록</button><span class="sp"></span><button id="vEdit">고치기</button><button id="vDel">지우기</button></div>
+  <div id="vSlides"></div>
+  <div class="vbody" id="vBody"></div>
+</section>
+
+<div class="ov" id="pinOv" hidden>
+  <div class="sheet" style="max-width:380px" role="dialog" aria-modal="true">
+    <h2>엄마·아빠 확인</h2>
+    <p style="margin:0 0 10px;color:var(--soft)">지운 작품은 되돌릴 수 없어요. 비밀번호를 넣으면 지워져요.</p>
+    <div class="f"><input type="password" id="pin" inputmode="numeric" maxlength="8" placeholder="비밀번호" autocomplete="off" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:18px;letter-spacing:4px"></div>
+    <div class="msg" id="pinMsg"></div>
+    <div class="row"><button id="pinNo">그만두기</button><button class="ok" id="pinOk" style="background:#e03131">지우기</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KIND={write:"✏️ 글",draw:"🎨 그림",make:"🧩 만들기"};
+const KS={write:"글",draw:"그림",make:"만들기"};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dstr=s=>{const [y,m,d]=s.split("-").map(Number);return `${y}년 ${m}월 ${d}일`};
+const thumbURL=id=>`/api/archive?thumb=${encodeURIComponent(id)}`;
+const imgURL=(id,k)=>`/api/archive?img=${encodeURIComponent(id)}&k=${k}`;
+let ITEMS=LS.g("archiveIdx",[]), filter="all", cur=null, editId=null;
+
+async function api(body){
+  const r=await fetch("/api/archive",body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(j.error||("HTTP "+r.status)),{code:j.error,status:r.status});
+  return j;
+}
+function setItems(a){ ITEMS=a||[]; LS.s("archiveIdx",ITEMS); render() }
+
+/* ---------- 목록 ---------- */
+function render(){
+  const c={write:0,draw:0,make:0}; ITEMS.forEach(x=>c[x.kind]=(c[x.kind]||0)+1);
+  $("cnt").innerHTML=["write","draw","make"].map(k=>`<div><b>${c[k]}</b><small>${KS[k]}</small></div>`).join("");
+  $("chips").innerHTML=[["all","전체 "+ITEMS.length],["write",KIND.write],["draw",KIND.draw],["make",KIND.make]].map(([k,l])=>`<button data-f="${k}" class="${filter===k?"on":""}">${l}</button>`).join("");
+  const list=ITEMS.filter(x=>filter==="all"||x.kind===filter).slice().sort((a,b)=>a.date===b.date?b.t-a.t:(a.date<b.date?1:-1));
+  if(!list.length){ $("list").innerHTML=`<div class="empty">${ITEMS.length?"이 종류의 작품은 아직 없어요.":"아직 남긴 작품이 없어요.<br>아래 <b>＋ 새 작품 남기기</b>를 눌러 첫 작품을 올려 봐요! 🎨"}</div>`; return }
+  let html="",last="";
+  list.forEach(x=>{
+    const m=x.date.slice(0,7);
+    if(m!==last){ if(last) html+="</div>"; const [y,mm]=m.split("-"); html+=`<div class="month">${y}년 ${Number(mm)}월</div><div class="grid">`; last=m }
+    const pic=x.thumb?`<img src="${thumbURL(x.id)}" alt="" loading="lazy">${x.n>1?`<span class="more">+${x.n-1}</span>`:""}`:`<div class="txt">${esc(x.pre||x.memo||"")}</div>`;
+    html+=`<button class="card" data-id="${esc(x.id)}"><div class="pic">${pic}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d"><span class="kb ${x.kind}">${KS[x.kind]}</span>${x.date.slice(5).replace("-","/")}</div></div></button>`;
+  });
+  $("list").innerHTML=html+"</div>";
+}
+$("chips").onclick=e=>{const b=e.target.closest("button"); if(b){filter=b.dataset.f; render()}};
+$("list").onclick=e=>{const b=e.target.closest(".card"); if(b) openItem(b.dataset.id)};
+
+/* ---------- 보기 ---------- */
+async function openItem(id,push){
+  const x=ITEMS.find(i=>i.id===id); if(!x) return;
+  cur={...x}; drawView(); $("view").hidden=false; document.body.style.overflow="hidden";
+  if(push!==false) history.pushState({v:id},"","#"+id);
+  try{ const r=await fetch("/api/archive?id="+encodeURIComponent(id),{cache:"no-store"}); const j=await r.json(); if(r.ok&&cur&&cur.id===id){ cur=j; drawView() } }catch(e){}
+}
+function drawView(){
+  const x=cur, n=x.n||0;
+  $("vSlides").innerHTML=n?`<div class="slides" id="sl">${Array.from({length:n},(_,k)=>`<div><img src="${imgURL(x.id,k)}" alt="${esc(x.title)} 사진 ${k+1}"></div>`).join("")}</div>${n>1?`<div class="dots" id="dots">1 / ${n}</div>`:""}`:"";
+  $("vBody").innerHTML=`<h2>${esc(x.title)}</h2><div class="d"><span class="kb ${x.kind}">${KS[x.kind]}</span>${dstr(x.date)}</div>`+
+    (x.text?`<div class="text">${esc(x.text)}</div>`:"")+(x.memo?`<div class="memo">💬 ${esc(x.memo)}</div>`:"");
+  const sl=$("sl"); if(sl&&n>1) sl.onscroll=()=>{$("dots").textContent=`${Math.round(sl.scrollLeft/sl.clientWidth)+1} / ${n}`};
+}
+function closeView(){ $("view").hidden=true; document.body.style.overflow=""; cur=null }
+$("vBack").onclick=()=>{ if(history.state&&history.state.v) history.back(); else closeView() };
+addEventListener("popstate",()=>{ if(!$("view").hidden&&!(history.state&&history.state.v)) closeView() });
+
+/* ---------- 지우기 ---------- */
+$("vDel").onclick=()=>{ $("pin").value=""; $("pinMsg").textContent=""; $("pinOv").hidden=false; setTimeout(()=>$("pin").focus(),50) };
+$("pinNo").onclick=()=>$("pinOv").hidden=true;
+$("pinOk").onclick=async()=>{
+  const b=$("pinOk"); b.disabled=true;
+  try{ const j=await api({op:"del",id:cur.id,pin:$("pin").value}); $("pinOv").hidden=true; $("vBack").click(); setItems(j.items) }
+  catch(e){ $("pinMsg").textContent=e.code==="bad-pin"?"비밀번호가 달라요.":"지우지 못했어요. 인터넷을 확인해 주세요." }
+  b.disabled=false;
+};
+
+/* ---------- 새로 올리기 / 고치기 ---------- */
+let kind="draw", pics=[];  // pics: [{full,thumb,url}]
+function setKind(k){ kind=k; $("fKind").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)) }
+$("fKind").onclick=e=>{const b=e.target.closest("button"); if(b) setKind(b.dataset.k)};
+function drawPics(){
+  $("fPics").innerHTML=pics.map((p,i)=>`<div class="pv"><img src="${p.thumb}" alt=""><button data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")+(pics.length<4?`<button class="addp" id="fAddPic"><b>＋</b>사진</button>`:"");
+}
+$("fPics").onclick=e=>{
+  const x=e.target.closest("button"); if(!x) return;
+  if(x.id==="fAddPic") $("fFile").click(); else { pics.splice(+x.dataset.i,1); drawPics() }
+};
+function loadImg(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>ok({im,u}); im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("img"))}; im.src=u }) }
+function shrink(im,max,q,limit){
+  let w=im.naturalWidth,h=im.naturalHeight,s=Math.min(1,max/Math.max(w,h)), d;
+  for(let tries=0;tries<6;tries++){
+    const c=document.createElement("canvas"); c.width=Math.round(w*s); c.height=Math.round(h*s);
+    const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    d=c.toDataURL("image/jpeg",q); if(d.length<=limit) return d; q=Math.max(.5,q-.08); s*=.85;
+  }
+  return d;
+}
+$("fFile").onchange=async e=>{
+  const fs=[...e.target.files].slice(0,4-pics.length); e.target.value="";
+  $("fMsg").textContent=fs.length?"사진 준비 중…":"";
+  for(const f of fs){ try{ const {im,u}=await loadImg(f); pics.push({full:shrink(im,1800,.85,900000),thumb:shrink(im,420,.75,60000)}); URL.revokeObjectURL(u); drawPics() }catch(err){ $("fMsg").textContent="이 사진은 열 수 없어요." } }
+  if($("fMsg").textContent==="사진 준비 중…") $("fMsg").textContent="";
+};
+function openForm(item){
+  editId=item?item.id:null;
+  $("fTitle").textContent=item?"작품 고치기":"새 작품 남기기";
+  setKind(item?item.kind:"draw"); $("fName").value=item?item.title:""; $("fDate").value=item?item.date:today();
+  $("fText").value=item?(item.text||""):""; $("fMemo").value=item?(item.memo||""):""; pics=[];
+  $("fPicsBox").style.display=item?"none":""; drawPics(); $("fMsg").textContent=""; $("fSave").disabled=false; $("formOv").hidden=false;
+}
+$("add").onclick=()=>openForm(null);
+$("vEdit").onclick=()=>cur&&openForm(cur);
+$("fCancel").onclick=()=>{ $("formOv").hidden=true };
+$("fSave").onclick=async()=>{
+  const item={kind,title:$("fName").value.trim(),date:$("fDate").value||today(),text:$("fText").value,memo:$("fMemo").value.trim()};
+  if(!item.title){ $("fMsg").textContent="제목을 적어 주세요."; $("fName").focus(); return }
+  if(!editId&&!pics.length&&!item.text.trim()){ $("fMsg").textContent="사진을 올리거나 글을 적어 주세요."; return }
+  const b=$("fSave"); b.disabled=true;
+  try{
+    if(editId){
+      const j=await api({op:"edit",id:editId,item}); setItems(j.items); cur={...cur,...j.item}; drawView();
+    }else{
+      $("fMsg").textContent="저장하는 중…";
+      const j=await api({op:"add",item,n:pics.length,thumb:pics[0]?pics[0].thumb:null});
+      for(let k=0;k<pics.length;k++){ $("fMsg").textContent=`사진 올리는 중 ${k+1} / ${pics.length}`; await api({op:"img",id:j.id,k,data:pics[k].full}) }
+      setItems(j.items);
+    }
+    $("formOv").hidden=true;
+  }catch(e){ $("fMsg").textContent="저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; b.disabled=false }
+};
+
+/* ---------- 시작 ---------- */
+render();
+api().then(j=>{ setItems(j.items); const h=location.hash.slice(1); if(h&&ITEMS.some(x=>x.id===h)) openItem(h,false) })
+  .catch(()=>{ if(!ITEMS.length) $("list").innerHTML=`<div class="empty">작품 목록을 불러오지 못했어요.<br>인터넷을 확인해 주세요.</div>` });
+}
+</script>
+</body>
+</html>

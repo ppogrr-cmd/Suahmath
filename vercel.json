@@ -31,6 +31,10 @@
     {
       "source": "/tamgu",
       "destination": "/tamgu/index.html"
+    },
+    {
+      "source": "/archive",
+      "destination": "/archive/index.html"
     }
   ],
   "headers": [
@@ -117,6 +121,15 @@
     },
     {
       "source": "/tamgu/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/archive/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -9,7 +9,8 @@
     ["한자","/hanja/",  "#7048e8","#2b1d63","#9775fa","#5435b8"],
     ["어휘","/eohwi/",  "#f08c00","#6b3a00","#ffc078","#d9480f"],
     ["탐구","/tamgu/",  "#1098ad","#0b4f5c","#66d9e8","#0c8599"],
-    ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"]
+    ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"],
+    ["아카이브","/archive/","#9c36b5","#4a1a57","#da77f2","#862e9c"]
   ];
   function cur(){
     var p=location.pathname, best=SUBJECTS[0];
