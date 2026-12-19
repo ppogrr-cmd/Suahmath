@@ -786,7 +786,7 @@ const SENT=[
 ];
 
 /* ===== 저장 ===== */
-const DAY_N=10;
+const DAY_N=8;
 const store={ get(k){ try{ return JSON.parse(localStorage.getItem("zh-"+k)); }catch(e){ return null; } },
               set(k,v){ try{ localStorage.setItem("zh-"+k, JSON.stringify(v)); }catch(e){} } };
 function ymd(d=new Date()){ const z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
@@ -826,10 +826,14 @@ function dueReview(){
     .sort((a,b)=>score(a.id).n-score(b.id).n || (score(a.id).d<score(b.id).d?-1:1));
 }
 function dayDiff(a,b){ return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5); }
-const REVIEW_MAX=5;            // 하루 10문장 중 복습은 최대 5문장
-/* 오늘 읽을 10문장: 복습할 문장(별 1·2개) 먼저 최대 5개 → 나머지는 아직 안 읽은 문장을 난이도 순서대로 */
+const REVIEW_MAX=5;            // 하루 8문장 중 복습은 최대 5문장
+/* 오늘 읽을 8문장: 복습할 문장(별 1·2개) 먼저 최대 5개 → 나머지는 아직 안 읽은 문장을 난이도 순서대로 */
 function rollDay(){
   /* 같은 날이라도 문장이 비어 있으면(교재를 넣기 전에 열었던 날) 다시 고른다 */
+  /* 하루 문장 수를 줄였을 때(10→8) 이미 골라 둔 오늘 문장도 맞춘다 — 읽은 문장을 먼저 남긴다 */
+  if(daily.d===ymd() && !daily.stamp && daily.ids.length>DAY_N){ const t=ymd(), rdT=id=>stars[id]&&stars[id].d===t;
+    daily.ids=daily.ids.filter(rdT).concat(daily.ids.filter(id=>!rdT(id))).slice(0,DAY_N); daily.n=Math.min(daily.n||0,daily.ids.length);
+    if(daily.ids.filter(rdT).length>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0) } save(); }
   const ok = daily.d===ymd() && daily.ids.length && daily.ids.every(id=>byId(id));
   if(ok) return;
   if(daily.d===ymd() && daily.stamp) return;
