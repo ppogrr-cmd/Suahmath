@@ -11,10 +11,10 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/tamgu/data3.js?v=1"></script>
-<script src="/tamgu/data4.js?v=1"></script>
-<script src="/tamgu/data56.js?v=1"></script>
-<script src="/tamgu/data_fun.js?v=5"></script>
+<script src="/tamgu/data3.js?v=2"></script>
+<script src="/tamgu/data4.js?v=2"></script>
+<script src="/tamgu/data56.js?v=2"></script>
+<script src="/tamgu/data_fun.js?v=6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -89,7 +89,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .story.fun mark{background:linear-gradient(transparent 55%,#d0bfff 55%)}
 .story .big{font-size:54px;text-align:center;margin:10px 0 2px}
 .story h2{font-family:"Jua";font-weight:400;font-size:26px;line-height:1.35;margin:4px 0 12px;text-align:center;word-break:keep-all}
-.story .body{font-size:18.5px;line-height:1.9;word-break:keep-all}
+.story .body{font-size:18.5px;line-height:1.9;word-break:keep-all;white-space:pre-line}
 .story mark{background:linear-gradient(transparent 55%,#99e9f2 55%);color:inherit;font-weight:900;padding:0 1px}
 .story.soc mark{background:linear-gradient(transparent 55%,#ffd8a8 55%)}
 .kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center}
@@ -134,7 +134,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div class="wrap">
   <div class="hero">
     <h1>수아의 탐구 🔭</h1>
-    <p>과학·사회 이야기 카드 2장(또는 💡 호기심 상식 2장)을 읽고, 확인 퀴즈 3문제를 풀어요. 하루 3분!</p>
+    <p>과학·사회 이야기 카드 2장(또는 💡 호기심 상식 2장)을 읽고, 확인 퀴즈 5문제를 풀어요. 하루 3분!</p>
     <div class="hstat"><span><b id="sRead">0</b>읽은 카드</span><span><b id="sStreak">0</b>연속일</span><span><b id="sTotal">0</b>전체 카드</span></div>
   </div>
   <div class="card" id="cToday"></div>
@@ -219,7 +219,7 @@ function render(){
   $("cToday").innerHTML='<h3>🎯 오늘의 미션'+(done?'<span class="stamp">완료 ✓</span>':'<small>약 3분</small>')+'</h3>'+
     '<div class="today">'+ms.ids.map(id=>{ const c=CARDS[id]; return '<div class="tc '+subCls(c.u.sub)+(done?" ok":"")+'"><span class="ic">'+c.u.ic+'</span><span><small>'+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</small><b>'+esc(c.t)+'</b></span></div>' }).join("")+'</div>'+
     '<div class="mdots">'+[0,1,2,3,4].map(i=>'<i class="'+(done?"on":"")+'"></i>').join("")+'</div>'+
-    '<p class="tip">이야기 카드 2장 → 확인 퀴즈 3문제'+(done?' · 오늘 사탕을 받았어요 🍬':' · 다 하면 사탕 +1 🍬')+'</p>'+
+    '<p class="tip">이야기 카드 2장 → 확인 퀴즈 5문제'+(done?' · 오늘 사탕을 받았어요 🍬':' · 다 하면 사탕 +1 🍬')+'</p>'+
     (done?'<button class="go done" id="goM">오늘 미션 완료 ✓ 다시 읽기</button><button class="go sub" id="goMore">한 번 더 탐구하기 ▶</button>'
          :'<button class="go" id="goM">시작하기 ▶</button>')+
     '<div class="seg" id="mgSeg"><small>미션 학년</small>'+["34","5","6","fun"].map(k=>'<button data-mg="'+k+'" class="'+(k==="fun"?"fun ":"")+((cfg.mg||"34")===k?"on":"")+'">'+mgName[k]+'</button>').join("")+'</div>';
@@ -242,7 +242,7 @@ function render(){
 function openUnit(uid){
   const u=UNITS.find(x=>x.id===uid); if(!u) return;
   $("popBox").innerHTML='<div class="story"><span class="tag '+subCls(u.sub)+'">'+(u.g?u.sub+' · '+gName(u):'💡 호기심 상식')+'</span></div><h3>'+u.ic+' '+esc(u.t)+'</h3>'+
-    '<p class="tip">카드를 눌러 읽고 확인 퀴즈 2문제를 풀어요. (미리 보기는 사탕 없이 진도만 올라가요)</p>'+
+    '<p class="tip">카드를 눌러 읽고 확인 퀴즈 5문제를 풀어요. (미리 보기는 사탕 없이 진도만 올라가요)</p>'+
     '<div class="clist">'+u.cards.map((c,i)=>{ const id=u.id+"-"+i, d=S.dn[id]; return '<button data-c="'+id+'" class="'+(d?"ok":"")+'"><span class="n">'+(d?"✓":i+1)+'</span><span>'+esc(c.t)+'</span>'+(d?'<span class="st">'+(d.ok!=null?d.ok+'/'+c.q.length+' 맞힘':'')+'</span>':'')+'</button>' }).join("")+'</div>'+
     '<button class="go sub" id="popX">닫기</button>';
   $("pop").hidden=false;
@@ -252,14 +252,16 @@ function openUnit(uid){
 $("pop").onclick=e=>{ if(e.target===$("pop")) $("pop").hidden=true };
 
 /* ---------- 이야기 카드 + 확인 퀴즈 ----------
-   mission: 카드 2장 → 퀴즈 3문제(두 카드에서 섞어서) → 사탕 · extra/review: 같은 흐름, 사탕 없음 · practice: 카드 1장 → 퀴즈 2문제 */
+   mission: 카드 2장 → 퀴즈 5문제(두 카드에서 2~3문제씩 섞어서) → 사탕 · extra/review: 같은 흐름, 사탕 없음 · practice: 카드 1장 → 퀴즈 5문제 */
 let R=null;
 function startRun(ids,kind){
   const cs=ids.map(id=>CARDS[id]).filter(Boolean); if(!cs.length) return;
   let qs;
   if(cs.length===1) qs=cs[0].q.map(q=>({q,c:cs[0]}));
-  else{ const [a,b]=cs, extra=Math.random()<.5?{q:a.q[1],c:a}:{q:b.q[1],c:b};
-    qs=shuffle([{q:a.q[0],c:a},{q:b.q[0],c:b},extra]) }
+  else{ const [a,b]=cs, total=Math.min(5,a.q.length+b.q.length);
+    let na=Math.random()<.5?3:2; na=Math.min(na,a.q.length); let nb=Math.min(total-na,b.q.length); na=Math.min(a.q.length,total-nb);
+    const pick=(c,n)=>shuffle(c.q.slice()).slice(0,n).map(q=>({q,c}));
+    qs=shuffle(pick(a,na).concat(pick(b,nb))) }
   qs=qs.map(x=>({...x,opts:x.q[0]==="m"?shuffle([x.q[2],...x.q[3].split("|")]):null}));
   R={kind,cs,qs,step:0,right:0,ok:{},bad:[],base:qs.length};
   $("ms").hidden=false; document.body.style.overflow="hidden"; draw();
@@ -301,8 +303,8 @@ function draw(){
     return }
   finish();
 }
-/* 미션 통과 기준: 확인 퀴즈 70% 이상 (3문제면 2문제). 모자라면 틀린 문제만 다시 풀어 채운다 */
-function tgNeed(){ return R.base===3?2:Math.ceil(R.base*0.7) }
+/* 미션 통과 기준: 확인 퀴즈 70% 이상 (5문제면 4문제). 모자라면 틀린 문제만 다시 풀어 채운다 */
+function tgNeed(){ return Math.ceil(R.base*0.7-1e-9) }
 function finish(){
   if(R.kind==="mission"&&R.right<tgNeed()&&R.bad.length){
     const again=R.bad.splice(0);
