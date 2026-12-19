@@ -30,7 +30,9 @@ async function index() { const s = await get(`${P}:index`); try { return s ? JSO
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 const KINDS = ["write", "draw", "make"];
 const ID = /^[a-z0-9-]{6,32}$/;
-const SEED = /^seed-[a-z0-9-]{4,24}$/;   // 어릴 적 작품(사이트에 들어 있는 사진)을 옮겨 올 때 쓰는 고정 id
+const SEED = /^seed-[a-z0-9-]{4,24}$/;
+// 잘못 나눠 올렸다가 합친 어릴 적 작품 — 비밀번호 없이 정리할 수 있는 것은 이 목록뿐
+const RETIRE = new Set(["seed-261216-1", "seed-261216-2"]);   // 어릴 적 작품(사이트에 들어 있는 사진)을 옮겨 올 때 쓰는 고정 id
 const str = (x, n) => String(x == null ? "" : x).slice(0, n);
 const day = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10));
 function clean(it = {}, old = {}) {
@@ -101,8 +103,8 @@ export default async function handler(req, res) {
       await set(`${P}:index`, list);
       return res.status(200).json({ item: it, items: list });
     }
-    if (b.op === "del") {
-      if (!pinOk(b.pin)) return res.status(403).json({ error: "bad-pin" });
+    if (b.op === "del" || (b.op === "retire" && RETIRE.has(b.id))) {
+      if (b.op === "del" && !pinOk(b.pin)) return res.status(403).json({ error: "bad-pin" });
       if (!ID.test(b.id || "")) return res.status(400).json({ error: "bad-id" });
       const s = await get(`${P}:item:${b.id}`); const n = s ? JSON.parse(s).n || 0 : 4;
       await Promise.all([del(`${P}:item:${b.id}`), del(`${P}:thumb:${b.id}`), ...Array.from({ length: n }, (_, k) => del(`${P}:img:${b.id}:${k}`))]);

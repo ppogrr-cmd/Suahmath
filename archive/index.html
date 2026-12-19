@@ -279,7 +279,9 @@ async function importSeeds(gone){
   if(seeding) return; seeding=true;
   try{
     const r=await fetch("/archive/seed.json",{cache:"no-store"}); if(!r.ok) return;
-    const todo=((await r.json()).items||[]).filter(x=>!ITEMS.some(i=>i.id===x.id)&&!(gone||[]).includes(x.id));
+    const sj=await r.json();
+    for(const id of sj.retire||[]) if(ITEMS.some(i=>i.id===id)){ try{ const j=await api({op:"retire",id}); if(j.items) setItems(j.items) }catch(e){} }
+    const todo=(sj.items||[]).filter(x=>!ITEMS.some(i=>i.id===x.id)&&!(gone||[]).includes(x.id));
     if(!todo.length) return;
     const bar=document.createElement("div"); bar.className="seedbar"; document.querySelector(".wrap").prepend(bar);
     for(let k=0;k<todo.length;k++){
