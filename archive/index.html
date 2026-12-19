@@ -284,10 +284,11 @@ async function importSeeds(gone){
     const bar=document.createElement("div"); bar.className="seedbar"; document.querySelector(".wrap").prepend(bar);
     for(let k=0;k<todo.length;k++){
       const x=todo[k]; bar.textContent=`🖼️ 어릴 적 작품을 아카이브에 옮기는 중… ${k+1} / ${todo.length}`;
-      const blob=await (await fetch(x.img)).blob(); const {im,u}=await loadImg(blob);
-      const full=shrink(im,1800,.85,900000), thumb=shrink(im,420,.75,60000); URL.revokeObjectURL(u);
-      const j=await api({op:"add",id:x.id,item:{kind:x.kind,title:x.title,date:x.date,memo:x.memo,text:""},n:1,thumb});
-      if(!j.exists) await api({op:"img",id:x.id,k:0,data:full});
+      const srcs=(x.imgs||[x.img]).slice(0,4), fulls=[]; let thumb=null;
+      for(const src of srcs){ const {im,u}=await loadImg(await (await fetch(src)).blob());
+        fulls.push(shrink(im,1800,.85,900000)); if(!thumb) thumb=shrink(im,420,.75,60000); URL.revokeObjectURL(u) }
+      const j=await api({op:"add",id:x.id,item:{kind:x.kind,title:x.title,date:x.date,memo:x.memo,text:""},n:fulls.length,thumb});
+      if(!j.exists) for(let k=0;k<fulls.length;k++) await api({op:"img",id:x.id,k,data:fulls[k]});
       setItems(j.items);
     }
     bar.remove();
