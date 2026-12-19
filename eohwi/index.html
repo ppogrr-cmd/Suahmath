@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/plog.js?v=1"></script>
 <script src="/eohwi/data.js?v=2"></script>
 <script src="/eohwi/data30.js?v=1"></script>
 <script src="/eohwi/data30b.js?v=1"></script>
@@ -458,7 +459,7 @@ function fill(s){
       if($("bk").classList.contains("fill")) return;
       if(b.dataset.w===key){
         b.classList.add("ok"); $("bk").classList.add("fill"); used.add(key);
-        if(first){ R.ok++; hit(key) } R.tot++;
+        if(first){ R.ok++; hit(key) } R.tot++; window.PLOG&&PLOG.q(first);
         $("fb").className="fb ok"; $("fb").textContent=first?"딩동댕! 👏":"맞았어요!";
         say(q[0].replace("___",q[1]).replace("→","").trim());
         setTimeout(()=>{ if(i<s.q.length-1){ i++; draw() } else next() },1500);
@@ -486,7 +487,7 @@ function match(s){
     Array.prototype.forEach.call($("mr").querySelectorAll("button"),b=>b.onclick=()=>{
       if(sel==null){ $("fb").className="fb no"; $("fb").textContent="먼저 위에서 낱말을 골라요!"; return }
       const r=b.dataset.r, p=s.pairs[sel];
-      if(p[1]===r){ done.add(sel); if(!missed.has(sel)){ R.ok++; hit(p[0]) } R.tot++; sel=null; draw();
+      if(p[1]===r){ done.add(sel); window.PLOG&&PLOG.q(!missed.has(sel),{nofast:1}); if(!missed.has(sel)){ R.ok++; hit(p[0]) } R.tot++; sel=null; draw();
         if(done.size===s.pairs.length){ $("fb").className="fb ok"; $("fb").textContent="모두 짝을 찾았어요! 🎉" } }
       else{ b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); if(!missed.has(sel)){ missed.add(sel); miss(p[0]) }
         $("fb").className="fb no"; $("fb").textContent="음… 다른 짝을 찾아볼까?" }
@@ -510,7 +511,7 @@ function choose(s){
     Array.prototype.forEach.call($("op").querySelectorAll("button"),b=>b.onclick=()=>{
       if(over) return;
       if(b.dataset.o===ans){ over=true; b.classList.add("ok"); if($("bk")) $("bk").classList.add("fill");
-        if(first){ R.ok++; hit(key); if(s.rt) R.fixed.add(key) } if(!s.rt) R.tot++;
+        if(first){ R.ok++; hit(key); if(s.rt) R.fixed.add(key) } if(!s.rt) R.tot++; window.PLOG&&PLOG.q(first);
         $("fb").className="fb ok"; $("fb").textContent=first?"딩동댕! 👏":"맞았어요!";
         if(!s.def&&!s.rev) say(q[0].replace("___",ans)); else say(s.rev?ans:q[0]+". "+ans);
         setTimeout(()=>{ if(i<s.q.length-1&&!(s.rt&&R.ok>=Math.ceil(R.tot*0.7))){ i++; draw() } else next() },1500);
@@ -682,7 +683,7 @@ function finish(){
   /* 통과 기준: 한 번에 맞힌 문제가 70% 이상이어야 Day 완료. 모자라면 틀린 낱말만 다시 골라 채운다 */
   if(!R.review&&R.tot){
     const need=Math.ceil(R.tot*0.7);
-    if(R.ok<need){
+    if(R.ok<need){ window.PLOG&&PLOG.fail();
       R.fixed=R.fixed||new Set();
       const ws=[...R.missed].filter(w=>GL[w]&&!R.fixed.has(w)), pool=Object.keys(GL);
       if(ws.length){

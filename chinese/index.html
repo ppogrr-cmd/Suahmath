@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/plog.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+SC:wght@500;700&display=swap">
@@ -1098,7 +1099,7 @@ function renderRead(){
   const el=document.getElementById("rdIn"), n=R.ids.length;
   let bar=""; for(let i=0;i<n;i++) bar+=`<i class="${i<R.i?"on":""} ${i===R.i?"now":""}"></i>`;
   const top=`<div class="top"><button class="x" data-a="close" aria-label="닫기">✕</button><div class="pbar" style="grid-template-columns:repeat(${n},1fr)">${bar}</div></div>`;
-  if(R.i>=n && (R.kind==="daily"||R.kind==="zrt") && zhRetry()){
+  if(R.i>=n && (R.kind==="daily"||R.kind==="zrt") && zhRetry()){ window.PLOG&&PLOG.fail();
     el.innerHTML=top+`<div class="fin"><div class="big2">💪</div><h2>조금만 더!</h2>
       <p>오늘 ${daily.ids.length}문장 중 ⭐⭐ 이상이 <b>${zhGood()}문장</b>이에요.<br>${zhNeed()}문장 이상 ⭐⭐로 읽어야 미션 완료예요.</p>
       <p style="color:#e8590c;font-weight:800">⭐ 하나짜리 문장을 다시 읽어서 ${zhNeed()-zhGood()}문장만 더 채워 봐요!</p>
@@ -1184,7 +1185,7 @@ function rateNow(s, my){
   setRec("rate");
 }
 function doneStar(s, n){
-  R.star=n; stars[s.id]={...(stars[s.id]||{}), s:n, t:Date.now(), d:ymd()};
+  window.PLOG&&PLOG.q(n>=2,{nofast:1}); R.star=n; stars[s.id]={...(stars[s.id]||{}), s:n, t:Date.now(), d:ymd()};
   rd[s.id]=(rd[s.id]||0)+1;
   if(R.kind==="daily"||R.kind==="zrt"){ daily.n=zhRead(); if(daily.n>=daily.ids.length&&zhGood()>=zhNeed()){ stampDay(); setTimeout(zhEarn,0); } }
   save(); push(); setRec("rate");

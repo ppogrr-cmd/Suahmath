@@ -35,6 +35,10 @@
     {
       "source": "/archive",
       "destination": "/archive/index.html"
+    },
+    {
+      "source": "/parent",
+      "destination": "/parent/index.html"
     }
   ],
   "headers": [
@@ -143,6 +147,24 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/parent/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/plog.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
         }
       ]
     }

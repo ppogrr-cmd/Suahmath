@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/plog.js?v=1"></script>
 <script src="/voca/sko.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -4742,7 +4743,7 @@ function renderVMis(){
   if(!vx && !daily.stamp && !vPassed()){            // 퀴즈 70%를 못 채웠다 → 틀린 단어 다시 풀기
     if(!vq){
       const left=vNeed()-(daily.qok||0);
-      if(!vRt){ el.innerHTML=top+`<div class="vm-done"><div class="big">💪</div><h2>조금만 더!</h2>
+      if(!vRt){ window.PLOG&&PLOG.fail(); el.innerHTML=top+`<div class="vm-done"><div class="big">💪</div><h2>조금만 더!</h2>
         <p>오늘 퀴즈 ${daily.qn}문제 중 <b>${daily.qok||0}개</b> 맞혔어요.<br>${vNeed()}개 이상 맞혀야 미션 완료예요.</p>
         <p style="color:#e8590c;font-weight:800">틀린 단어를 다시 풀어서 ${left}개만 더 맞혀 봐요!</p>
         <div class="vm-btns"><button class="sub" data-vm="close">나중에 할게요</button><button class="main" data-vm="rtgo">다시 풀기 ▶</button></div></div>`; return; }
@@ -4781,7 +4782,7 @@ document.getElementById("vMis").addEventListener("click",e=>{
     syncPush(); return renderVMis();
   }
   if(a==="pick" && vq && vq.pick==null){
-    const o=b.dataset.o; vq.pick=o; const ok=(o===vq.ans);
+    const o=b.dataset.o; vq.pick=o; const ok=(o===vq.ans); window.PLOG&&PLOG.q(ok);
     touch(vq.d.id);
     if(stageOf(vq.d.id)>=2) schedule(vq.d.id, ok);
     if(vc){ if(ok) vc.right++; else vc.wrong.push(vq.d); }   // 챕터 퀴즈는 미션 칸을 건드리지 않는다

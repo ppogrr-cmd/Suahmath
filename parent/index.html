@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f3f5">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="icon" href="/apple-touch-icon.png?v=4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study">
+<title>Study · 학부모</title>
+<script src="/nav.js"></script>
+<script src="/tamgu/data3.js?v=2"></script>
+<script src="/tamgu/data4.js?v=2"></script>
+<script src="/tamgu/data56.js?v=2"></script>
+<script src="/tamgu/data_fun.js?v=6"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--ink:#212529;--sub:#868e96;--line:#e9ecef;--card:#fff;--good:#2b8a3e;--mid:#e67700;--bad:#c92a2a}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100dvh;background:linear-gradient(180deg,#f1f3f5 0%,#f8f9fa 60%,#fff 100%);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer}
+.subjbar{max-width:880px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px calc(80px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:10px 2px 4px;letter-spacing:-.5px}
+.lead{color:var(--sub);font-size:14px;margin:0 2px 14px}
+/* 비밀번호 */
+.lock{max-width:340px;margin:40px auto 0;text-align:center}
+.lock .em{font-size:52px}
+.dots{display:flex;gap:14px;justify-content:center;margin:18px 0 8px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #adb5bd}
+.dots i.on{background:#495057;border-color:#495057}
+.dots.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.msg{min-height:22px;color:var(--bad);font-size:14px;font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.pad button{height:64px;border:0;border-radius:18px;background:#fff;font-size:26px;font-weight:700;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.pad button:active{background:#e9ecef}
+.pad .fn{font-size:16px;color:var(--sub);background:transparent;box-shadow:none}
+/* 날짜 */
+.dnav{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+.dnav button{border:0;background:#fff;border-radius:12px;height:40px;min-width:40px;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.dnav button:disabled{opacity:.35}
+.dnav .dt{flex:1;text-align:center;font-size:19px;font-weight:800}
+.dnav .td{font-size:14px;padding:0 12px;font-weight:700}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 52px;border:0;background:#fff;border-radius:14px;padding:6px 0 8px;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink)}
+.strip button.on{outline:3px solid #495057}
+.strip .w{font-size:11px;color:var(--sub);font-weight:700}
+.strip .n{font-size:15px;font-weight:800}
+.strip .f{font-size:20px;line-height:1}
+.strip .bar{width:22px;height:34px;background:#f1f3f5;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}
+.strip .bar i{display:block;width:100%;background:#748ffc;border-radius:6px 6px 0 0}
+.strip .m{font-size:10px;color:var(--sub);font-weight:700}
+/* 요약 */
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);margin-bottom:12px}
+.sum{display:flex;gap:14px;align-items:center}
+.face{font-size:54px;line-height:1}
+.grade{font-size:21px;font-weight:800}
+.grade small{display:block;font-size:13px;color:var(--sub);font-weight:600;margin-top:2px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.kpi div{background:#f8f9fa;border-radius:14px;padding:10px 6px;text-align:center}
+.kpi b{display:block;font-size:19px}
+.kpi span{font-size:12px;color:var(--sub);font-weight:700}
+.why{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:5px}
+.why li{font-size:14.5px;line-height:1.45;padding-left:24px;position:relative}
+.why li:before{position:absolute;left:0;top:0}
+.why li.g:before{content:"👍"}
+.why li.b:before{content:"⚠️"}
+.why li.i:before{content:"💬"}
+/* 과목 */
+.subj{border-left:6px solid var(--c)}
+.sh{display:flex;align-items:center;gap:8px}
+.sh .nm{font-size:17px;font-weight:800}
+.sh .ms{margin-left:auto;font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px}
+.ms.ok{background:#ebfbee;color:var(--good)}
+.ms.no{background:#f1f3f5;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{font-size:13px;font-weight:700;background:#f8f9fa;border-radius:10px;padding:5px 9px}
+.chips span.warn{background:#fff4e6;color:#d9480f}
+.chips span.bad{background:#fff5f5;color:var(--bad)}
+.det{margin-top:10px;font-size:14px;line-height:1.6;color:#495057}
+.det ul{margin:4px 0 0;padding-left:18px}
+.det .hz{font-size:20px;letter-spacing:4px;color:var(--ink)}
+.wr{background:#fff9db;border-radius:12px;padding:8px 10px;margin-top:6px}
+.wr .q{font-size:12.5px;color:var(--sub)}
+.wr .t{font-size:15px;color:var(--ink)}
+.empty{text-align:center;color:var(--sub);padding:30px 10px;font-size:15px}
+.note{font-size:12.5px;color:var(--sub);line-height:1.5;margin:6px 4px 0}
+.top2{display:flex;align-items:center;gap:8px}
+.top2 h1{flex:1}
+.out{border:0;background:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--sub);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.load{text-align:center;color:var(--sub);padding:40px}
+</style>
+</head>
+<body>
+<div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
+<div class="wrap" id="app"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SUB=[["math","수학","#3b5bdb","🔢"],["eng","영어","#0ca678","🔤"],["zh","중국어","#e03131","🀄"],["hj","한자","#7048e8","字"],["eo","어휘","#f08c00","📖"],["tg","탐구","#1098ad","🔭"],["ml","말랑이","#f06595","🧸"]];
+const MIS=["math","eng","zh","hj","eo","tg"];
+const PLOG_START="2026-12-19";   // 공부 시간·빨리 찍은 답 기록을 시작한 날
+const WD="일월화수목금토";
+const app=$("app");
+let PIN=null, DATA=null, SEL=null;
+try{ PIN=sessionStorage.getItem("parent-pin") }catch(e){}
+
+/* 탐구 카드 제목 */
+const TG={}; (window.TAMGU||[]).forEach(u=>u.cards.forEach((c,i)=>{ TG[u.id+"-"+i]={t:c.t,ic:u.ic,n:(c.q||[]).length} }));
+
+function addDay(d,n){ const t=new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10) }
+function wd(d){ return WD[new Date(d+"T12:00:00Z").getUTCDay()] }
+function hm(t){ if(!t||t<1e9) return ""; const x=new Date(t+9*3600e3); let h=x.getUTCHours(), m=x.getUTCMinutes(); const ap=h<12?"오전":"오후"; h=h%12||12; return ap+" "+h+":"+String(m).padStart(2,"0") }
+function mins(sec){ const m=Math.round((sec||0)/60); if(m<60) return m+"분"; return Math.floor(m/60)+"시간"+(m%60?" "+m%60+"분":"") }
+function pct(a,b){ return b?Math.round(a/b*100):0 }
+
+/* ---------- 비밀번호 ---------- */
+function lock(){
+  let v="";
+  app.innerHTML='<div class="lock"><div class="em">👨‍👩‍👧</div><h1>학부모 확인</h1><p class="lead">부모님 비밀번호 4자리를 눌러 주세요</p>'+
+    '<div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="msg" id="msg"></div>'+
+    '<div class="pad" id="pad">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button data-n="'+n+'">'+n+'</button>').join("")+'<button class="fn" data-n="c">지우기</button><button data-n="0">0</button><button class="fn" data-n="b">⌫</button></div></div>';
+  const draw=()=>{ [...$("dots").children].forEach((x,i)=>x.classList.toggle("on",i<v.length)) };
+  $("pad").onclick=async e=>{ const b=e.target.closest("button"); if(!b) return; const k=b.dataset.n;
+    if(k==="c") v=""; else if(k==="b") v=v.slice(0,-1); else if(v.length<4) v+=k;
+    draw(); $("msg").textContent="";
+    if(v.length===4){
+      const ok=await fetch("/api/parent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"pin",pin:v})}).then(r=>r.ok).catch(()=>false);
+      if(ok){ PIN=v; try{ sessionStorage.setItem("parent-pin",v) }catch(e){} load() }
+      else { $("dots").classList.remove("shake"); void $("dots").offsetWidth; $("dots").classList.add("shake"); $("msg").textContent="비밀번호가 맞지 않아요"; v=""; draw() }
+    } };
+}
+
+/* ---------- 불러오기 ---------- */
+async function load(){
+  app.innerHTML='<div class="load">기록을 불러오는 중…</div>';
+  try{
+    const r=await fetch("/api/parent",{headers:{"x-pin":PIN},cache:"no-store"});
+    if(r.status===401){ PIN=null; try{ sessionStorage.removeItem("parent-pin") }catch(e){} return lock() }
+    DATA=await r.json();
+  }catch(e){ app.innerHTML='<div class="empty">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return }
+  SEL=SEL||DATA.today; render();
+}
+
+/* ---------- 하루 계산 ---------- */
+function subjDay(s,X,d){
+  const x=X||{}, t=x.t||{}, o={s, sec:t.sec||0, q:0, ok:0, fast:t.fast||0, fail:t.fail||0, done:x.done||0, f:t.f||0, l:t.l||0, chips:[], det:"", act:false};
+  // 문제·정답: 화면 기록이 있으면 그것, 없으면 과목 저장소에서
+  if(t.q){ o.q=t.q; o.ok=t.ok }
+  else if(s==="math"&&x.log){ o.q=x.log.s; o.ok=x.log.r }
+  else if(s==="eng"&&x.dy&&x.dy.qn){ o.q=x.dy.qn; o.ok=x.dy.qok }
+  else if(s==="eo"&&x.dn){ x.dn.forEach(a=>{ o.q+=a.tot||0; o.ok+=Math.min(a.ok||0,a.tot||0) }) }
+  else if(s==="zh"&&x.st){ o.q=x.st.n; o.ok=x.st.n-x.st.low }
+  const L=[];
+  if(s==="math"&&x.log) L.push("푼 문제 <b>"+x.log.s+"</b>개 · 힌트 없이 한 번에 맞힘 <b>"+x.log.r+"</b>개"+(x.log.c?" · ⭐ 정복 "+x.log.c+"개":""));
+  if(s==="eng"){ if(x.dy) L.push("오늘의 미션: 새 단어 "+x.dy.nw+" · 퀴즈 "+(x.dy.qn?x.dy.qok+"/"+x.dy.qn+" 맞힘":x.dy.qz+"개")+" · 철자 "+x.dy.sp+(x.dy.rv?" · 복습 "+x.dy.rv:""));
+    if(x.rv) L.push("퀴즈로 다시 본 단어 <b>"+x.rv+"</b>개") }
+  if(s==="zh"&&x.st){ if(x.st.n) L.push("따라 읽은 문장 <b>"+x.st.n+"</b>개 · 수아 별점 평균 "+(x.st.sum/x.st.n).toFixed(1)+"점"+(x.st.low?" · ⭐ 하나 "+x.st.low+"문장":""));
+    if(x.st.mom&&x.st.mom.length) L.push("엄마 평가 "+x.st.mom.length+"문장 · 평균 "+(x.st.mom.reduce((a,b)=>a+b,0)/x.st.mom.length).toFixed(1)+"점") }
+  if(s==="hj"){ if(x.cs) L.push('공부한 한자 '+x.cs.length+'자<div class="hz">'+esc(x.cs.join(""))+'</div>');
+    (x.ex||[]).forEach(e=>L.push("📝 모의시험 "+esc(e.lv||"")+" — <b>"+e.n+" / "+e.of+"</b>"+(e.at?" ("+hm(e.at)+")":""))) }
+  if(s==="eo"){ (x.dn||[]).forEach(a=>{ const p=String(a.k).split("-"); L.push(p[0]+"주차 Day "+(p[1]||"")+" 끝 — 한 번에 맞힘 <b>"+(a.ok||0)+" / "+(a.tot||0)+"</b>") });
+    if(x.wr&&x.wr.length) L.push("직접 쓴 문장 "+x.wr.length+"개"+x.wr.map(w=>'<div class="wr"><div class="q">'+esc(w.w)+(w.q?" · "+esc(w.q):"")+(w.fx?" · ✏️ 고쳐 씀":"")+(w.pc==="ok"?" · ✅ 확인함":w.pc==="re"?" · 🔁 다시 쓰기 요청":"")+'</div><div class="t">'+esc(w.txt)+'</div></div>').join("")) }
+  if(s==="tg"&&x.cards){ L.push("읽고 퀴즈 푼 카드 "+x.cards.length+"장<ul>"+x.cards.map(c=>{ const m=TG[c.id]; return "<li>"+(m?m.ic+" "+esc(m.t):esc(c.id))+" — 맞힘 "+c.ok+(m?" / "+m.n:"")+"</li>" }).join("")+"</ul>") }
+  o.det=L.join("<br>");
+  o.act=!!(o.sec||o.q||o.done||L.length);
+  if(o.sec) o.chips.push(["⏱ "+mins(o.sec),""]);
+  if(o.q) o.chips.push([s==="zh"?"🗣 "+o.q+"문장 · ⭐⭐ 이상 "+pct(o.ok,o.q)+"%":"✏️ "+o.q+"문제 · 정답률 "+pct(o.ok,o.q)+"%",pct(o.ok,o.q)<60?"bad":pct(o.ok,o.q)<75?"warn":""]);
+  if(o.fast) o.chips.push(["⚡ 빨리 찍은 답 "+o.fast+"개",o.fast>=3?"bad":"warn"]);
+  if(o.fail) o.chips.push(["🔁 70% 미달 "+o.fail+"번","warn"]);
+  if(o.f&&o.l) o.chips.push(["🕒 "+hm(o.f)+" ~ "+hm(o.l),""]);
+  return o;
+}
+function dayInfo(d){
+  const X=(DATA.days||{})[d]||{};
+  const S=SUB.map(s=>subjDay(s[0],X[s[0]],d));
+  const sec=S.reduce((a,x)=>a+x.sec,0), q=S.reduce((a,x)=>a+x.q,0), ok=S.reduce((a,x)=>a+x.ok,0);
+  const fast=S.reduce((a,x)=>a+x.fast,0), fail=S.reduce((a,x)=>a+x.fail,0);
+  const done=S.filter(x=>MIS.includes(x.s)&&x.done).length, act=S.some(x=>x.act);
+  const fastQ=S.filter(x=>x.s!=="zh").reduce((a,x)=>a+(x.sec||x.fast?x.q:0),0);
+  const why=[]; let sc=100;
+  const tracked=d>=PLOG_START, isToday=d===DATA.today;
+  if(!act) return {d,S,sec,q,ok,fast,fail,done,act,sc:0,face:"💤",grade:"공부 기록이 없어요",col:"var(--sub)",why:[]};
+  if(done===MIS.length) why.push(["g","오늘의 미션 6과목을 모두 끝냈어요"]);
+  else if(!isToday&&done<3){ sc-=done?15:30; why.push(["b",done?"오늘의 미션을 "+done+"과목만 끝냈어요":"오늘의 미션을 하나도 끝내지 않았어요"]) }
+  else if(isToday) why.push(["i","오늘의 미션 "+done+" / 6과목 끝 (아직 하는 중일 수 있어요)"]);
+  if(q>=5){ const p=pct(ok,q);
+    if(p>=85) why.push(["g","정답률 "+p+"% — 집중해서 풀었어요"]);
+    else if(p<60){ sc-=25; why.push(["b","정답률이 "+p+"%로 낮아요"]) }
+    else if(p<75){ sc-=10; why.push(["b","정답률 "+p+"% — 조금 서둘렀을 수 있어요"]) } }
+  if(fast&&fastQ){ const r=fast/fastQ;
+    if(fast>=3&&r>=.3){ sc-=30; why.push(["b","문제를 읽지 않고 2초 안에 찍은 답이 "+fast+"개예요"]) }
+    else if(fast>=2&&r>=.15){ sc-=15; why.push(["b","2초 안에 빨리 찍은 답이 "+fast+"개 있어요"]) } }
+  else if(tracked&&fastQ>=5) why.push(["g","찍지 않고 차분히 풀었어요"]);
+  if(fail){ sc-=Math.min(20,fail*10); why.push(["b","70% 기준을 못 채워 다시 푼 일이 "+fail+"번 있어요"]) }
+  if(tracked&&sec){ if(sec>=3600) why.push(["g","공부 시간 "+mins(sec)]);
+    else if(!isToday&&sec<900){ sc-=10; why.push(["b","공부 시간이 "+mins(sec)+"으로 짧아요"]) } }
+  let face,grade,col;
+  if(sc>=85){ face="😀"; grade="성실하게 했어요"; col="var(--good)" }
+  else if(sc>=65){ face="🙂"; grade="괜찮았어요"; col="var(--mid)" }
+  else { face="😕"; grade="대충한 느낌이에요"; col="var(--bad)" }
+  return {d,S,sec,q,ok,fast,fail,done,act,sc,face,grade,col,why};
+}
+
+/* ---------- 그리기 ---------- */
+function render(){
+  const T=DATA.today, d=SEL, I=dayInfo(d);
+  const dd=new Date(d+"T12:00:00Z"), title=(dd.getUTCMonth()+1)+"월 "+dd.getUTCDate()+"일 ("+wd(d)+")"+(d===T?" · 오늘":"");
+  // 최근 14일 띠
+  const days=[]; for(let i=13;i>=0;i--) days.push(addDay(T,-i));
+  const infos=days.map(dayInfo), mx=Math.max(3600,...infos.map(x=>x.sec));
+  const strip=infos.map(x=>{ const dt=new Date(x.d+"T12:00:00Z");
+    return '<button data-d="'+x.d+'" class="'+(x.d===d?"on":"")+'"><span class="w">'+wd(x.d)+'</span><span class="n">'+dt.getUTCDate()+'</span><span class="f">'+(x.act?x.face:"·")+'</span>'+
+      '<span class="bar"><i style="height:'+Math.round(x.sec/mx*100)+'%"></i></span><span class="m">'+(x.act?x.done+"/6":"")+'</span></button>' }).join("");
+  let h='<div class="top2"><h1>👨‍👩‍👧 수아 학습 리포트</h1><button class="out" id="out">잠그기</button></div>'+
+    '<p class="lead">날짜를 눌러 그날 무엇을, 얼마나, 어떻게 했는지 볼 수 있어요.</p>'+
+    '<div class="strip" id="strip">'+strip+'</div>'+
+    '<div class="dnav"><button id="pv">◀</button><div class="dt">'+title+'</div><button id="nx"'+(d>=T?" disabled":"")+'>▶</button>'+(d!==T?'<button class="td" id="td">오늘</button>':'')+'</div>';
+  h+='<div class="card"><div class="sum"><div class="face">'+I.face+'</div><div class="grade" style="color:'+I.col+'">'+I.grade+'<small>'+(I.act?"태도 점수 "+Math.max(0,I.sc)+"점":"이날은 앱에 남은 기록이 없어요")+'</small></div></div>';
+  if(I.act){
+    h+='<div class="kpi"><div><b>'+(d>=PLOG_START?mins(I.sec):"—")+'</b><span>공부 시간</span></div><div><b>'+I.done+'/6</b><span>미션 완료</span></div>'+
+      '<div><b>'+(I.q?pct(I.ok,I.q)+"%":"—")+'</b><span>정답률</span></div><div><b>'+I.q+'</b><span>푼 문제</span></div></div>';
+    h+='<ul class="why">'+I.why.map(w=>'<li class="'+w[0]+'">'+w[1]+'</li>').join("")+'</ul>';
+  }
+  h+='</div>';
+  I.S.forEach(x=>{ const m=SUB.find(s=>s[0]===x.s); if(!x.act&&!MIS.includes(x.s)) return;
+    const mis=MIS.includes(x.s)?(x.done?'<span class="ms ok">✓ 미션 완료'+(hm(x.done)?" · "+hm(x.done):"")+'</span>':'<span class="ms no">미션 안 함</span>'):'';
+    h+='<div class="card subj" style="--c:'+m[2]+'"><div class="sh"><span style="font-size:20px">'+m[3]+'</span><span class="nm">'+m[1]+'</span>'+mis+'</div>'+
+      (x.chips.length?'<div class="chips">'+x.chips.map(c=>'<span class="'+c[1]+'">'+c[0]+'</span>').join("")+'</div>':'')+
+      (x.det?'<div class="det">'+x.det+'</div>':(x.act?'':'<div class="det" style="color:var(--sub)">이날 기록 없음</div>'))+'</div>' });
+  h+='<p class="note">· 공부 시간은 화면을 켜 두고 2분 안에 만진 시간만 세요. 공부 시간·빨리 찍은 답·70% 미달 횟수는 '+PLOG_START.slice(5).replace("-","월 ")+'일부터 기록돼요.<br>· 빨리 찍은 답: 앞 문제에 답한 뒤 2초 안에 다음 답을 고른 경우예요.<br>· 정답률은 힌트 없이 처음에 맞힌 문제 기준이에요. 탐구 카드처럼 같은 카드를 다시 풀면 마지막으로 푼 날에만 보여요.</p>';
+  app.innerHTML=h;
+  $("strip").onclick=e=>{ const b=e.target.closest("[data-d]"); if(b){ SEL=b.dataset.d; render() } };
+  $("pv").onclick=()=>{ SEL=addDay(d,-1); render() };
+  $("nx").onclick=()=>{ if(d<T){ SEL=addDay(d,1); render() } };
+  if($("td")) $("td").onclick=()=>{ SEL=T; render() };
+  $("out").onclick=()=>{ PIN=null; try{ sessionStorage.removeItem("parent-pin") }catch(e){} DATA=null; lock() };
+  const on=$("strip").querySelector(".on"); if(on) $("strip").scrollLeft=on.offsetLeft-$("strip").clientWidth+on.offsetWidth+8;
+}
+PIN?load():lock();
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@
 <link rel="icon" href="/apple-touch-icon.png?v=4">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/plog.js?v=1"></script>
 <script src="/video/qb.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -3267,7 +3268,7 @@ $("kNext").onclick=function(){ commit(QS.result||"wrong") };
 $("kNote").onclick=function(){ commit("note") };
 function commit(kind){
   var it=byId(S.ids[S.i]);
-  logAdd("s");
+  logAdd("s"); window.PLOG&&PLOG.q(kind==="first");
   if(it){
     if(kind==="first"){ logAdd("r");
       if(S.kind==="daily"||S.kind==="mretry"){ var gg=G(); gg.mOk=gg.mOk||[]; if(gg.mOk.indexOf(it.id)<0) gg.mOk.push(it.id) }
@@ -3318,7 +3319,7 @@ function finishSet(){
       '<div class="big2">'+okn+' <span style="font-size:22px;color:#7a8099">/ '+g.mIds.length+'</span></div>'+
       '<p style="font-weight:800;color:#e8590c">'+need+'개 이상 맞혀야 미션 완료예요.<br>틀린 문제를 다시 풀어서 <b>'+(need-okn)+'개</b>만 더 맞혀 봐요!</p>'+
       '<p style="font-size:13px;color:#7a8099">힌트 없이 처음에 맞혀야 맞힌 걸로 세요.</p>'+
-      '<button class="k-go" id="kRetryGo">틀린 문제 다시 풀기 ▶</button><button class="k-ghost" id="kToHome">나중에 할게요</button>';
+      ('',window.PLOG&&PLOG.fail(),'')+'<button class="k-go" id="kRetryGo">틀린 문제 다시 풀기 ▶</button><button class="k-ghost" id="kToHome">나중에 할게요</button>';
     $("kCele").classList.remove("hidden");
     $("kRetryGo").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); startSet(left,"mretry") };
     $("kToHome").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); kGoTab("home") };

@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
+<script src="/plog.js?v=1"></script>
 <script src="/hanja/hanzi-writer.min.js"></script>
 <script src="/hanja/strokes.js?v=4"></script>
 <script src="/hanja/data7.js?v=1"></script>
@@ -440,7 +441,7 @@ mb.addEventListener("click",e=>{
 function answer(v){
   {
     const it=M.items[M.i], q=it.q; M.pick=v; const ok=M.pick===q.ans;
-    if(ok) M.right++; else M.wrong.push(q);
+    if(ok) M.right++; else M.wrong.push(q); if(!M.exam) window.PLOG&&PLOG.q(ok);
     if(!M.exam){ (q.cs||[q.c]).forEach(c=>{ if(S.kn[c]) touch(c,ok) }); }
     if(q.t!=="한자어 읽기"&&!M.exam) sayKo(HM[q.c]?hunum(HM[q.c]):"");
     return draw();
@@ -461,7 +462,7 @@ function finish(){
       if(M.base==null) M.base=M.items.length-M.nNew;
       const need=Math.ceil(M.base*0.7);
       if(M.base>0&&M.right<need){
-        const again=M.wrong.slice();
+        const again=M.wrong.slice(); window.PLOG&&PLOG.fail();
         mb.innerHTML=`<div class="end"><div class="em">💪</div><h2>조금만 더!</h2>
           <p>퀴즈 ${M.base}문제 중 <b>${M.right}개</b> 맞혔어요.<br>${need}개 이상 맞혀야 미션 완료예요.</p>
           <p style="color:#e8590c;font-weight:800">틀린 문제를 다시 풀어서 ${need-M.right}개만 더 맞혀 봐요!</p>
