@@ -39,6 +39,7 @@ function mergeStars(a = {}, b = {}) {
     const kid = (v.t || 0) > (c.t || 0) ? v : c;
     const mom = (v.mt || 0) > (c.mt || 0) ? v : c;
     const n = { s: kid.s, t: kid.t, d: kid.d };
+    if (kid.c) n.c = kid.c;
     if (mom.mt) Object.assign(n, { m: mom.m, mt: mom.mt, md: mom.md, mk: mom.mk });
     o[k] = n;
   }

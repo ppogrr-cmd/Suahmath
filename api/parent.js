@@ -54,7 +54,7 @@ function summarize(vals) {
     const by = {};
     for (const [id, v] of Object.entries(zh.st || {})) {
       if (!v) continue;
-      if (v.d) { const x = by[v.d] || (by[v.d] = { n: 0, sum: 0, low: 0, mom: [] }); x.n++; x.sum += v.s || 0; if ((v.s || 0) < 2) x.low++; }
+      if (v.d) { const x = by[v.d] || (by[v.d] = { n: 0, sum: 0, low: 0, mom: [] }); x.n++; if (v.s) { x.rated = (x.rated || 0) + 1; x.sum += v.s; if (v.s < 2) x.low++; } }
       if (v.md && v.m) { const x = by[v.md] || (by[v.md] = { n: 0, sum: 0, low: 0, mom: [] }); x.mom.push(v.m); }
     }
     for (const [d, x] of Object.entries(by)) add(d, "zh", "st", x);
