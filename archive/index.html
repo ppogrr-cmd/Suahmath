@@ -287,7 +287,7 @@ async function importSeeds(gone){
       const srcs=(x.imgs||[x.img]).slice(0,4), fulls=[]; let thumb=null;
       for(const src of srcs){ const {im,u}=await loadImg(await (await fetch(src)).blob());
         fulls.push(shrink(im,1800,.85,900000)); if(!thumb) thumb=shrink(im,420,.75,60000); URL.revokeObjectURL(u) }
-      const j=await api({op:"add",id:x.id,item:{kind:x.kind,title:x.title,date:x.date,memo:x.memo,text:""},n:fulls.length,thumb});
+      const j=await api({op:"add",id:x.id,item:{kind:x.kind,title:x.title,date:x.date,memo:x.memo,text:x.text||""},n:fulls.length,thumb});
       if(!j.exists) for(let k=0;k<fulls.length;k++) await api({op:"img",id:x.id,k,data:fulls[k]});
       setItems(j.items);
     }
