@@ -426,6 +426,70 @@
    "date": "2026-09-01",
    "memo": "3학년 2학기 작품 · 검은 종이에 오일파스텔",
    "img": "/archive/seed/2632-2.jpg"
+  },
+  {
+   "id": "seed-g2-1",
+   "kind": "make",
+   "title": "고양이와 꽃 위의 티파티",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 무지개 물감 배경에 한지 꽃잎을 겹쳐 붙이고, 그린 친구들을 오려 붙였어요",
+   "img": "/archive/seed/g2-1.jpg"
+  },
+  {
+   "id": "seed-g2-2",
+   "kind": "draw",
+   "title": "코스모스와 날개 달린 친구들",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 수채화 하늘에 크레파스 코스모스",
+   "img": "/archive/seed/g2-2.jpg"
+  },
+  {
+   "id": "seed-g2-3",
+   "kind": "draw",
+   "title": "밤송이가 열린 나무",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 크레파스로 빙글빙글 칠한 배경과 밤송이",
+   "img": "/archive/seed/g2-3.jpg"
+  },
+  {
+   "id": "seed-g2-4",
+   "kind": "make",
+   "title": "잠자리 타고 하늘 여행",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 수채화 하늘에 연필로 그린 잠자리를 오려 붙였어요",
+   "img": "/archive/seed/g2-4.jpg"
+  },
+  {
+   "id": "seed-g2-5",
+   "kind": "draw",
+   "title": "선과 무늬 놀이",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 자유로운 선으로 나눈 칸을 여러 무늬와 색연필로 채웠어요",
+   "img": "/archive/seed/g2-5.jpg"
+  },
+  {
+   "id": "seed-g2-6",
+   "kind": "draw",
+   "title": "내 미래의 꿈의 모습 (모범생)",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 중학교 1학년이 된 수아와 엄마·아빠의 응원",
+   "img": "/archive/seed/g2-6.jpg"
+  },
+  {
+   "id": "seed-g2-7",
+   "kind": "draw",
+   "title": "바람 부는 가을날",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 수채화와 크레파스로 그린 가을 나무 아래",
+   "img": "/archive/seed/g2-7.jpg"
+  },
+  {
+   "id": "seed-g2-8",
+   "kind": "draw",
+   "title": "나뭇잎 위의 작은 친구",
+   "date": "2025-03-01",
+   "memo": "2학년 작품 · 커다란 나뭇잎과 밤, 버섯",
+   "img": "/archive/seed/g2-8.jpg"
   }
  ]
 }
