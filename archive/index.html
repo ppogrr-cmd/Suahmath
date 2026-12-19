@@ -59,7 +59,7 @@ button{cursor:pointer}
 </style>
 <main class="wrap">
   <section class="hero">
-    <div><h1 class="jua">🗂️ 수아의 아카이브</h1><p>수아가 쓴 글, 그린 그림, 만든 작품을 날짜별로 모아 둬요.</p></div>
+    <div><h1 class="jua">🗂️ 수아의 아카이브</h1><p>수아가 쓴 글, 그린 그림, 만든 작품을 유치원·초등학교 시절별로 모아 둬요.</p></div>
     <div class="cnt" id="cnt"></div>
   </section>
   <div class="chips" id="chips"></div>
@@ -154,6 +154,11 @@ const KIND={write:"✏️ 글",draw:"🎨 그림",make:"🧩 만들기"};
 const KS={write:"글",draw:"그림",make:"만들기"};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const dstr=s=>{const [y,m,d]=s.split("-").map(Number);return `${y}년 ${m}월 ${d}일`};
+/* 시기 구분: 정확한 날짜를 다 아는 게 아니라서 유치원 / 초등학교로만 나눈다 (초등학교 입학 2024년 3월) */
+const SCHOOL="2024-03-01";
+const ERA={e:"🎒 초등학교",k:"🧸 유치원"};
+const eraOf=x=>x.date>=SCHOOL?"e":"k";
+const isSeed=x=>String(x.id).startsWith("seed-");
 const thumbURL=id=>`/api/archive?thumb=${encodeURIComponent(id)}`;
 const imgURL=(id,k)=>`/api/archive?img=${encodeURIComponent(id)}&k=${k}`;
 let ITEMS=LS.g("archiveIdx",[]), filter="all", cur=null, editId=null;
@@ -171,14 +176,14 @@ function render(){
   const c={write:0,draw:0,make:0}; ITEMS.forEach(x=>c[x.kind]=(c[x.kind]||0)+1);
   $("cnt").innerHTML=["write","draw","make"].map(k=>`<div><b>${c[k]}</b><small>${KS[k]}</small></div>`).join("");
   $("chips").innerHTML=[["all","전체 "+ITEMS.length],["write",KIND.write],["draw",KIND.draw],["make",KIND.make]].map(([k,l])=>`<button data-f="${k}" class="${filter===k?"on":""}">${l}</button>`).join("");
-  const list=ITEMS.filter(x=>filter==="all"||x.kind===filter).slice().sort((a,b)=>a.date===b.date?b.t-a.t:(a.date<b.date?1:-1));
+  const list=ITEMS.filter(x=>filter==="all"||x.kind===filter).slice().sort((a,b)=>eraOf(a)!==eraOf(b)?(eraOf(a)==="e"?-1:1):a.date===b.date?b.t-a.t:(a.date<b.date?1:-1));
   if(!list.length){ $("list").innerHTML=`<div class="empty">${ITEMS.length?"이 종류의 작품은 아직 없어요.":"아직 남긴 작품이 없어요.<br>아래 <b>＋ 새 작품 남기기</b>를 눌러 첫 작품을 올려 봐요! 🎨"}</div>`; return }
   let html="",last="";
   list.forEach(x=>{
-    const m=x.date.slice(0,7);
-    if(m!==last){ if(last) html+="</div>"; const [y,mm]=m.split("-"); html+=`<div class="month">${y}년 ${Number(mm)}월</div><div class="grid">`; last=m }
+    const m=eraOf(x);
+    if(m!==last){ if(last) html+="</div>"; html+=`<div class="month">${ERA[m]}</div><div class="grid">`; last=m }
     const pic=x.thumb?`<img src="${thumbURL(x.id)}" alt="" loading="lazy">${x.n>1?`<span class="more">+${x.n-1}</span>`:""}`:`<div class="txt">${esc(x.pre||x.memo||"")}</div>`;
-    html+=`<button class="card" data-id="${esc(x.id)}"><div class="pic">${pic}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d"><span class="kb ${x.kind}">${KS[x.kind]}</span>${x.date.slice(5).replace("-","/")}</div></div></button>`;
+    html+=`<button class="card" data-id="${esc(x.id)}"><div class="pic">${pic}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d"><span class="kb ${x.kind}">${KS[x.kind]}</span>${isSeed(x)?"":x.date.slice(2).replace(/-/g,".")}</div></div></button>`;
   });
   $("list").innerHTML=html+"</div>";
 }
@@ -195,7 +200,7 @@ async function openItem(id,push){
 function drawView(){
   const x=cur, n=x.n||0;
   $("vSlides").innerHTML=n?`<div class="slides" id="sl">${Array.from({length:n},(_,k)=>`<div><img src="${imgURL(x.id,k)}" alt="${esc(x.title)} 사진 ${k+1}"></div>`).join("")}</div>${n>1?`<div class="dots" id="dots">1 / ${n}</div>`:""}`:"";
-  $("vBody").innerHTML=`<h2>${esc(x.title)}</h2><div class="d"><span class="kb ${x.kind}">${KS[x.kind]}</span>${dstr(x.date)}</div>`+
+  $("vBody").innerHTML=`<h2>${esc(x.title)}</h2><div class="d"><span class="kb ${x.kind}">${KS[x.kind]}</span>${isSeed(x)?ERA[eraOf(x)]+" 작품":dstr(x.date)}</div>`+
     (x.text?`<div class="text">${esc(x.text)}</div>`:"")+(x.memo?`<div class="memo">💬 ${esc(x.memo)}</div>`:"");
   const sl=$("sl"); if(sl&&n>1) sl.onscroll=()=>{$("dots").textContent=`${Math.round(sl.scrollLeft/sl.clientWidth)+1} / ${n}`};
 }
