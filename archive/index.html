@@ -54,6 +54,7 @@ button{cursor:pointer}
 .kb{font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 7px;color:#fff}
 .kb.write{background:var(--write)}.kb.draw{background:var(--draw)}.kb.make{background:var(--make)}
 .empty{text-align:center;color:var(--soft);padding:40px 10px;font-size:15px;line-height:1.7}
+.seedbar{background:#fff3bf;color:#7a5a00;border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px;margin-bottom:12px}
 .fab{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));border:0;background:var(--subj,#9c36b5);color:#fff;font-family:Jua;font-size:20px;border-radius:99px;padding:14px 26px;box-shadow:0 10px 24px rgba(134,46,156,.35);z-index:5;min-height:52px}
 </style>
 <main class="wrap">
@@ -267,9 +268,31 @@ $("fSave").onclick=async()=>{
   }catch(e){ $("fMsg").textContent="저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; b.disabled=false }
 };
 
+/* ---------- 어릴 적 작품 옮기기 (사이트에 들어 있는 사진 → 서버 아카이브, 한 번만) ---------- */
+let seeding=false;
+async function importSeeds(gone){
+  if(seeding) return; seeding=true;
+  try{
+    const r=await fetch("/archive/seed.json",{cache:"no-store"}); if(!r.ok) return;
+    const todo=((await r.json()).items||[]).filter(x=>!ITEMS.some(i=>i.id===x.id)&&!(gone||[]).includes(x.id));
+    if(!todo.length) return;
+    const bar=document.createElement("div"); bar.className="seedbar"; document.querySelector(".wrap").prepend(bar);
+    for(let k=0;k<todo.length;k++){
+      const x=todo[k]; bar.textContent=`🖼️ 어릴 적 작품을 아카이브에 옮기는 중… ${k+1} / ${todo.length}`;
+      const blob=await (await fetch(x.img)).blob(); const {im,u}=await loadImg(blob);
+      const full=shrink(im,1800,.85,900000), thumb=shrink(im,420,.75,60000); URL.revokeObjectURL(u);
+      const j=await api({op:"add",id:x.id,item:{kind:x.kind,title:x.title,date:x.date,memo:x.memo,text:""},n:1,thumb});
+      if(!j.exists) await api({op:"img",id:x.id,k:0,data:full});
+      setItems(j.items);
+    }
+    bar.remove();
+  }catch(e){ const b=document.querySelector(".seedbar"); if(b) b.textContent="어릴 적 작품을 다 옮기지 못했어요. 다음에 열 때 이어서 옮겨요."; }
+  finally{ seeding=false }
+}
+
 /* ---------- 시작 ---------- */
 render();
-api().then(j=>{ setItems(j.items); const h=location.hash.slice(1); if(h&&ITEMS.some(x=>x.id===h)) openItem(h,false) })
+api().then(j=>{ setItems(j.items); const h=location.hash.slice(1); if(h&&ITEMS.some(x=>x.id===h)) openItem(h,false); importSeeds(j.gone) })
   .catch(()=>{ if(!ITEMS.length) $("list").innerHTML=`<div class="empty">작품 목록을 불러오지 못했어요.<br>인터넷을 확인해 주세요.</div>` });
 }
 </script>

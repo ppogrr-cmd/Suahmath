@@ -24,11 +24,13 @@ async function kv(path, opts = {}) {
 const get = async (k) => { const j = await kv(`get/${encodeURIComponent(k)}`); return j && j.result != null ? j.result : null; };
 const set = (k, v) => kv(`set/${encodeURIComponent(k)}`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: typeof v === "string" ? v : JSON.stringify(v) });
 const del = (k) => kv(`del/${encodeURIComponent(k)}`);
+async function gone() { const s = await get(`${P}:gone`); try { return s ? JSON.parse(s) : []; } catch { return []; } }
 async function index() { const s = await get(`${P}:index`); try { return s ? JSON.parse(s) : []; } catch { return []; } }
 
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 const KINDS = ["write", "draw", "make"];
-const ID = /^[a-z0-9]{6,24}$/;
+const ID = /^[a-z0-9-]{6,32}$/;
+const SEED = /^seed-[a-z0-9-]{4,24}$/;   // 어릴 적 작품(사이트에 들어 있는 사진)을 옮겨 올 때 쓰는 고정 id
 const str = (x, n) => String(x == null ? "" : x).slice(0, n);
 const day = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10));
 function clean(it = {}, old = {}) {
@@ -62,19 +64,24 @@ export default async function handler(req, res) {
         const s = await get(`${P}:item:${q.id}`);
         return s ? res.status(200).json(JSON.parse(s)) : res.status(404).json({ error: "not-found" });
       }
-      return res.status(200).json({ items: await index() });
+      return res.status(200).json({ items: await index(), gone: await gone() });
     }
     if (req.method !== "POST") return res.status(405).json({ error: "method-not-allowed" });
     res.setHeader("Cache-Control", "no-store");
     const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
 
     if (b.op === "add") {
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      let id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      if (b.id && SEED.test(b.id)) {                       // 어릴 적 작품 옮기기: 이미 있거나 지운 거면 건너뜀
+        id = b.id;
+        const [cur, g] = await Promise.all([index(), gone()]);
+        if (cur.some((x) => x.id === id) || g.includes(id)) return res.status(200).json({ id, exists: true, items: cur });
+      }
       const n = Math.max(0, Math.min(4, Number(b.n) || 0));
       const it = { id, ...clean(b.item), n, t: Date.now() };
       if (b.thumb && isImg(b.thumb)) await set(`${P}:thumb:${id}`, b.thumb);
       await set(`${P}:item:${id}`, it);
-      const list = await index();
+      const list = (await index()).filter((x) => x.id !== id);
       list.push({ id, kind: it.kind, title: it.title, date: it.date, memo: it.memo, n, len: it.text.length, pre: it.text.slice(0, 120), thumb: !!b.thumb, t: it.t });
       await set(`${P}:index`, list);
       return res.status(200).json({ id, items: list });
@@ -101,6 +108,7 @@ export default async function handler(req, res) {
       await Promise.all([del(`${P}:item:${b.id}`), del(`${P}:thumb:${b.id}`), ...Array.from({ length: n }, (_, k) => del(`${P}:img:${b.id}:${k}`))]);
       const list = (await index()).filter((x) => x.id !== b.id);
       await set(`${P}:index`, list);
+      if (SEED.test(b.id)) { const g = await gone(); if (!g.includes(b.id)) { g.push(b.id); await set(`${P}:gone`, g); } }   // 지운 어릴 적 작품은 다시 옮기지 않음
       return res.status(200).json({ items: list });
     }
     return res.status(400).json({ error: "bad-op" });
