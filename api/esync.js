@@ -7,7 +7,7 @@ async function kv(path, opts = {}) {
   const r = await fetch(`${BASE()}/${path}`, { ...opts, headers: { Authorization: `Bearer ${TOKEN()}`, ...(opts.headers || {}) } });
   return r.json();
 }
-const EMPTY = { dn: {}, miss: {}, wr: {}, pc: {}, sk: { days: [] } };
+const EMPTY = { dn: {}, miss: {}, wr: {}, pc: {}, wq: {}, sk: { days: [] } };
 async function read() {
   const j = await kv(`get/${KEY}`);
   if (!j || !j.result) return { ...EMPTY };
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
       const cur = await read();
       const days = [...new Set([...((cur.sk || {}).days || []), ...((b.sk || {}).days || [])])].sort().slice(-400);
-      const merged = { dn: byT(cur.dn, b.dn), miss: byT(cur.miss, b.miss), wr: byT(cur.wr, b.wr), pc: byT(cur.pc, b.pc), sk: { days } };
+      const merged = { dn: byT(cur.dn, b.dn), miss: byT(cur.miss, b.miss), wr: byT(cur.wr, b.wr), pc: byT(cur.pc, b.pc), wq: byT(cur.wq, b.wq), sk: { days } };
       await kv(`set/${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(merged) });
       return res.status(200).json(merged);
     }

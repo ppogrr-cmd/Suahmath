@@ -28,7 +28,10 @@ function mergeDaily(a, b) {
   if (!b || !b.d) return a;
   if (a.d !== b.d) return b.d > a.d ? b : a;
   const w = (b.n || 0) > (a.n || 0) ? b : a;
-  return { d: a.d, n: Math.max(a.n || 0, b.n || 0), ids: (w.ids && w.ids.length ? w.ids : a.ids || b.ids || []), stamp: !!(a.stamp || b.stamp) };
+  const src = w.ids && w.ids.length ? w : (a.ids && a.ids.length ? a : b);
+  const pct = [a.pct, b.pct].filter((x) => x != null);
+  // wk: 주말 복습 퀴즈 날(2026-12-23~), pct: 주말 퀴즈를 처음 푼 정답률
+  return { d: a.d, n: Math.max(a.n || 0, b.n || 0), ids: src.ids || [], stamp: !!(a.stamp || b.stamp), ...(src.wk ? { wk: 1 } : {}), ...(pct.length ? { pct: Math.max(...pct) } : {}) };
 }
 /* 별점: 수아 평가(s,t,d)와 엄마 평가(m,mt,md,mk)는 각각 더 최근 것이 이긴다 */
 function mergeStars(a = {}, b = {}) {

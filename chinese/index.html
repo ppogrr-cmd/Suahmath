@@ -65,6 +65,19 @@ button{font-family:inherit;cursor:pointer}
 .sync{text-align:center;font-size:12px;color:var(--soft);margin-top:18px}
 
 /* ===== 읽기 화면 ===== */
+#wq{position:fixed;inset:0;z-index:60;overflow:auto;background:linear-gradient(180deg,#fff0ee,#fffaf6)}
+#wq .wqin{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px 40px;position:relative}
+#wq .wqx{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));border:0;background:#fff;border-radius:50%;width:40px;height:40px;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+#wq .wqtop{font-weight:800;color:#c92a2a;margin:6px 0 16px}
+#wq .wqzh{font-size:34px;font-weight:800;text-align:center;margin-top:20px;line-height:1.4}
+#wq .wqpy{text-align:center;color:#868e96;font-size:17px;margin:6px 0 12px}
+#wq .wqsay{display:block;margin:0 auto 18px;border:0;background:#fff;border-radius:14px;padding:10px 16px;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#wq .wqop{display:grid;gap:10px}
+#wq .wqop button{border:2px solid #f1d3cf;background:#fff;border-radius:16px;padding:14px;font-size:18px;text-align:left;font-family:inherit;color:#333}
+#wq .wqop button.ok{background:#ebfbee;border-color:#40c057;color:#2b8a3e;font-weight:800}
+#wq .wqop button.no{background:#fff5f5;border-color:#fa5252;color:#c92a2a}
+#wq .wqop button.dim{opacity:.5}
+#wq .wqend{text-align:center;padding-top:40px}#wq .wqend .em{font-size:64px}#wq .wqend p{font-size:17px}
 #rd{position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(180deg,#fff0ee,#fffaf6);
   padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
 #rd[hidden]{display:none}
@@ -787,7 +800,7 @@ const SENT=[
 ];
 
 /* ===== 저장 ===== */
-const DAY_N=8;
+const DAY_N=(window.STUDY&&STUDY.weekday())?5:8;   // 평일(2026-12-23~)은 5문장, 주말·그 전은 8문장
 const store={ get(k){ try{ return JSON.parse(localStorage.getItem("zh-"+k)); }catch(e){ return null; } },
               set(k,v){ try{ localStorage.setItem("zh-"+k, JSON.stringify(v)); }catch(e){} } };
 function ymd(d=new Date()){ const z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
@@ -832,12 +845,16 @@ const REVIEW_MAX=5;            // 하루 8문장 중 복습은 최대 5문장
 function rollDay(){
   /* 같은 날이라도 문장이 비어 있으면(교재를 넣기 전에 열었던 날) 다시 고른다 */
   /* 하루 문장 수를 줄였을 때(10→8) 이미 골라 둔 오늘 문장도 맞춘다 — 읽은 문장을 먼저 남긴다 */
-  if(daily.d===ymd() && !daily.stamp && daily.ids.length>DAY_N){ const t=ymd(), rdT=id=>stars[id]&&stars[id].d===t;
+  if(daily.d===ymd() && !daily.stamp && !daily.wk && daily.ids.length>DAY_N){ const t=ymd(), rdT=id=>stars[id]&&stars[id].d===t;
     daily.ids=daily.ids.filter(rdT).concat(daily.ids.filter(id=>!rdT(id))).slice(0,DAY_N); daily.n=Math.min(daily.n||0,daily.ids.length);
     if(daily.ids.filter(rdT).length>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0) } save(); }
   const ok = daily.d===ymd() && daily.ids.length && daily.ids.every(id=>byId(id));
   if(ok) return;
   if(daily.d===ymd() && daily.stamp) return;
+  if(window.STUDY&&STUDY.weekend()&&!(daily.d===ymd()&&daily.wk===0)){   // 주말: 이번 주에 읽은 문장으로 뜻 맞히기 복습 퀴즈
+    const days=new Set(STUDY.weekDays()), wids=SENT.filter(s=>{ const c=stars[s.id]; return c&&(days.has(c.d)||(c.d===""&&c.t&&days.has(ymd(new Date(c.t))))) }).map(s=>s.id);
+    if(wids.length){ daily={d:ymd(),n:0,ids:wids.slice(-12),stamp:false,wk:1}; save(); push(); return; }
+  }
   const fresh=SENT.map((s,i)=>[s,i]).filter(([s])=>!rd[s.id])
     .sort((a,b)=>lvOf(a[0])-lvOf(b[0]) || a[1]-b[1]).map(([s])=>s);
   let ids=dueReview().slice(0,REVIEW_MAX).map(s=>s.id);
@@ -849,6 +866,53 @@ function rollDay(){
   }
   daily={d:ymd(),n:0,ids,stamp:false}; save(); push();
 }
+/* ===== 주말 복습 퀴즈: 이번 주 문장 뜻 맞히기 (70% 이상 통과) ===== */
+let WQ=null;
+function wkQuiz(){
+  const ids=shuffleA(daily.ids.slice()).slice(0,Math.min(10,daily.ids.length));
+  const pool=SENT.filter(s=>s.ko);
+  const qs=ids.map(id=>{ const s=byId(id); const wrong=shuffleA(pool.filter(x=>x.id!==id&&x.ko!==s.ko)).slice(0,3).map(x=>x.ko);
+    return {s, ans:s.ko, opts:shuffleA([s.ko,...wrong])} });
+  WQ={qs,i:0,right:0,wrong:[],base:qs.length,first:null,pick:null};
+  let ov=document.getElementById("wq"); if(!ov){ ov=document.createElement("div"); ov.id="wq"; document.body.appendChild(ov); }
+  ov.hidden=false; document.body.style.overflow="hidden"; wqDraw();
+}
+function shuffleA(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function wqClose(){ const ov=document.getElementById("wq"); if(ov) ov.hidden=true; document.body.style.overflow=""; WQ=null; renderHome(); }
+async function wqSay(s){ const u=await momUrl(s.id); if(u) return playUrl(u); try{ const v=new SpeechSynthesisUtterance(s.zh); v.lang="zh-CN"; speechSynthesis.cancel(); speechSynthesis.speak(v); }catch(e){} }
+function wqDraw(){
+  const ov=document.getElementById("wq"), Q=WQ;
+  if(Q.i>=Q.qs.length){
+    if(Q.first==null) Q.first=Q.right;
+    const need=Math.ceil(Q.base*0.7);
+    if(Q.right<need&&Q.wrong.length&&!daily.stamp){ window.PLOG&&PLOG.fail();
+      ov.innerHTML=`<div class="wqin"><button class="wqx" data-w="x">✕</button><div class="wqend"><div class="em">💪</div><h2>조금만 더!</h2><p>${Q.base}문제 중 <b>${Q.right}개</b> 맞혔어요. ${need}개 이상 맞혀야 완료예요.</p><button class="go" data-w="rt">틀린 문제 다시 풀기 ▶</button></div></div>`;
+      return; }
+    let msg="";
+    if(!daily.stamp){ daily.pct=Math.round(Q.first/Q.base*100); stampDay(); save(); push(); setTimeout(zhEarn,0); msg=`처음에 ${daily.pct}% 맞혔어요 · 사탕 +${daily.pct>=80?2:1} 🍬`; }
+    ov.innerHTML=`<div class="wqin"><div class="wqend"><div class="em">🎉</div><h2>주말 복습 완료!</h2><p>${Q.right} / ${Q.base} 맞혔어요</p>${msg?`<p style="color:#c2255c;font-weight:800">${msg}</p>`:""}<button class="go" data-w="x">좋아요 👍</button></div></div>`;
+    return;
+  }
+  const q=Q.qs[Q.i];
+  ov.innerHTML=`<div class="wqin"><button class="wqx" data-w="x">✕</button><div class="wqtop">📝 ${Q.i+1} / ${Q.qs.length}${q.rt?" · 다시 도전":""}</div>
+    <div class="wqzh">${esc(q.s.zh)}</div><div class="wqpy">${esc(q.s.py||"")}</div>
+    <button class="wqsay" data-w="say">🔊 엄마 목소리 듣기</button>
+    <div class="wqop">${q.opts.map((o,k)=>`<button data-o="${k}" class="${Q.pick==null?"":o===q.ans?"ok":Q.pick===k?"no":"dim"}">${esc(o)}</button>`).join("")}</div>
+    ${Q.pick!=null?`<button class="go" data-w="nx">${Q.i+1<Q.qs.length?"다음 ▶":"결과 보기 ▶"}</button>`:""}</div>`;
+  if(Q.pick==null&&!q.said){ q.said=1; wqSay(q.s); }
+}
+document.addEventListener("click",e=>{
+  if(!WQ||!e.target.closest("#wq")) return;
+  const w=e.target.closest("[data-w]"), o=e.target.closest("[data-o]"), Q=WQ;
+  if(w){ const a=w.dataset.w;
+    if(a==="x") return wqClose();
+    if(a==="say") return wqSay(Q.qs[Q.i].s);
+    if(a==="nx"){ Q.i++; Q.pick=null; return wqDraw(); }
+    if(a==="rt"){ const again=Q.wrong.splice(0); Q.qs=Q.qs.concat(again.map(q=>({...q,rt:1,said:0,opts:shuffleA(q.opts.slice())}))); return wqDraw(); }
+  }
+  if(o&&Q.pick==null){ const q=Q.qs[Q.i]; Q.pick=+o.dataset.o; const ok=q.opts[Q.pick]===q.ans; window.PLOG&&PLOG.q(ok);
+    if(ok) Q.right++; else Q.wrong.push(q); wqDraw(); }
+});
 function curStreak(){ return (streak.last===ymd()||streak.last===dayAdd(-1)) ? streak.n : 0; }
 /* 보상: 오늘 미션을 끝냈으면 코인 받기 (같은 날은 한 번만) */
 /* 미션 완료: 오늘 문장을 모두 3번씩 따라 읽으면 끝 (2026-12-19부터 스스로 별점 매기기는 없앴다) */
@@ -858,7 +922,7 @@ function zhGood(){ return daily.ids.filter(zhToday).length }
 function zhRead(){ return daily.ids.filter(zhToday).length }
 function zhWeak(){ return daily.ids.filter(id=>!zhToday(id)) }
 function zhRetry(){ return false }
-function zhEarn(){ if(daily.stamp && daily.d===ymd() && window.rewardEarn) rewardEarn("zh", ymd(), (streak.days||[]).filter(x=>x<ymd())); }
+function zhEarn(){ if(daily.stamp && daily.d===ymd() && window.rewardEarn) rewardEarn("zh", ymd(), (streak.days||[]).filter(x=>x<ymd()), daily.pct); }
 function stampDay(){
   if(daily.stamp) return; daily.stamp=true;
   const t=ymd();
@@ -875,7 +939,7 @@ function applyRemote(o){
   const r=o.dy;
   if(r && r.d){
     if(r.d>daily.d) daily=r;
-    else if(r.d===daily.d){ if((r.n||0)>daily.n){ daily.n=r.n; daily.ids=r.ids&&r.ids.length?r.ids:daily.ids; } daily.stamp=daily.stamp||!!r.stamp; }
+    else if(r.d===daily.d){ if((r.n||0)>daily.n){ daily.n=r.n; daily.ids=r.ids&&r.ids.length?r.ids:daily.ids; } daily.stamp=daily.stamp||!!r.stamp; if(r.wk&&!daily.wk&&!daily.stamp){ daily.wk=1; daily.ids=r.ids||daily.ids; } if(r.pct!=null&&daily.pct==null) daily.pct=r.pct; }
   }
   for(const [k,v] of Object.entries(o.st||{})) stars[k]=mergeStar(stars[k],v);
   const s=o.sk||{};
@@ -1278,6 +1342,13 @@ function renderHome(){
   const les=new Map(); SENT.filter(s=>(s.b||"교재")===book).forEach(s=>{ const o=les.get(s.l)||{n:0,r:0,ids:[]}; o.n++; if(rd[s.id]) o.r++; o.ids.push(s.id); les.set(s.l,o); });
   const tiles=[...les].map(([l,o])=>{ const p=Math.round(o.r/o.n*100);
     return `<button class="les ${p===100?"full":""}" data-les="${esc(l)}"><b>${esc(l)}</b><span>읽음 ${o.r} / ${o.n}</span><div class="lbar"><i style="width:${Math.max(p,3)}%"></i></div></button>`; }).join("");
+  if(daily.wk){ const nq=Math.min(10,daily.ids.length);
+    el.innerHTML=hero+`<div class="card"><h3>📝 주말 복습 퀴즈${daily.stamp?` <em style="color:#2b8a3e;font-style:normal">완료 ✓</em>`:""}</h3>
+      <div class="lb"><span>이번 주에 읽은 문장 ${daily.ids.length}개에서 뜻 맞히기</span><span><b>${nq}</b>문제</span></div>
+      <div class="big" style="font-size:13px;margin:6px 0">엄마 목소리를 듣고 알맞은 뜻을 골라요. 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1${daily.pct!=null?` · 처음에 ${daily.pct}% 맞혔어요`:""}</div>
+      <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
+      <button class="go ${daily.stamp?"done":""}" data-go="wkq">${daily.stamp?"한 번 더 풀기":"복습 퀴즈 시작 ▶"}</button></div>`;
+    return; }
   el.innerHTML=hero+`
     <div class="card">
       <h3>오늘의 미션</h3>
@@ -1300,6 +1371,7 @@ function renderHome(){
 document.getElementById("home").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
   if(g){
+    if(g.dataset.go==="wkq") return wkQuiz();
     if(g.dataset.go==="restart"){   // 오늘 문장을 처음부터 다시 (읽은 표시만 지운다 — 엄마 평가·녹음은 그대로)
       if(daily.stamp||!confirm("오늘 문장을 처음부터 다시 읽을까요?")) return;
       const t=ymd(), now=Date.now();

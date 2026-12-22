@@ -2081,6 +2081,9 @@ function mergeG(a,b){
   // 하루 기록: 날짜별로 항목마다 큰 값
   if(a.log||b.log){ o.log={}; [a.log||{},b.log||{}].forEach(function(L){ for(var d in L){ var x=o.log[d]||(o.log[d]={}); for(var f in L[d]) x[f]=Math.max(x[f]||0,L[d][f]||0) } }) }
   if(a.bseen||b.bseen){ var s={}; (a.bseen||[]).concat(b.bseen||[]).forEach(function(x){ s[x]=1 }); o.bseen=Object.keys(s) }
+  // 이번 주 틀린 문제(주말 복습용): 날짜별로 합친다 · 주말 첫 정답률은 같은 미션 날이면 남긴다
+  if(a.wkw||b.wkw){ o.wkw={}; [a.wkw||{},b.wkw||{}].forEach(function(W){ for(var d in W){ var L=o.wkw[d]||(o.wkw[d]=[]); (W[d]||[]).forEach(function(x){ if(L.indexOf(x)<0) L.push(x) }) } }) }
+  if(ma===mb){ var pc=[a.mPct,b.mPct].filter(function(x){ return x!=null }); if(pc.length) o.mPct=Math.max.apply(null,pc); else delete o.mPct } else if(win.mPct!=null) o.mPct=win.mPct; else delete o.mPct;
   o.last=Math.max(a.last||0,b.last||0);
   return o;
 }
@@ -2706,7 +2709,9 @@ var UNITLOOK={"곱셈":["×","#5c7cfa","#4263eb"],"나눗셈":["÷","#4f9dff","#
   "규칙 찾기":["⋯","#66d9e8","#1098ad"],"분수의 덧셈과 뺄셈":["+½","#da77f2","#ae3ec9"],
   "삼각형":["△","#ff922b","#e8590c"],"소수의 덧셈과 뺄셈":["0.1","#4dabf7","#1c7ed6"],"사각형":["▱","#94d82d","#5c940d"],
   "꺾은선그래프":["📈","#f783ac","#d6336c"],"다각형":["⬠","#9775fa","#6741d9"]};
-var MIS_N=10, MIS_PASS=0.7, REWARD=10, kTab="home", kClosetTab="all", S=null;
+/* 평일(2026-12-23~): 미션 5문제, 통과 기준·사탕 없음 · 주말: 이번 주에 틀린 문제 다시 풀기 10문제(70%), 처음에 80% 이상이면 사탕 2개 */
+var M_WD=!!(window.STUDY&&STUDY.weekday()), M_WE=!!(window.STUDY&&STUDY.weekend());
+var MIS_N=M_WD?5:10, MIS_PASS=0.7, REWARD=10, kTab="home", kClosetTab="all", S=null;
 
 function G(){
   if(!prog._g) prog._g={coins:20,inv:[],v:2,streak:0,lastDay:"",mDay:"",mIds:[],mI:0,mDone:false,last:0};
@@ -2727,7 +2732,7 @@ function mathEarn(){
   var g=G(); if(!(g.mDone && g.mDay===dayStr(0)) || !window.rewardEarn) return;
   var hist=[], n=g.lastDay===dayStr(0)?(g.streak||0):0;
   for(var i=1;i<n;i++){ var dd=isoDay(-i); if((g.spark||[]).indexOf(dd)<0) hist.push(dd) }
-  rewardEarn("math", isoDay(0), hist);
+  rewardEarn("math", isoDay(0), hist, g.mPct);
 }
 /* 홈 바로가기 ① 🔥 딱 1문제로 불꽃 살리기: 오늘 미션을 아직 못 했을 때 1문제만 풀어도 연속 기록(불꽃)이 이어진다.
    사탕은 그대로 '미션 완료' 때만 나오고, 이렇게 이어 간 날(g.spark)은 사탕 연속 보너스 날짜에서 뺀다.
@@ -2765,13 +2770,18 @@ function pickSet(n,unit,avoid){
 function ensureMission(){
   var g=G();
   if(g.mDay!==dayStr(0)||!g.mIds||!g.mIds.length){
-    g.mDay=dayStr(0); g.mIds=pickSet(MIS_N); g.mI=0; g.mDone=false; g.mOk=[]; saveProg();
+    var ids=[];
+    if(M_WE){   // 주말: 이번 주 평일에 틀린 문제부터
+      var seen={}; (STUDY.weekDays(dayStr(0))).forEach(function(d){ ((g.wkw||{})[d]||[]).forEach(function(x){ if(!seen[x]&&byId(x)){ seen[x]=1; ids.push(x) } }) });
+      ids=ids.slice(0,MIS_N); if(ids.length<MIS_N) ids=ids.concat(pickSet(MIS_N,null,seen).slice(0,MIS_N-ids.length));
+    } else ids=pickSet(MIS_N);
+    g.mDay=dayStr(0); g.mIds=ids; g.mI=0; g.mDone=false; g.mOk=[]; delete g.mPct; saveProg();
   }
 }
 
 /* 미션 통과 기준: 오늘 미션 문제 중 70% 이상을 '힌트 없이 첫 시도에' 맞혀야 완료.
    모자라면 틀린 문제만 다시 풀어(재도전) 맞힐 때마다 채워 간다. */
-function misNeed(){ var g=G(); return Math.ceil((g.mIds||[]).length*MIS_PASS) }
+function misNeed(){ var g=G(); if(M_WD) return 0; return Math.ceil((g.mIds||[]).length*MIS_PASS) }
 function misOk(){ var g=G(), ids=g.mIds||[]; return (g.mOk||[]).filter(function(x){ return ids.indexOf(x)>=0 }).length }
 function misLeft(){ var g=G(), ok=g.mOk||[]; return (g.mIds||[]).filter(function(x){ return ok.indexOf(x)<0 && byId(x) }) }
 function misRetry(){ return !G().mDone && (G().mI||0)>=(G().mIds||[]).length && (G().mIds||[]).length>0 }
@@ -2785,7 +2795,7 @@ function renderKid(){
   var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, md=g.mDone?tot:done, td=logRange(0,0);
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
   var rt=misRetry(), need=misNeed(), okn=misOk();
-  $("kBubble").textContent=!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
+  $("kBubble").textContent=(M_WE&&!g.mDone)?"주말 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"평일은 5문제만! 사탕은 주말 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
     (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":sn>=2?sn+"일째 이어 오고 있어":"수아야, 오늘도 해볼까?");
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
@@ -3309,7 +3319,7 @@ function grFb(r,sp){   // 틀렸을 때 어디가 틀렸는지 한 줄
   var w=sp.wv&&!r.wOk, n=r.bad&&!sp.fix?r.bad:0;
   return (w&&n?"물결선 자리(세로 시작 눈금)와 빨간 동그라미 친 점 "+n+"개를":(w?"물결선 자리(세로 시작 눈금)를":"빨간 동그라미 친 점 "+n+"개를"))+" 다시 확인해 봐요." }
 
-window.__kq={ansMatch:function(a,b){ return ansMatch(a,b) },startSet:function(a,k){ startSet(a,k) },GW:function(){ return GW },grGeo:function(sp,lo){ return grGeo(sp,lo) },byId:function(i){ return byId(i) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
+window.__kq={ansMatch:function(a,b){ return ansMatch(a,b) },startSet:function(a,k){ startSet(a,k) },G:function(){ return G() },commit:function(k){ commit(k) },ensureMission:function(){ ensureMission() },GW:function(){ return GW },grGeo:function(sp,lo){ return grGeo(sp,lo) },byId:function(i){ return byId(i) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
 var QS=null;   // 지금 문제의 풀이 상태 {try:1|2, hint:힌트를 먼저 봤는지}
 function renderQ(){
   var it=byId(S.ids[S.i]); if(!it){ return nextQ() }
@@ -3405,6 +3415,8 @@ function commit(kind){
     } else if(kind==="retry"){ setState(it,{status:"wrong",again:(it.again||0)+1}) }
     else if(kind==="note"){ setState(it,{status:"wrong",again:(it.again||0)+1,wrongCount:it.wrongCount+1,note:Date.now()}); toast("📒 오답노트에 넣었어! 시험 전에 같이 보자") }
     else setState(it,{status:"wrong",again:(it.again||0)+1,wrongCount:it.wrongCount+1});
+    if(kind!=="first"&&S.kind==="daily"){ var g2=G(), t2=dayStr(0); g2.wkw=g2.wkw||{}; (g2.wkw[t2]=g2.wkw[t2]||[]).indexOf(it.id)<0&&g2.wkw[t2].push(it.id);
+      var ks=Object.keys(g2.wkw).sort(); while(ks.length>21) delete g2.wkw[ks.shift()]; }   // 주말 복습에 쓸 '이번 주 틀린 문제'
   }
   nextQ();
 }
@@ -3420,6 +3432,7 @@ function closeMis(){ $("kCC").classList.add("hidden"); $("kMis").classList.add("
 function finishSet(){
   var g=G(), bonus=0, msg="";
   var fail=false;
+  if(S.kind==="daily"&&M_WE&&g.mPct==null&&g.mIds.length) g.mPct=Math.round(misOk()/g.mIds.length*100);   // 주말: 처음 푼 정답률
   if((S.kind==="daily"||S.kind==="mretry")&&!g.mDone&&misOk()<misNeed()){ fail=true; g.mI=g.mIds.length }
   if((S.kind==="daily"||S.kind==="mretry")&&!fail){
     if(!g.mDone){

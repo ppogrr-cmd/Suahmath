@@ -230,7 +230,7 @@ let S=(()=>{ try{ return JSON.parse(localStorage.getItem(LS))||{} }catch(e){ ret
 function norm(){ S.dn=S.dn||{}; S.miss=S.miss||{}; S.wr=S.wr||{}; S.pc=S.pc||{}; S.sk=S.sk||{days:[]}; S.sk.days=S.sk.days||[] }
 norm();
 function byT(a={},b={}){ const o={...a}; for(const k in b){ const x=b[k], y=o[k]; if(!y||((x&&Math.max(x.t||0,x.c||0))>Math.max(y.t||0,y.c||0))) o[k]=x } return o }
-function merge(j){ if(!j) return; S.dn=byT(S.dn,j.dn); S.miss=byT(S.miss,j.miss); S.wr=byT(S.wr,j.wr); S.pc=byT(S.pc,j.pc);
+function merge(j){ if(!j) return; S.wq=byT(S.wq||{},j.wq||{}); S.dn=byT(S.dn,j.dn); S.miss=byT(S.miss,j.miss); S.wr=byT(S.wr,j.wr); S.pc=byT(S.pc,j.pc);
   S.sk.days=[...new Set([...(S.sk.days||[]),...((j.sk||{}).days||[])])].sort().slice(-400) }
 let pushT=null;
 function save(push=true){ try{ localStorage.setItem(LS,JSON.stringify(S)) }catch(e){} if(push){ clearTimeout(pushT); pushT=setTimeout(sync,600) } }
@@ -262,7 +262,22 @@ function setCourse(n){ CUR=n; try{ localStorage.setItem("eohwi-course",n) }catch
 const setOf=(wk,di)=>wk.setSize?Math.floor(di/wk.setSize):0;
 const dkey=(wn,di)=>wn+"-"+(di+1);
 function missList(){ return Object.keys(S.miss).filter(w=>{ const m=S.miss[w]; return m&&m.n>0&&!((m.c||0)>=(m.t||0)) && GL[w] }) }
-function todayDone(){ const t=ymd(); return Object.values(S.dn).some(x=>x&&x.d===t) }
+function todayDone(){ const t=ymd(); return Object.values(S.dn).some(x=>x&&x.d===t) || !!(S.wq&&S.wq[t]) }
+/* 평일(2026-12-23~): Day를 가볍게(뜻 익히기·읽기·쓰기만) + 확인 2문제, 사탕 없음
+   주말: 이번 주에 한 Day 낱말로 복습 퀴즈 12문제(70%), 처음에 80% 이상이면 사탕 2개 */
+const WKS=()=>window.STUDY||null;
+const QTY=["fill","match","choose"];
+function weekWords(t){ const SW=WKS(); if(!SW) return []; const days=new Set(SW.weekDays(t));
+  const keys=new Set(Object.keys(S.dn).filter(k=>S.dn[k]&&days.has(S.dn[k].d)));
+  return Object.keys(GL).filter(w=>keys.has(dkey(GL[w].c,GL[w].di))) }
+function chooseQ(ws){ const pool=Object.keys(GL);
+  return ws.map(w=>{ const g=GL[w], same=pool.filter(x=>x!==w&&GL[x].k===g.k), other=pool.filter(x=>x!==w);
+    return [g.m,w].concat(shuffle(same.length>=3?same:other).slice(0,3)) }) }
+function startWeekQuiz(){
+  const ws=shuffle(weekWords(ymd())).slice(0,12); if(!ws.length) return;
+  R={wk:curWk(),di:-1,d:{t:"주말 복습"},steps:[{ty:"choose",t:"주말 복습 퀴즈",rev:1,tip:"이번 주에 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(ws)}],si:0,ok:0,tot:0,missed:new Set(),fixed:new Set(),wkq:1};
+  $("ms").hidden=false; document.body.style.overflow="hidden"; step();
+}
 function nextDay(wk){ for(let i=0;i<wk.days.length;i++) if(!S.dn[dkey(wk.n,i)]) return i; return -1 }
 function streak(){ const set=new Set(S.sk.days); let d=ymd(), n=0; if(!set.has(d)){ const t=new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()-1); d=t.toISOString().slice(0,10) }
   while(set.has(d)){ n++; const t=new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()-1); d=t.toISOString().slice(0,10) } return n }
@@ -329,7 +344,14 @@ function render(){
   else{ $("hDots").className="dots"; $("hDots").innerHTML=wk.days.map((d,i)=>'<span class="'+(doneN(i)?'ok':'')+'">Day '+(i+1)+(doneN(i)?' ✓':'')+'</span>').join("") }
   // 오늘의 미션
   let h="";
-  if(nd<0){
+  const SW=WKS(), wkw=SW&&SW.weekend()?weekWords(ymd()):[];
+  if(wkw.length){   // 주말 복습 퀴즈
+    const r=S.wq&&S.wq[ymd()];
+    h='<h3>'+(r?'✅ 주말 복습 완료':'📝 주말 복습 퀴즈')+'<small>'+Math.min(12,wkw.length)+'문제</small></h3>'+
+      '<p class="tip">이번 주에 배운 낱말 '+wkw.length+'개에서 나와요. 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(r?' · 처음에 '+r.pct+'% 맞혔어요':'')+'</p>'+
+      '<button class="go'+(r?' sub':'')+'" data-act="wkq">'+(r?'한 번 더 풀기':'복습 퀴즈 시작 ▶')+'</button>';
+  }
+  else if(nd<0){
     h='<h3>🎉 '+wk.title+' 끝!</h3><p class="tip">'+esc(wk.title)+' 학습지를 모두 마쳤어요. 틀린 낱말을 다시 보거나, 하고 싶은 Day를 다시 풀어도 좋아요.</p>';
     if(missList().length) h+='<button class="go" data-act="review">다시 볼 낱말 퀴즈 ▶</button>';
   }else{
@@ -337,6 +359,7 @@ function render(){
     h='<h3>'+(done?'✅ 오늘 미션 완료':'⭐ 오늘의 미션')+'<small>'+(wk.setSize?(setOf(wk,nd)+1)+'세트 · ':'')+'Day '+(nd+1)+' / '+wk.days.length+'</small></h3>'+
       '<div style="display:flex;gap:12px;align-items:center;margin-top:6px"><div style="font-size:40px">'+d.icon+'</div><div><b style="font-size:19px">'+esc(d.t)+'</b><div class="tip" style="margin:2px 0 0">'+esc(d.sub)+'</div></div></div>'+
       '<p class="tip">'+esc(d.goal)+'</p>'+
+      (SW&&SW.weekday()&&!done?'<p class="tip" style="color:#868e96">평일은 뜻 익히기·읽기만 가볍게! 퀴즈와 사탕은 주말 복습 때 🍬</p>':'')+
       (done?'<p class="tip"><b>오늘 몫은 끝났어요!</b> 다음 Day는 내일 해도 되고, 지금 미리 해도 돼요.</p><button class="go sub" data-day="'+nd+'">Day '+(nd+1)+' 미리 하기</button>'
            :'<button class="go" data-day="'+nd+'">Day '+(nd+1)+' 시작하기 ▶</button>');
   }
@@ -381,6 +404,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.course) setCourse(+b.dataset.course);
   else if(b.dataset.day!=null) startDay(+b.dataset.day);
   else if(b.dataset.act==="review") startReview();
+  else if(b.dataset.act==="wkq") startWeekQuiz();
   else if(b.dataset.w) showWord(b.dataset.w);
 });
 function showWord(w){
@@ -399,10 +423,19 @@ function hl(t,w){ return esc(t).split(esc(w)).join('<mark>'+esc(w)+'</mark>') }
 let R=null;   // 진행 중인 공부 {wk, di, steps, si, ok, tot, missed:Set, review}
 function startDay(di){
   const wk=curWk(), d=wk.days[di];
-  let steps=d.steps.slice();
+  let steps=d.steps.slice(), wdLight=false;
+  const SW=WKS();
+  if(SW&&SW.weekday()&&!todayDone()){   // 평일: 퀴즈 단계는 주말로 미루고, 확인 2문제만
+    const mine=[]; steps.forEach(st=>{ if(st.ty==="learn") st.cards.forEach(c=>mine.push(c.w)); if(st.ty==="match") st.pairs.forEach(pr=>mine.push(pr[0])) });
+    const y=SW.prevDay(ymd()), ykeys=new Set(Object.keys(S.dn).filter(k=>S.dn[k]&&S.dn[k].d===y));
+    let qw=Object.keys(GL).filter(w=>ykeys.has(dkey(GL[w].c,GL[w].di))); if(!qw.length) qw=mine.filter(w=>GL[w]);
+    steps=steps.filter(st=>!QTY.includes(st.ty));
+    if(qw.length) steps.push({ty:"choose",t:"확인 2문제",rev:1,tip:ykeys.size?"어제 배운 낱말이에요. 뜻에 맞는 낱말을 골라요":"오늘 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(shuffle(qw).slice(0,2))});
+    wdLight=true;
+  }
   const ml=missList().filter(w=>{ const m=S.miss[w]; return ymd(m.t)<ymd() });
   if(ml.length) steps=[{ty:"warm",t:"시작 전에 30초 복습",tip:"어제까지 틀린 낱말을 소리 내어 읽어 봐요",words:ml.slice(0,8)}].concat(steps);
-  R={wk,di,d,steps,si:0,ok:0,tot:0,missed:new Set(),fixed:new Set()};
+  R={wk,di,d,steps,si:0,ok:0,tot:0,missed:new Set(),fixed:new Set(),wd:wdLight};
   $("ms").hidden=false; document.body.style.overflow="hidden"; step();
 }
 function startReview(){
@@ -681,7 +714,8 @@ function family(s){
 function finish(){
   prog();
   /* 통과 기준: 한 번에 맞힌 문제가 70% 이상이어야 Day 완료. 모자라면 틀린 낱말만 다시 골라 채운다 */
-  if(!R.review&&R.tot){
+  if(R.first==null) R.first=R.ok;   // 처음 푼 결과 — 주말 사탕 개수에 쓴다
+  if(!R.review&&!R.wd&&R.tot){
     const need=Math.ceil(R.tot*0.7);
     if(R.ok<need){ window.PLOG&&PLOG.fail();
       R.fixed=R.fixed||new Set();
@@ -702,9 +736,14 @@ function finish(){
   const missed=[...R.missed];
   let msg;
   if(R.review){ msg="다시 보기 끝!"; }
+  else if(R.wkq){
+    const t=ymd(), pct=Math.round(R.first/R.tot*100); S.wq=S.wq||{};
+    if(!S.wq[t]){ S.wq[t]={t:Date.now(),pct}; if(!S.sk.days.includes(t)) S.sk.days.push(t); if(window.rewardEarn) rewardEarn("eo",t,S.sk.days.filter(x=>x<t),pct); }
+    msg="주말 복습 끝! 처음에 "+S.wq[t].pct+"% · 사탕 +"+(S.wq[t].pct>=80?2:1)+" 🍬";
+  }
   else{
     const k=dkey(R.wk.n,R.di), first=!S.dn[k];
-    S.dn[k]={t:Date.now(),d:ymd(),ok:R.ok,tot:R.tot};
+    S.dn[k]={t:Date.now(),d:ymd(),ok:R.ok,tot:R.tot,...(R.wd?{wd:1}:{})};
     const t=ymd(); if(!S.sk.days.includes(t)) S.sk.days.push(t);
     msg=R.di===R.wk.days.length-1&&courseDone(R.wk)?R.wk.title+(R.wk.title.indexOf("완주")>=0?" 성공! 🎉":" 끝! 🎉"):"Day "+(R.di+1)+" 끝!";
     if(window.rewardEarn) rewardEarn("eo",t,S.sk.days.filter(x=>x<t));

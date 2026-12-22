@@ -47,6 +47,11 @@ async function read() {
 }
 const save = (o) => kv(["SET", KEY, JSON.stringify(o)]);
 const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+/* 2026-12-23부터: 평일 미션은 사탕 없이(연속 기록만), 주말 복습 퀴즈는 처음 푼 정답률 80% 이상 2개, 그 밖에 통과하면 1개.
+   연속 보너스·말랑 선물 사탕도 평일에는 주지 않는다. */
+const WK_FROM = "2026-12-23";
+const isWeekend = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return w === 0 || w === 6; };
+const weekRule = (d) => d >= WK_FROM;
 function prevDay(d) {
   const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - 1);
   return t.toISOString().slice(0, 10);
@@ -86,9 +91,15 @@ export default async function handler(req, res) {
       set.add(d);
       o.days[s] = [...set].sort().slice(-400);
       if (!got) {
-        o.ledger.push({ d, s, k: "m", n: 1, at: Date.now() });
-        const run = runTo(set, d);
-        if (run >= 10 && run % 10 === 0) o.ledger.push({ d, s, k: "b", n: run / 10, run, at: Date.now() });
+        if (weekRule(d)) {
+          const pct = Math.max(0, Math.min(100, Math.round(+b.pct || 0)));
+          const n = isWeekend(d) ? (pct >= 80 ? 2 : 1) : 0;
+          o.ledger.push({ d, s, k: "m", n, pct: isWeekend(d) ? pct : undefined, wk: isWeekend(d) ? 1 : 0, at: Date.now() });
+        } else {
+          o.ledger.push({ d, s, k: "m", n: 1, at: Date.now() });
+          const run = runTo(set, d);
+          if (run >= 10 && run % 10 === 0) o.ledger.push({ d, s, k: "b", n: run / 10, run, at: Date.now() });
+        }
       }
       await save(o);
       return res.status(200).json(view(o));
@@ -104,7 +115,7 @@ export default async function handler(req, res) {
       if (!o.gifts.includes(key)) {
         o.gifts.push(key);
         const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-        if (!o.ledger.some((x) => x.k === "g" && x.d === d)) {
+        if ((!weekRule(d) || isWeekend(d)) && !o.ledger.some((x) => x.k === "g" && x.d === d)) {
           o.ledger.push({ d, s: "gift", k: "g", n: 1, key, at: Date.now() });
           gave = true;
         }

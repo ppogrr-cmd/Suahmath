@@ -75,7 +75,7 @@ function mergeDaily(a, b) {
            // 오늘의 복습: 푼 개수(rv)·목표(rg)는 큰 값, 푼 단어(rids)는 합친다
            rv: Math.max(a.rv || 0, b.rv || 0), rg: Math.max(a.rg || 0, b.rg || 0), rids: u(a.rids, b.rids),
            // 미션 퀴즈 통과 기준(70%): 푼 수·맞힌 수는 큰 값, 못 맞힌 단어는 더 많이 맞힌 쪽 것
-           qn: Math.max(a.qn || 0, b.qn || 0), qok: Math.max(a.qok || 0, b.qok || 0), qbad: ((a.qok || 0) >= (b.qok || 0) ? a.qbad : b.qbad) || [], rs: Math.max(a.rs || 0, b.rs || 0) };
+           qn: Math.max(a.qn || 0, b.qn || 0), qok: Math.max(a.qok || 0, b.qok || 0), qbad: ((a.qok || 0) >= (b.qok || 0) ? a.qbad : b.qbad) || [], rs: Math.max(a.rs || 0, b.rs || 0), ...((a.pct ?? b.pct) != null ? { pct: a.pct ?? b.pct } : {}) };
 }
 function mergeStreak(a = {}, b = {}) {
   const days = [...new Set([...(a.days || []), ...(b.days || [])])].sort().slice(-120);

@@ -66,17 +66,17 @@
   /* 미션을 끝낸 날 한 번 부른다. 같은 과목·같은 날은 서버가 한 번만 준다.
      s: "math" | "eng" | "zh" | "hj" | "eo" | "tg", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
   var sent={};
-  window.rewardEarn=function(s,d,hist){
+  window.rewardEarn=function(s,d,hist,pct){
     var key=s+":"+d; if(sent[key]) return; sent[key]=1;
     var done=lsGet("coinSent")||{}; var first=!done[key];
-    fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"earn",s:s,d:d,hist:hist||[]})})
+    fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"earn",s:s,d:d,hist:hist||[],pct:pct})})
       .then(function(r){ return r.ok?r.json():null }).then(function(j){
         if(!j){ sent[key]=0; return }
         done[key]=1; lsSet("coinSent",done); lsSet("coinBal",j.bal); showCoin(j.bal, first);
         if(first){
           var got=(j.ledger||[]).filter(function(x){ return x.s===s && x.d===d });
           var n=got.reduce(function(a,x){ return a+(x.n||0) },0), bon=got.filter(function(x){ return x.k==="b" })[0];
-          candyParty(n||1, j.bal, bon);
+          candyParty(n, j.bal, bon);
         }
       }).catch(function(){ sent[key]=0 });
   };
@@ -98,6 +98,12 @@
     var el=document.createElement("div"); el.className="cp";
     var rain="", kinds=["🍬","🍭","🍬","🍬","🍭"];
     for(var i=0;i<26;i++) rain+='<span class="rain" style="left:'+(Math.random()*96)+'%;animation-duration:'+(1.8+Math.random()*1.6).toFixed(2)+'s;animation-delay:'+(Math.random()*1.2).toFixed(2)+'s">'+kinds[i%5]+'</span>';
+    if(!n){   // 평일: 사탕 없이 완료 축하만
+      el.innerHTML='<div class="box"><div class="big">🎉</div><h2>오늘 미션 완료!</h2><p>주말 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p><button class="ok">좋아요!</button></div>';
+      document.body.appendChild(el);
+      var c0=function(){ if(el.parentNode) el.parentNode.removeChild(el) };
+      el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) c0() }); setTimeout(c0,4000); return;
+    }
     el.innerHTML=rain+'<div class="box"><div class="big">🍬</div><h2>사탕 +'+n+'개!</h2>'+
       (bon?'<div class="bn">🔥 '+bon.run+'일 연속 보너스 +'+bon.n+'</div>':'')+
       '<p>지금 모은 사탕 <b>'+bal+'개</b></p><button class="ok">고마워요 🍭</button></div>';
@@ -107,6 +113,19 @@
     setTimeout(close,6000);
   }
   window.coinRefresh=refreshCoin;
+  /* 평일·주말 미션 (2026-12-23부터) — 과목 화면에서 함께 쓴다 */
+  window.STUDY={
+    FROM:"2026-12-23",
+    ymd:function(t){ return new Date((t||Date.now())+9*3600e3).toISOString().slice(0,10) },
+    isWeekend:function(d){ d=d||STUDY.ymd(); var w=new Date(d+"T12:00:00Z").getUTCDay(); return w===0||w===6 },
+    on:function(d){ return (d||STUDY.ymd())>=STUDY.FROM },
+    weekend:function(d){ return STUDY.on(d)&&STUDY.isWeekend(d) },
+    weekday:function(d){ return STUDY.on(d)&&!STUDY.isWeekend(d) },
+    /* 주말이면 그 주 월~금, 평일이면 이번 주 월요일부터 어제까지 */
+    weekDays:function(d){ d=d||STUDY.ymd(); var t=new Date(d+"T12:00:00Z"), w=(t.getUTCDay()+6)%7, a=[];
+      for(var i=0;i<5;i++){ var x=new Date(t.getTime()+(i-w)*864e5).toISOString().slice(0,10); if(x<d) a.push(x) } return a },
+    prevDay:function(d){ return new Date(new Date((d||STUDY.ymd())+"T12:00:00Z").getTime()-864e5).toISOString().slice(0,10) }
+  };
   function boot(){ draw(); showCoin(lsGet("coinBal")); refreshCoin() }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) refreshCoin() });

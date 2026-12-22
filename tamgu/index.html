@@ -186,7 +186,7 @@ fetch("/api/tsync",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(
 function streak(){ const set=new Set(S.sk.days); let d=ymd(), n=0; if(!set.has(d)){ const t=new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()-1); d=t.toISOString().slice(0,10) }
   while(set.has(d)){ n++; const t=new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()-1); d=t.toISOString().slice(0,10) } return n }
 /* 오늘 미션을 끝냈는데 사탕을 못 받았으면(오프라인 등) 다시 요청 — 같은 날은 서버가 한 번만 준다 */
-function rewardCatchUp(){ const t=ymd(); let sent={}; try{ sent=JSON.parse(localStorage.getItem("coinSent"))||{} }catch(e){} if(sent["tg:"+t]) return; if(S.sk.days.includes(t)&&window.rewardEarn) rewardEarn("tg",t,S.sk.days.filter(x=>x<t)) }
+function rewardCatchUp(){ const t=ymd(); let sent={}; try{ sent=JSON.parse(localStorage.getItem("coinSent"))||{} }catch(e){} if(sent["tg:"+t]) return; if(S.sk.days.includes(t)&&window.rewardEarn) rewardEarn("tg",t,S.sk.days.filter(x=>x<t),S.ms&&S.ms.d===t?S.ms.pct:undefined) }
 
 /* ---------- 오늘의 미션 고르기 ----------
    기본은 3·4학년(수아 학년: 3학년 2학기 → 4학년). 과목마다 '가장 덜 읽은 테마'의 다음 카드를 골라 매일 테마가 골고루 돌아간다. */
@@ -205,9 +205,17 @@ function pickPair(skip){
   if((cfg.mg||"34")==="fun"){ const a=nextCard("상식",skip); return [a,nextCard("상식",skip.concat([a]),a&&CARDS[a].u.id)] }
   const a=nextCard("과학",skip); return [a,nextCard("사회",skip.concat([a]))];
 }
+/* 평일(2026-12-23~): 카드 1장 + 확인 1문제, 사탕 없음 · 주말: 이번 주에 읽은 카드로 복습 퀴즈(70%), 사탕 최대 2개 */
+const WK=()=>window.STUDY?STUDY:null;
+function weekCards(t){ const W=WK(); if(!W) return []; const days=new Set(W.weekDays(t));
+  return Object.keys(S.dn).filter(id=>CARDS[id]&&S.dn[id].t&&days.has(ymd(S.dn[id].t))) }
 function todayMs(){
-  const t=ymd();
-  if(!S.ms||S.ms.d!==t||!S.ms.ids||S.ms.ids.some(id=>!CARDS[id])){ S.ms={d:t,ids:pickPair([]),done:false,t:Date.now()}; save() }
+  const t=ymd(), W=WK();
+  if(!S.ms||S.ms.d!==t||!S.ms.ids||S.ms.ids.some(id=>!CARDS[id])){
+    let ids=pickPair([]), wk=0;
+    if(W&&W.weekday(t)) ids=[ids[new Date(t+"T12:00:00Z").getUTCDate()%2]||ids[0]];
+    else if(W&&W.weekend(t)){ const w=weekCards(t); if(w.length){ ids=w; wk=1 } }
+    S.ms={d:t,ids,done:false,wk,t:Date.now()}; save() }
   return S.ms;
 }
 
@@ -215,16 +223,17 @@ function todayMs(){
 function render(){
   const read=Object.keys(S.dn).filter(id=>CARDS[id]).length, st=streak();
   $("pStreak").textContent="🔥 "+st+"일"; $("sRead").textContent=read; $("sStreak").textContent=st; $("sTotal").textContent=TOTAL;
-  const ms=todayMs(), done=ms.done;
+  const ms=todayMs(), done=ms.done, W=WK(), wd=W&&W.weekday(ms.d), we=W&&W.weekend(ms.d);
   const mgName={"34":"3·4학년","5":"5학년","6":"6학년","fun":"💡 호기심 상식"};
-  $("cToday").innerHTML='<h3>🎯 오늘의 미션'+(done?'<span class="stamp">완료 ✓</span>':'<small>약 3분</small>')+'</h3>'+
-    '<div class="today">'+ms.ids.map(id=>{ const c=CARDS[id]; return '<div class="tc '+subCls(c.u.sub)+(done?" ok":"")+'"><span class="ic">'+c.u.ic+'</span><span><small>'+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</small><b>'+esc(c.t)+'</b></span></div>' }).join("")+'</div>'+
+  $("cToday").innerHTML='<h3>'+(ms.wk?'📝 주말 복습 퀴즈':'🎯 오늘의 미션')+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wd?'약 2분':ms.wk?'약 5분':'약 3분')+'</small>')+'</h3>'+
+    (ms.wk?'<p class="tip" style="margin-top:0">이번 주에 읽은 카드 '+ms.ids.length+'장에서 문제가 나와요.</p>':'')+
+    '<div class="today">'+ms.ids.slice(0,ms.wk?3:2).map(id=>{ const c=CARDS[id]; return '<div class="tc '+subCls(c.u.sub)+(done?" ok":"")+'"><span class="ic">'+c.u.ic+'</span><span><small>'+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</small><b>'+esc(c.t)+'</b></span></div>' }).join("")+'</div>'+
     '<div class="mdots">'+[0,1,2,3,4].map(i=>'<i class="'+(done?"on":"")+'"></i>').join("")+'</div>'+
-    '<p class="tip">이야기 카드 2장 → 확인 퀴즈 5문제'+(done?' · 오늘 사탕을 받았어요 🍬':' · 다 하면 사탕 +1 🍬')+'</p>'+
+    '<p class="tip">'+(ms.wk?'복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(done?' · 받았어요!':''):wd?'이야기 카드 1장 → 확인 1문제 · 사탕은 주말 복습 때 🍬':'이야기 카드 2장 → 확인 퀴즈 5문제'+(done?(we?' · 사탕을 받았어요 🍬':''):(we?' · 처음에 80% 이상 맞히면 🍬2':' · 다 하면 사탕 +1 🍬')))+'</p>'+
     (done?'<button class="go done" id="goM">오늘 미션 완료 ✓ 다시 읽기</button><button class="go sub" id="goMore">한 번 더 탐구하기 ▶</button>'
          :'<button class="go" id="goM">시작하기 ▶</button>')+
     '<div class="seg" id="mgSeg"><small>미션 학년</small>'+["34","5","6","fun"].map(k=>'<button data-mg="'+k+'" class="'+(k==="fun"?"fun ":"")+((cfg.mg||"34")===k?"on":"")+'">'+mgName[k]+'</button>').join("")+'</div>';
-  $("goM").onclick=()=>startRun(ms.ids,done?"review":"mission");
+  $("goM").onclick=()=>startRun(ms.ids,done?"review":"mission",ms.wk);
   if($("goMore")) $("goMore").onclick=()=>startRun(pickPair([...ms.ids]),"extra");
   $("mgSeg").onclick=e=>{ const b=e.target.closest("[data-mg]"); if(!b) return; cfg.mg=b.dataset.mg; saveCfg();
     if(!S.ms.done){ S.ms=null; } render() };
@@ -255,26 +264,32 @@ $("pop").onclick=e=>{ if(e.target===$("pop")) $("pop").hidden=true };
 /* ---------- 이야기 카드 + 확인 퀴즈 ----------
    mission: 카드 2장 → 퀴즈 5문제(두 카드에서 2~3문제씩 섞어서) → 사탕 · extra/review: 같은 흐름, 사탕 없음 · practice: 카드 1장 → 퀴즈 5문제 */
 let R=null;
-function startRun(ids,kind){
+function startRun(ids,kind,wk){
   const cs=ids.map(id=>CARDS[id]).filter(Boolean); if(!cs.length) return;
-  let qs;
-  if(cs.length===1) qs=cs[0].q.map(q=>({q,c:cs[0]}));
+  let qs, W=WK(), noRead=false;
+  if(wk){   // 주말 복습: 카드는 다시 읽지 않고 이번 주 카드에서 골고루 최대 10문제
+    noRead=true; const n=Math.min(10,cs.length*2), per=Math.max(1,Math.ceil(n/cs.length)); qs=[];
+    shuffle(cs.slice()).forEach(c=>shuffle(c.q.slice()).slice(0,per).forEach(q=>qs.push({q,c})));
+    qs=shuffle(qs).slice(0,n);
+  }
+  else if(kind==="mission"&&W&&W.weekday(ymd())) qs=shuffle(cs[0].q.slice()).slice(0,1).map(q=>({q,c:cs[0]}));
+  else if(cs.length===1) qs=cs[0].q.map(q=>({q,c:cs[0]}));
   else{ const [a,b]=cs, total=Math.min(5,a.q.length+b.q.length);
     let na=Math.random()<.5?3:2; na=Math.min(na,a.q.length); let nb=Math.min(total-na,b.q.length); na=Math.min(a.q.length,total-nb);
     const pick=(c,n)=>shuffle(c.q.slice()).slice(0,n).map(q=>({q,c}));
     qs=shuffle(pick(a,na).concat(pick(b,nb))) }
   qs=qs.map(x=>({...x,opts:x.q[0]==="m"?shuffle([x.q[2],...x.q[3].split("|")]):null}));
-  R={kind,cs,qs,step:0,right:0,ok:{},bad:[],base:qs.length};
+  R={kind,cs,qs,step:0,right:0,ok:{},bad:[],base:qs.length,wk:!!wk,noRead,first:null};
   $("ms").hidden=false; document.body.style.overflow="hidden"; draw();
 }
 function closeRun(){ $("ms").hidden=true; document.body.style.overflow=""; R=null; render() }
 $("mX").onclick=closeRun;
-function prog(){ const n=R.cs.length+R.qs.length; let h=""; for(let i=0;i<n;i++) h+='<i class="'+(i<R.step?"on":i===R.step?"now":"")+'"></i>'; $("mProg").innerHTML=h }
+function prog(){ const n=(R.noRead?0:R.cs.length)+R.qs.length; let h=""; for(let i=0;i<n;i++) h+='<i class="'+(i<R.step?"on":i===R.step?"now":"")+'"></i>'; $("mProg").innerHTML=h }
 function hlBody(c){ let t=esc(c.b); c.k.slice().sort((a,b)=>b.length-a.length).forEach(k=>{ const e=esc(k); t=t.split(e).join("\u0001"+e+"\u0002") });
   return t.replace(/\u0001+/g,"<mark>").replace(/\u0002+/g,"</mark>").replace(/<mark>([^<]*)<mark>/g,"<mark>$1").replace(/<\/mark>([^<]*)<\/mark>/g,"$1</mark>") }
 function draw(){
   prog(); $("ms").scrollTop=0;
-  const nC=R.cs.length;
+  const nC=R.noRead?0:R.cs.length;
   if(R.step<nC){ const c=R.cs[R.step], sc=subCls(c.u.sub), last=R.step===nC-1;
     $("mb").innerHTML='<div class="stepT">📖 이야기 카드 '+(R.step+1)+' / '+nC+'</div><div class="stepTip">천천히 읽어 봐요. 색칠한 말이 퀴즈에 나와요!</div>'+
       '<div class="box story '+sc+'"><span class="tag '+sc+'">'+c.u.ic+' '+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</span>'+
@@ -307,7 +322,9 @@ function draw(){
 /* 미션 통과 기준: 확인 퀴즈 70% 이상 (5문제면 4문제). 모자라면 틀린 문제만 다시 풀어 채운다 */
 function tgNeed(){ return Math.ceil(R.base*0.7-1e-9) }
 function finish(){
-  if(R.kind==="mission"&&R.right<tgNeed()&&R.bad.length){ window.PLOG&&PLOG.fail();
+  if(R.first==null) R.first=R.right;   // 처음 푼 결과(다시 풀기 전) — 주말 사탕 개수에 쓴다
+  const W=WK(), wdMis=R.kind==="mission"&&!R.wk&&W&&W.weekday(ymd());
+  if(R.kind==="mission"&&!wdMis&&R.right<tgNeed()&&R.bad.length){ window.PLOG&&PLOG.fail();
     const again=R.bad.splice(0);
     $("mb").innerHTML='<div class="fin"><div class="big">💪</div><h2>조금만 더!</h2>'+
       '<div class="sc">확인 퀴즈 '+R.right+' / '+R.base+' 맞힘</div>'+
@@ -317,18 +334,18 @@ function finish(){
     return;
   }
   const t=ymd(), now=Date.now();
-  R.cs.forEach(c=>{ S.dn[c.id]={t:now,ok:R.ok[c.id]||0} });
-  let reward=false;
-  if(R.kind==="mission"){ const ms=todayMs(); ms.done=true; ms.t=now; if(!S.sk.days.includes(t)) S.sk.days.push(t); reward=true }
+  if(!R.wk) R.cs.forEach(c=>{ S.dn[c.id]={t:now,ok:R.ok[c.id]||0} });
+  let reward=false, pct=Math.round(R.first/R.base*100), we=W&&W.weekend(t);
+  if(R.kind==="mission"){ const ms=todayMs(); ms.done=true; ms.t=now; if(we) ms.pct=pct; if(!S.sk.days.includes(t)) S.sk.days.push(t); reward=true }
   save();
-  if(reward&&window.rewardEarn) rewardEarn("tg",t,S.sk.days.filter(x=>x<t));
+  if(reward&&window.rewardEarn) rewardEarn("tg",t,S.sk.days.filter(x=>x<t),we?pct:undefined);
   const st=streak();
   $("mProg").innerHTML=$("mProg").innerHTML.replace(/class="now"/g,'class="on"');
   $("mb").innerHTML='<div class="fin"><div class="big">'+(R.kind==="mission"?"🏅":"⭐")+'</div><h2>'+
-    (R.kind==="mission"?'오늘 미션 완료 ✓':R.kind==="practice"?'카드 탐구 완료!':'한 번 더 탐구 완료!')+'</h2>'+
+    (R.kind==="mission"?(R.wk?'주말 복습 완료 ✓':'오늘 미션 완료 ✓'):R.kind==="practice"?'카드 탐구 완료!':'한 번 더 탐구 완료!')+'</h2>'+
     '<div class="sc">확인 퀴즈 '+Math.min(R.right,R.base)+' / '+R.base+' 맞힘</div>'+
-    (R.kind==="mission"?'<div class="stamp">🔥 '+st+'일 연속 · 사탕 +1 🍬</div>':'')+
-    '<p class="tip">'+R.cs.map(c=>c.u.ic+' '+esc(c.t)).join('<br>')+'</p>'+
+    (R.kind==="mission"?'<div class="stamp">🔥 '+st+'일 연속 · '+(wdMis?'사탕은 주말 복습 때 🍬':we?'사탕 +'+(pct>=80?2:1)+' 🍬':'사탕 +1 🍬')+'</div>':'')+
+    '<p class="tip">'+R.cs.slice(0,6).map(c=>c.u.ic+' '+esc(c.t)).join('<br>')+'</p>'+
     '<button class="go" id="fin">탐구 홈으로</button></div>';
   $("fin").onclick=closeRun;
 }

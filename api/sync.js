@@ -80,6 +80,8 @@ function mergeG(a,b){
   // 하루 기록: 날짜별로 항목마다 큰 값
   if(a.log||b.log){ o.log={}; [a.log||{},b.log||{}].forEach(function(L){ for(var d in L){ var x=o.log[d]||(o.log[d]={}); for(var f in L[d]) x[f]=Math.max(x[f]||0,L[d][f]||0) } }) }
   if(a.bseen||b.bseen){ var s={}; (a.bseen||[]).concat(b.bseen||[]).forEach(function(x){ s[x]=1 }); o.bseen=Object.keys(s) }
+  if(a.wkw||b.wkw){ o.wkw={}; [a.wkw||{},b.wkw||{}].forEach(function(W){ for(var d in W){ var L=o.wkw[d]||(o.wkw[d]=[]); (W[d]||[]).forEach(function(x){ if(L.indexOf(x)<0) L.push(x) }) } }) }
+  if(ma===mb){ var pc=[a.mPct,b.mPct].filter(function(x){ return x!=null }); if(pc.length) o.mPct=Math.max.apply(null,pc); else delete o.mPct } else if(win.mPct!=null) o.mPct=win.mPct; else delete o.mPct;
   o.last=Math.max(a.last||0,b.last||0);
   return o;
 }
