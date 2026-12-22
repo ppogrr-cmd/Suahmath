@@ -22,7 +22,10 @@ function mergeDaily(a, b) {
   if (!a || !a.d) return b || null;
   if (!b || !b.d) return a;
   if (a.d !== b.d) return b.d > a.d ? b : a;
-  return (b.step || 0) > (a.step || 0) || (b.stamp && !a.stamp) ? b : a;
+  // rs: '다시 처음부터' 누른 시각 — 같은 날이면 나중에 다시 시작한 쪽을 통째로 남긴다(도장 찍힌 쪽은 예외)
+  if (!!a.stamp !== !!b.stamp) return b.stamp ? b : a;
+  if ((a.rs || 0) !== (b.rs || 0)) return (b.rs || 0) > (a.rs || 0) ? b : a;
+  return (b.step || 0) > (a.step || 0) ? b : a;
 }
 function mergeStreak(a = {}, b = {}) {
   const days = [...new Set([...(a.days || []), ...(b.days || [])])].sort().slice(-400);

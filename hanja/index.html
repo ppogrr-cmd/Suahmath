@@ -43,6 +43,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .steps div{border-radius:16px;padding:10px 12px;background:#f5f2ff;font-size:14px;font-weight:700;color:#4a5170}
 .steps div.ok{background:#e6fcf5;color:#087f5b}
 .steps div small{display:block;font-weight:600;color:var(--soft);font-size:12px;margin-top:2px}
+.go2{display:block;width:100%;border:0;background:none;color:#868e96;font-size:15px;font-weight:700;margin-top:6px;padding:8px;text-decoration:underline;cursor:pointer}
 .go{width:100%;border:0;border-radius:18px;padding:15px;margin-top:14px;color:#fff;font-family:"Jua";font-size:21px;
   background:linear-gradient(180deg,var(--subj-l),var(--subj));box-shadow:0 5px 0 var(--subj-s)}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--subj-s)}
@@ -138,6 +139,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
     <div class="lb"><span id="todayLabel"></span><span id="todayN"></span></div>
     <div class="steps" id="steps"></div>
     <button class="go" id="goBtn">시작하기</button>
+    <button class="go2" id="goRe" hidden>↺ 다시 처음부터 하기</button>
     <div class="streak">🔥 연속 <b id="stN">0</b>일<div class="week" id="week"></div></div>
   </div>
 
@@ -240,7 +242,8 @@ function sync(){ clearTimeout(syncT); syncT=setTimeout(()=>{
 function merge(j){
   if(j.goal&&(j.gt||0)>(S.gt||0)){ S.goal=j.goal; S.gt=j.gt; }
   for(const [k,v] of Object.entries(j.kn||{})) if(!S.kn[k]||(v.t||0)>(S.kn[k].t||0)) S.kn[k]=v;
-  if(j.dy&&j.dy.d&&(!S.dy||j.dy.d>S.dy.d||(j.dy.d===S.dy.d&&((j.dy.step||0)>(S.dy.step||0)||(j.dy.stamp&&!S.dy.stamp))))) S.dy=j.dy;
+  const sameRs=j.dy&&S.dy&&(j.dy.rs||0)===(S.dy.rs||0);
+  if(j.dy&&j.dy.d&&(!S.dy||j.dy.d>S.dy.d||(j.dy.d===S.dy.d&&((j.dy.stamp&&!S.dy.stamp)||(!S.dy.stamp&&(j.dy.rs||0)>(S.dy.rs||0))||(sameRs&&(j.dy.step||0)>(S.dy.step||0)))))) S.dy=j.dy;
   const days=[...new Set([...(S.sk.days||[]),...((j.sk||{}).days||[])])].sort();
   const later=((j.sk||{}).last||"")>(S.sk.last||"")?j.sk:S.sk;
   S.sk={n:later.n||0,last:later.last||"",best:Math.max(S.sk.best||0,(j.sk||{}).best||0),days};
@@ -539,6 +542,11 @@ document.getElementById("goBtn").onclick=()=>{
   if(!items.length) m.items=quizFor(10).map(q=>({k:"q",q}));
   open(m);
 };
+document.getElementById("goRe").onclick=()=>{
+  if(!confirm("오늘 미션을 처음부터 다시 할까요?")) return;
+  const d=rollDay(); if(d.stamp) return;
+  d.step=0; d.rs=Date.now(); save(); render(); document.getElementById("goBtn").click();
+};
 document.getElementById("exBtn").onclick=()=>open({items:examQs(S.goal).map(q=>({k:"q",q})),i:0,nNew:0,right:0,wrong:[],pick:null,exam:true,lv:S.goal});
 document.getElementById("chars").addEventListener("click",e=>{
   const b=e.target.closest("[data-c]"); if(!b) return; const h=HM[b.dataset.c];
@@ -573,6 +581,7 @@ function render(){
   const b=document.getElementById("goBtn");
   b.textContent=d&&d.stamp?"✓ 오늘 완료 — 한 번 더 복습하기":(d&&d.step?"이어서 하기":"오늘 미션 시작");
   b.className="go"+(d&&d.stamp?" done":"");
+  document.getElementById("goRe").hidden=!(d&&d.step&&!d.stamp);
   const days=new Set(S.sk.days||[]), y=ymd(new Date(Date.now()-864e5));
   const n=(S.sk.last===t||S.sk.last===y)?S.sk.n:0;
   document.getElementById("stN").textContent=n; document.getElementById("pStreak").textContent="🔥 "+n+"일";

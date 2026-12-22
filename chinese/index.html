@@ -39,6 +39,7 @@ button{font-family:inherit;cursor:pointer}
 .cells i.now{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--subj)}
 .lb{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
 .lb b{color:var(--ink)}
+.go2{display:block;width:100%;border:0;background:none;color:#868e96;font-size:15px;font-weight:700;margin-top:6px;padding:8px;text-decoration:underline;cursor:pointer}
 .go{width:100%;border:0;border-radius:18px;padding:15px;margin-top:14px;color:#fff;font-family:"Jua";font-size:21px;
   background:linear-gradient(180deg,var(--subj-l),var(--subj));box-shadow:0 5px 0 var(--subj-s)}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--subj-s)}
@@ -1266,7 +1267,7 @@ function renderHome(){
     el.innerHTML=hero+`<div class="card"><div class="empty"><div class="e">📷</div>아직 교재 문장이 없어요.<br>교재 사진을 받으면 여기에 문장이 채워져요.</div></div>`;
     return;
   }
-  const n=daily.ids.length, done=Math.min(daily.n,n);
+  const n=daily.ids.length, done=Math.min(zhRead(),n);
   let cells=""; for(let i=0;i<n;i++) cells+=`<i class="${i<done?"on":""} ${i===done&&!daily.stamp?"now":""}"></i>`;
   let wk=""; for(let i=-6;i<=0;i++) wk+=`<i class="${(streak.days||[]).includes(dayAdd(i))?"on":""}"></i>`;
   const label = daily.stamp ? "한 번 더 읽기" : zhRetry() ? `⭐ 하나짜리 다시 읽기 ▶ (${zhNeed()-zhGood()}문장 더)` : done ? `이어서 읽기 ▶ (${done}/${n})` : "시작하기 ▶";
@@ -1283,7 +1284,7 @@ function renderHome(){
       <div class="lb"><span>문장 읽기</span><span><b>${done}</b> / ${n}</span></div>
       <div class="cells" style="grid-template-columns:repeat(${n},1fr)">${cells}</div>
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
-      <button class="go ${daily.stamp?"done":""}" data-go="daily">${label}</button>
+      <button class="go ${daily.stamp?"done":""}" data-go="daily">${label}</button>${!daily.stamp&&done?`<button class="go2" data-go="restart">↺ 다시 처음부터 하기</button>`:""}
     </div>
     <div class="card">
       <h3>진도</h3>
@@ -1299,6 +1300,13 @@ function renderHome(){
 document.getElementById("home").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
   if(g){
+    if(g.dataset.go==="restart"){   // 오늘 문장을 처음부터 다시 (읽은 표시만 지운다 — 엄마 평가·녹음은 그대로)
+      if(daily.stamp||!confirm("오늘 문장을 처음부터 다시 읽을까요?")) return;
+      const t=ymd(), now=Date.now();
+      daily.ids.forEach(id=>{ const c=stars[id]; if(c&&c.d===t) stars[id]={...c, d:"", c:0, t:now}; });
+      daily.n=0; save(); push(); renderHome();
+      return openRead(daily.ids,"daily","오늘의 문장");
+    }
     if(daily.stamp) return openRead(daily.ids,"more","한 번 더");
     if(zhRetry()) return openRead(zhWeak(),"zrt","다시 읽기");
     return openRead(daily.ids,"daily","오늘의 문장");

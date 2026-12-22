@@ -328,6 +328,7 @@ body.makemode .tools{display:none}
 .rvnum{font-size:26px;font-weight:800;letter-spacing:-.02em}.rvnum span{font-size:15px;color:var(--ink-soft);font-weight:600}
 .rvmsg{font-size:13px;color:var(--ink-soft);margin-top:4px;line-height:1.5}
 .rvdone{display:flex;align-items:center;gap:10px;background:#ebfbee;border-radius:16px;padding:12px 14px;margin-top:10px;font-weight:800;color:#2b8a3e}
+.go1 button.restart{background:none;box-shadow:none;color:#868e96;font-size:15px;font-weight:700;padding:8px;margin-top:6px;text-decoration:underline}
 .go1 button.more{background:#fff;color:var(--subj-s);box-shadow:0 0 0 2px var(--subj) inset,0 4px 0 #e3e8f3}
 .plegend .lm{background:#ffd43b}
 .go1 button{width:100%;border:0;border-radius:18px;padding:15px;color:#fff;background:linear-gradient(180deg,var(--subj-l),var(--subj));
@@ -4066,7 +4067,10 @@ function applyRemote(o){
   const dy=o.dy;
   if(dy && dy.d && typeof daily!=="undefined"){
     if(dy.d>daily.d){ daily=Object.assign(freshDaily(),dy); saveDaily(); changed=true; }
-    else if(dy.d===daily.d){
+    else if(dy.d===daily.d && (dy.rs||0)>(daily.rs||0) && !daily.stamp){   // 다른 기기에서 '다시 처음부터' 했다
+      daily=Object.assign(freshDaily(),dy); saveDaily(); changed=true;
+    }
+    else if(dy.d===daily.d && ((daily.rs||0)<=(dy.rs||0) || dy.stamp)){
       let ch=false;
       if((dy.qok||0)>(daily.qok||0)){ daily.qbad=(dy.qbad||[]).slice(); ch=true; }
       ["nw","qz","sp","rv","rg","qn","qok"].forEach(f=>{ if((dy[f]||0)>(daily[f]||0)){ daily[f]=dy[f]; ch=true; } });
@@ -4844,6 +4848,15 @@ function missionStep(k){
   }, 1200);
 }
 function rollDay(){ if(daily.d!==ymd()){ daily = freshDaily(); saveDaily(); } }
+/* 오늘의 미션을 처음부터 (외운 단어 표시·복습 기록은 그대로, 미션 칸만 비운다) */
+function restartMission(){
+  rollDay(); if(daily.stamp) return;
+  if(!confirm("오늘 미션을 처음부터 다시 할까요?")) return;
+  const keep={rv:daily.rv||0, rg:daily.rg||10, rids:(daily.rids||[]).slice()};
+  daily=Object.assign(freshDaily(), keep, {rs:Date.now()}); saveDaily();
+  try{ store.set("vqids",""); }catch(e){}
+  vCur=null; vRt=false; vx=null; syncPush(); openVMis();
+}
 function bump(k, id){
   rollDay();
   if(k==="nw"){ if(daily.ids.includes(id)) return; daily.ids.push(id); }
@@ -4966,7 +4979,7 @@ function renderToday(){
       <div class="steplb two"><span>단어 <b>${Math.min(daily.nw,G_NEW)}/${G_NEW}</b></span><span>퀴즈 <b>${Math.min(daily.qz,G_QZ)}/${G_QZ}</b></span></div>
       <div class="steps13">${steps13()}</div>
       <div class="streak"><b><em>${curStreak()}</em>일 연속</b><span>최고 ${streak.best||0}일</span><span class="wk">${wk}</span></div>
-      <div class="go1"><button data-go="mission">${daily.stamp?"한 번 더 연습하기":(stepsDone()>=STEP_N&&!vPassed())?`틀린 단어 다시 풀기 ▶ (${vNeed()-(daily.qok||0)}개 더)`:stepsDone()?`이어서 하기 ▶ (${stepsDone()}/${STEP_N})`:"시작하기 ▶"}</button></div>
+      <div class="go1"><button data-go="mission">${daily.stamp?"한 번 더 연습하기":(stepsDone()>=STEP_N&&!vPassed())?`틀린 단어 다시 풀기 ▶ (${vNeed()-(daily.qok||0)}개 더)`:stepsDone()?`이어서 하기 ▶ (${stepsDone()}/${STEP_N})`:"시작하기 ▶"}</button>${!daily.stamp&&stepsDone()?`<button class="restart" data-go="restart">↺ 다시 처음부터 하기</button>`:""}</div>
     </div>
 
     <div class="tcard">
@@ -4984,7 +4997,7 @@ function renderToday(){
 }
 document.getElementById("today").addEventListener("click", e=>{
   const g = e.target.closest("[data-go]");
-  if(g){ const v=g.dataset.go; if(v==="mission") openVMis(); else if(v==="review") startReview(); else if(v==="revmore") moreReview(); else setMode(v); return; }
+  if(g){ const v=g.dataset.go; if(v==="mission") openVMis(); else if(v==="restart") restartMission(); else if(v==="review") startReview(); else if(v==="revmore") moreReview(); else setMode(v); return; }
   const bk = e.target.closest("[data-book]");
   if(bk){ chapBook=bk.dataset.book; try{ store.set("chapBook",chapBook); }catch(_){}
     renderToday(); const g=document.querySelector(".ch-books .on"); if(g) g.scrollIntoView({block:"nearest",inline:"center"}); return; }
