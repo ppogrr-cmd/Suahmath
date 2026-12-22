@@ -30,14 +30,16 @@
     '.sj a.home:active{transform:translateY(2px);box-shadow:0 1px 0 #e8590c}'+
     '.sj a.home b{font-size:18px;margin-right:-2px;opacity:.85}'+
     '.sj .here{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:99px;padding:10px 15px 10px 12px;font-size:16px;font-weight:900;color:var(--subj,#333);box-shadow:0 2px 10px rgba(31,42,77,.12);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}'+
+    '.sj .here img{width:30px;height:30px;margin:-8px -2px -8px -6px}'+
     '.sj .here i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--subj,#333)}';
   /* 연속 기록(🔥)은 사탕 보너스가 없어져서 화면에서 뺀다 */
   css+='#kStreak,#kStreak2,#vStreak,#pStreak,#kStk,#kSpark,.streak{display:none!important}';
   var st=document.createElement("style"); st.textContent=css; (document.head||document.documentElement).appendChild(st);
+  var ICON={"/math":"math","/voca/":"eng","/chinese/":"zh","/hanja/":"hj","/eohwi/":"eo","/tamgu/":"tg","/malang/":"malang","/archive/":"archive","/reward/":"candy"};
   function draw(){
     Array.prototype.forEach.call(document.querySelectorAll("[data-subjects]"),function(el){
       el.className="sj";
-      el.innerHTML='<a class="home" href="/"><b>‹</b>🏠 오늘 할 일</a>'+(c[1]==="/"?'':'<span class="here"><i></i>'+c[0]+'</span>');
+      el.innerHTML='<a class="home" href="/"><b>‹</b>🏠 오늘 할 일</a>'+(c[1]==="/"?'':'<span class="here">'+(ICON[c[1]]?'<img src="/img/ui/'+ICON[c[1]]+'.webp?v=1" alt="">':'<i></i>')+c[0]+'</span>');
     });
   }
   /* ===== 보상 사탕(수아 아명 Candy): 과목 선택 줄 오른쪽 끝에 🍬 개수, 누르면 보상 화면 ===== */
@@ -100,12 +102,12 @@
     var rain="", kinds=["🍬","🍭","🍬","🍬","🍭"];
     for(var i=0;i<26;i++) rain+='<span class="rain" style="left:'+(Math.random()*96)+'%;animation-duration:'+(1.8+Math.random()*1.6).toFixed(2)+'s;animation-delay:'+(Math.random()*1.2).toFixed(2)+'s">'+kinds[i%5]+'</span>';
     if(!n){   // 평일: 사탕 없이 완료 축하만
-      el.innerHTML='<div class="box"><div class="big">🎉</div><h2>오늘 미션 완료!</h2><p>주말 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p>'+HOMEBTN+'</div>';
+      el.innerHTML='<div class="box"><div class="big"><img src="/img/ui/party.webp?v=1" alt="" style="width:110px;height:110px"></div><h2>오늘 미션 완료!</h2><p>주말 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p>'+HOMEBTN+'</div>';
       document.body.appendChild(el);
       var c0=function(){ if(el.parentNode) el.parentNode.removeChild(el) };
       el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) c0() }); return;
     }
-    el.innerHTML=rain+'<div class="box"><div class="big">🍬</div><h2>사탕 +'+n+'개!</h2>'+
+    el.innerHTML=rain+'<div class="box"><div class="big"><img src="/img/ui/candy.webp?v=1" alt="" style="width:110px;height:110px"></div><h2>사탕 +'+n+'개!</h2>'+
       (bon?'<div class="bn">🔥 '+bon.run+'일 연속 보너스 +'+bon.n+'</div>':'')+
       '<p>지금 모은 사탕 <b>'+bal+'개</b></p>'+HOMEBTN+'</div>';
     document.body.appendChild(el);
