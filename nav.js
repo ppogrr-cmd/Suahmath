@@ -31,6 +31,8 @@
     '.sj a.home b{font-size:18px;margin-right:-2px;opacity:.85}'+
     '.sj .here{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:99px;padding:10px 15px 10px 12px;font-size:16px;font-weight:900;color:var(--subj,#333);box-shadow:0 2px 10px rgba(31,42,77,.12);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}'+
     '.sj .here i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--subj,#333)}';
+  /* 연속 기록(🔥)은 사탕 보너스가 없어져서 화면에서 뺀다 */
+  css+='#kStreak,#kStreak2,#vStreak,#pStreak,#kStk,#kSpark,.streak{display:none!important}';
   var st=document.createElement("style"); st.textContent=css; (document.head||document.documentElement).appendChild(st);
   function draw(){
     Array.prototype.forEach.call(document.querySelectorAll("[data-subjects]"),function(el){

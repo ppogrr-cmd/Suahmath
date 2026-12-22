@@ -3440,7 +3440,6 @@ function finishSet(){
       if(g.lastDay===dayStr(-1)) g.streak=(g.streak||0)+1; else if(g.lastDay!==t) g.streak=1;
       g.lastDay=t; g.best=Math.max(g.best||0,g.streak); g.mCount=(g.mCount||0)+1;
       setTimeout(mathEarn,0);
-      if(g.streak>1) msg="🔥 "+g.streak+"일 연속!"
     }
   }
   if(S.kind==="spark"){

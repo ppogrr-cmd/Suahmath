@@ -4778,7 +4778,7 @@ function renderVMis(){
     <p>단어 ${G_NEW}개, 퀴즈 ${G_QZ}문제를 더 했어요.</p>
     <div class="vm-btns"><button class="sub" data-vm="close">홈으로</button><button class="main" data-vm="again">한 번 더 ▶</button></div></div>`; return; }
   el.innerHTML=top+`<div class="vm-done"><div class="big">🎉</div><h2>${WE?"주말 복습 퀴즈 끝!":"오늘 영어 미션 끝!"}</h2>
-    <p>${G_NEW?`단어 ${G_NEW}개, `:""}퀴즈 ${G_QZ}문제를 마쳤어요.<br>🔥 ${curStreak()}일 연속</p>
+    <p>${G_NEW?`단어 ${G_NEW}개, `:""}퀴즈 ${G_QZ}문제를 마쳤어요.</p>
     ${WE&&daily.pct!=null?`<p style="color:#c2255c;font-weight:800">처음에 ${daily.pct}% 맞혔어요 · 사탕 +${daily.pct>=80?2:1} 🍬</p>`:WD?`<p style="color:#868e96;font-weight:700">사탕은 주말 복습 퀴즈 때 받아요 🍬</p>`:""}
     <div class="vm-btns"><button class="sub" data-vm="close">홈으로</button><button class="main" data-vm="again">한 번 더 ▶</button></div></div>`;
 }
@@ -4898,7 +4898,7 @@ function checkStamp(){
   streak.last = t;
   streak.best = Math.max(streak.best||0, streak.n);
   saveDaily(); saveStreak(); syncPush(); vocaEarn();
-  if(document.getElementById("vMis").hidden) party("오늘 미션 완료!", `${streak.n}일 연속 · 최고 ${streak.best}일`);
+  if(document.getElementById("vMis").hidden) party("오늘 미션 완료!", "잘했어요!");
 }
 function party(title, sub){
   const el = document.createElement("div");

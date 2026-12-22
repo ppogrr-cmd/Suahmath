@@ -1178,7 +1178,7 @@ function renderRead(){
   if(R.i>=n){
     const daily1=R.kind==="daily"||R.kind==="zrt";
     el.innerHTML=top+`<div class="fin"><div class="big2">🎉</div><h2>${daily1?"오늘 중국어 끝!":"다 읽었어요!"}</h2>
-      <p>${n}문장을 소리 내어 읽었어요.${daily1?`<br>🔥 ${curStreak()}일 연속`:""}</p>
+      <p>${n}문장을 소리 내어 읽었어요.</p>
       <div class="btns"><button class="sub" data-a="close">홈으로</button><button class="main" data-a="again">한 번 더 ▶</button></div></div>`;
     return;
   }

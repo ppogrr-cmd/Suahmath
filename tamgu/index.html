@@ -136,7 +136,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   <div class="hero">
     <h1>수아의 탐구 🔭</h1>
     <p>과학·사회 이야기 카드 2장(또는 💡 호기심 상식 2장)을 읽고, 확인 퀴즈 5문제를 풀어요. 하루 3분!</p>
-    <div class="hstat"><span><b id="sRead">0</b>읽은 카드</span><span><b id="sStreak">0</b>연속일</span><span><b id="sTotal">0</b>전체 카드</span></div>
+    <div class="hstat"><span><b id="sRead">0</b>읽은 카드</span><span hidden><b id="sStreak">0</b>연속일</span><span><b id="sTotal">0</b>전체 카드</span></div>
   </div>
   <div class="card" id="cToday"></div>
   <div class="card">
@@ -344,7 +344,7 @@ function finish(){
   $("mb").innerHTML='<div class="fin"><div class="big">'+(R.kind==="mission"?"🏅":"⭐")+'</div><h2>'+
     (R.kind==="mission"?(R.wk?'주말 복습 완료 ✓':'오늘 미션 완료 ✓'):R.kind==="practice"?'카드 탐구 완료!':'한 번 더 탐구 완료!')+'</h2>'+
     '<div class="sc">확인 퀴즈 '+Math.min(R.right,R.base)+' / '+R.base+' 맞힘</div>'+
-    (R.kind==="mission"?'<div class="stamp">🔥 '+st+'일 연속 · '+(wdMis?'사탕은 주말 복습 때 🍬':we?'사탕 +'+(pct>=80?2:1)+' 🍬':'사탕 +1 🍬')+'</div>':'')+
+    (R.kind==="mission"?'<div class="stamp">'+(wdMis?'사탕은 주말 복습 때 🍬':we?'사탕 +'+(pct>=80?2:1)+' 🍬':'사탕 +1 🍬')+'</div>':'')+
     '<p class="tip">'+R.cs.slice(0,6).map(c=>c.u.ic+' '+esc(c.t)).join('<br>')+'</p>'+
     '<button class="go" id="fin">탐구 홈으로</button></div>';
   $("fin").onclick=closeRun;
