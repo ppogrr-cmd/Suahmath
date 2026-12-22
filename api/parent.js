@@ -88,6 +88,8 @@ function summarize(vals) {
   }
   // 미션 완료(보상 장부): 과목별 끝낸 시각
   for (const x of (rw && rw.ledger) || []) if (x && x.k === "m" && SUBJ.includes(x.s)) add(x.d, x.s, "done", x.at || 1);
+  // 종이·밖에서 한 공부(수아 스스로 체크)
+  for (const x of (rw && rw.ledger) || []) if (x && x.k === "o" && isDay(x.d)) { const o = D(x.d); (o.off || (o.off = [])).push({ id: x.oid, name: x.name || x.oid, at: x.at || 0 }); }
   // 과목 화면이 직접 보낸 기록: 공부 시간·푼 문제·맞힌 문제·빨리 찍은 답·70% 미달
   for (const [d, S] of Object.entries((pl && pl.days) || {})) for (const [s, v] of Object.entries(S || {})) add(d, s, "t", v);
 

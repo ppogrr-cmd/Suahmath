@@ -3,7 +3,8 @@
    [이름, 주소, 대표색, 진한 색(카드 그라데이션), 밝은 색(버튼 위쪽), 그림자 색] */
 (function(){
   var SUBJECTS=[
-    ["수학","/",      "#3b5bdb","#1f2a4d","#4f8cff","#2b44a8"],
+    ["오늘","/",      "#ff7a45","#7a2e10","#ffa94d","#e8590c"],
+    ["수학","/math",  "#3b5bdb","#1f2a4d","#4f8cff","#2b44a8"],
     ["영어","/voca/", "#0ca678","#0b4f43","#20c997","#087f5b"],
     ["중국어","/chinese/","#e03131","#6b1414","#ff6b6b","#b02525"],
     ["한자","/hanja/",  "#7048e8","#2b1d63","#9775fa","#5435b8"],
@@ -126,7 +127,18 @@
       for(var i=0;i<5;i++){ var x=new Date(t.getTime()+(i-w)*864e5).toISOString().slice(0,10); if(x<d) a.push(x) } return a },
     prevDay:function(d){ return new Date(new Date((d||STUDY.ymd())+"T12:00:00Z").getTime()-864e5).toISOString().slice(0,10) }
   };
-  function boot(){ draw(); showCoin(lsGet("coinBal")); refreshCoin() }
+  /* '오늘 할 일'에서 카드를 누르면 ?go=mission 으로 들어온다 → 그 과목의 오늘 미션을 바로 연다 */
+  var GO={"/math":"#kGo","/Suahmath":"#kGo","/voca":"[data-go=mission]","/chinese":"[data-go=wkq],[data-go=daily]","/hanja":"#goBtn","/eohwi":"[data-act=wkq],#cToday [data-day]","/tamgu":"#goM"};
+  function autoGo(){
+    if(!/[?&]go=mission/.test(location.search)) return;
+    try{ history.replaceState(null,"",location.pathname+location.hash) }catch(e){}
+    var k=Object.keys(GO).filter(function(x){ return location.pathname.indexOf(x)===0 })[0]; if(!k) return;
+    var n=0, t=setInterval(function(){
+      var b=null; GO[k].split(",").some(function(q){ var e=document.querySelector(q); if(e&&e.offsetParent!==null){ b=e; return true } });
+      if(b){ clearInterval(t); b.click() } else if(++n>40) clearInterval(t);
+    },150);
+  }
+  function boot(){ draw(); showCoin(lsGet("coinBal")); refreshCoin(); autoGo() }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) refreshCoin() });
 })();

@@ -5,7 +5,7 @@
    기록은 기기에 먼저 모아 두었다가 30초마다, 그리고 화면을 떠날 때 보낸다. */
 (function(){
   var p=location.pathname, S=null;
-  if(p==="/"||p.indexOf("/Suahmath")===0) S="math";
+  if(p.indexOf("/math")===0||p.indexOf("/Suahmath")===0) S="math";
   else if(p.indexOf("/voca")===0) S="eng";
   else if(p.indexOf("/chinese")===0) S="zh";
   else if(p.indexOf("/hanja")===0) S="hj";

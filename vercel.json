@@ -2,7 +2,19 @@
   "rewrites": [
     {
       "source": "/",
+      "destination": "/today/index.html"
+    },
+    {
+      "source": "/math",
       "destination": "/Suahmath.html"
+    },
+    {
+      "source": "/math/",
+      "destination": "/Suahmath.html"
+    },
+    {
+      "source": "/today",
+      "destination": "/today/index.html"
     },
     {
       "source": "/voca",
@@ -161,6 +173,24 @@
     },
     {
       "source": "/plog.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/math",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/today/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

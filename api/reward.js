@@ -52,6 +52,11 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
 const WK_FROM = "2026-12-23";
 const isWeekend = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return w === 0 || w === 6; };
 const weekRule = (d) => d >= WK_FROM;
+/* 종이·밖에서 하는 공부 — 수아가 스스로 체크하면 그날 하나에 사탕 1개 (평일·주말 모두). 독해는 한 주(월~일)에 2번까지 */
+const OFF = { mathbook: "수학 문제집 4장", piano: "피아노 10분 연습", elihigh: "엘리하이 오늘 수업", read: "독해 문제집", ilearn: "아이러닝 2개", academy: "영어학원 복습" };
+const OFF_WEEK = { read: 2 };
+const kday = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+const monday = (d) => { const t = new Date(d + "T12:00:00Z"), w = (t.getUTCDay() + 6) % 7; return new Date(t.getTime() - w * 864e5).toISOString().slice(0, 10); };
 function prevDay(d) {
   const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - 1);
   return t.toISOString().slice(0, 10);
@@ -124,6 +129,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...view(o), gave });
     }
     // 엄마·아빠 확인 화면(어휘 등)에 들어갈 때 쓰는 PIN 확인 — 아무것도 바꾸지 않는다
+    if (b.op === "off") {
+      const id = String(b.id || ""), d = isDay(b.d) ? b.d : kday(Date.now());
+      if (!OFF[id]) return res.status(400).json({ error: "bad-id", ...view(o) });
+      if (o.ledger.some((x) => x.k === "o" && x.oid === id && x.d === d)) return res.status(200).json(view(o));
+      if (OFF_WEEK[id]) { const m = monday(d), cnt = o.ledger.filter((x) => x.k === "o" && x.oid === id && monday(x.d) === m).length;
+        if (cnt >= OFF_WEEK[id]) return res.status(409).json({ error: "week-max", ...view(o) }); }
+      o.ledger.push({ d, s: "off", k: "o", oid: id, name: OFF[id], n: 1, at: Date.now() });
+      await save(o);
+      return res.status(200).json(view(o));
+    }
     if (b.op === "adj") {
       if (!parentOk(b.pin)) return res.status(403).json({ error: "bad-pin", ...view(o) });
       const n = Math.trunc(+b.n || 0);
