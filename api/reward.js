@@ -5,6 +5,7 @@ import { createHash } from "crypto";
 //   POST {op:"earn", s, d, hist:[날짜…]}   → 같은 과목·같은 날은 한 번만 준다
 //   POST {op:"redeem", item}               → 캔디샵 상품 교환 신청 (SHOP 참고)
 //   POST {op:"paid", id} / {op:"cancel", id}
+//   POST {op:"adj", pin, n, memo}          → 엄마·아빠가 사탕을 빼거나 더한다 (k:"a", 학부모 비밀번호 또는 보상 비밀번호)
 const KEY = "reward-suah";
 const PRICE = 100;
 // 캔디샵 상품 — 여기만 고치면 상품이 바뀐다
@@ -15,6 +16,13 @@ const SHOP = [
 // 부모 비밀번호 — 번호 대신 암호화한 값만 둔다 (sha256("suahstudy-reward:" + 번호))
 const PIN_HASH = "891077c6d68673c94b7fa9e60b4f3678a6cc3f9ed8c8859e108d12632a531739";
 const pinOk = (p) => createHash("sha256").update("suahstudy-reward:" + String(p || "")).digest("hex") === PIN_HASH;
+// 학부모 탭 비밀번호 (api/parent.js 와 같은 값)
+const PARENT_HASH = "8c1703ad1da1435bcd4f00a12d815f4f0b265e9aac46d49e4b992e005f13bcad";
+const parentOk = (p) => pinOk(p) || createHash("sha256").update("suahstudy-parent:" + String(p || "")).digest("hex") === PARENT_HASH;
+// 엄마·아빠가 채팅으로 요청한 조정 — 서버가 처음 읽을 때 한 번만 장부에 넣는다 (id로 중복 방지)
+const ADJ_SEED = [
+  { id: "adj-20261222", d: "2026-12-22", n: -50, memo: "공부를 너무 건성으로 해서 엄마·아빠가 뺐어요" },
+];
 const SUBJ = { math: "수학", eng: "영어", zh: "중국어", hj: "한자", eo: "어휘", tg: "탐구" };
 const BASE = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -31,7 +39,11 @@ async function read() {
   const j = await kv(["GET", KEY]);
   let o = null;
   try { o = j && j.result ? JSON.parse(j.result) : null; } catch {}
-  return { days: {}, ledger: [], req: [], ...(o || {}) };
+  o = { days: {}, ledger: [], req: [], ...(o || {}) };
+  let added = false;
+  for (const a of ADJ_SEED) if (!o.ledger.some((x) => x.id === a.id)) { o.ledger.push({ ...a, s: "adj", k: "a", at: Date.now() }); added = true; }
+  if (added) await save(o);
+  return o;
 }
 const save = (o) => kv(["SET", KEY, JSON.stringify(o)]);
 const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
@@ -101,6 +113,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...view(o), gave });
     }
     // 엄마·아빠 확인 화면(어휘 등)에 들어갈 때 쓰는 PIN 확인 — 아무것도 바꾸지 않는다
+    if (b.op === "adj") {
+      if (!parentOk(b.pin)) return res.status(403).json({ error: "bad-pin", ...view(o) });
+      const n = Math.trunc(+b.n || 0);
+      if (!n || Math.abs(n) > 500) return res.status(400).json({ error: "bad-n", ...view(o) });
+      const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      o.ledger.push({ id: "adj-" + Date.now().toString(36), d, s: "adj", k: "a", n, memo: String(b.memo || "").slice(0, 60), at: Date.now() });
+      await save(o);
+      return res.status(200).json(view(o));
+    }
     if (b.op === "pin") return res.status(pinOk(b.pin) ? 200 : 403).json({ ok: pinOk(b.pin) });
     if (b.op === "redeem") {
       const v = view(o);

@@ -107,7 +107,7 @@ const MIS=["math","eng","zh","hj","eo","tg"];
 const PLOG_START="2026-12-19";   // 공부 시간·빨리 찍은 답 기록을 시작한 날
 const WD="일월화수목금토";
 const app=$("app");
-let PIN=null, DATA=null, SEL=null;
+let PIN=null, DATA=null, SEL=null, RW=null, ADJ=-10, ADJMSG="";
 try{ PIN=sessionStorage.getItem("parent-pin") }catch(e){}
 
 /* 탐구 카드 제목 */
@@ -144,6 +144,7 @@ async function load(){
     if(r.status===401){ PIN=null; try{ sessionStorage.removeItem("parent-pin") }catch(e){} return lock() }
     DATA=await r.json();
   }catch(e){ app.innerHTML='<div class="empty">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return }
+  try{ RW=await fetch("/api/reward",{cache:"no-store"}).then(r=>r.json()) }catch(e){ RW=null }
   SEL=SEL||DATA.today; render();
 }
 
@@ -233,13 +234,35 @@ function render(){
       (x.chips.length?'<div class="chips">'+x.chips.map(c=>'<span class="'+c[1]+'">'+c[0]+'</span>').join("")+'</div>':'')+
       (x.det?'<div class="det">'+x.det+'</div>':(x.act?'':'<div class="det" style="color:var(--sub)">이날 기록 없음</div>'))+'</div>' });
   h+='<p class="note">· 공부 시간은 화면을 켜 두고 2분 안에 만진 시간만 세요. 공부 시간·빨리 찍은 답·70% 미달 횟수는 '+PLOG_START.slice(5).replace("-","월 ")+'일부터 기록돼요.<br>· 빨리 찍은 답: 앞 문제에 답한 뒤 2초 안에 다음 답을 고른 경우예요.<br>· 정답률은 힌트 없이 처음에 맞힌 문제 기준이에요. 탐구 카드처럼 같은 카드를 다시 풀면 마지막으로 푼 날에만 보여요.</p>';
+  h+=candyCard();
   app.innerHTML=h;
+  bindCandy();
   $("strip").onclick=e=>{ const b=e.target.closest("[data-d]"); if(b){ SEL=b.dataset.d; render() } };
   $("pv").onclick=()=>{ SEL=addDay(d,-1); render() };
   $("nx").onclick=()=>{ if(d<T){ SEL=addDay(d,1); render() } };
   if($("td")) $("td").onclick=()=>{ SEL=T; render() };
   $("out").onclick=()=>{ PIN=null; try{ sessionStorage.removeItem("parent-pin") }catch(e){} DATA=null; lock() };
   const on=$("strip").querySelector(".on"); if(on) $("strip").scrollLeft=on.offsetLeft-$("strip").clientWidth+on.offsetWidth+8;
+}
+/* ---------- 사탕 조정 (빼기·더하기) ---------- */
+function candyCard(){
+  const L=((RW&&RW.ledger)||[]).filter(x=>x.k==="a").slice(0,5);
+  return '<div class="card" id="cand"><div class="sh"><span style="font-size:20px">🍬</span><span class="nm">사탕 조정</span><span class="ms ok" style="background:#fff4e6;color:#d9480f">지금 '+(RW&&RW.bal!=null?RW.bal:"–")+'개</span></div>'+
+    '<div class="det">공부를 건성으로 했을 때 빼거나, 잘했을 때 더 줄 수 있어요. 수아 보상 화면 기록에도 보여요.</div>'+
+    '<div class="chips" id="adjBtns">'+[-50,-10,-5,-1,1,5,10].map(n=>'<span data-n="'+n+'" style="cursor:pointer;'+(n===ADJ?'background:#343a40;color:#fff':'')+'">'+(n>0?"+":"")+n+'</span>').join("")+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><input id="adjMemo" maxlength="40" placeholder="까닭 (예: 미션을 대충 해서)" style="flex:1;border:2px solid #e9ecef;border-radius:12px;padding:10px;font:inherit;font-size:15px">'+
+    '<button id="adjGo" class="out" style="background:#343a40;color:#fff">'+(ADJ<0?ADJ+"개 빼기":"+"+ADJ+"개 주기")+'</button></div>'+
+    (ADJMSG?'<div class="note" style="color:#2b8a3e;font-weight:700">'+esc(ADJMSG)+'</div>':'')+
+    (L.length?'<div class="det" style="margin-top:8px">최근 조정<ul>'+L.map(x=>'<li>'+x.d.slice(5).replace("-","/")+' · <b style="color:'+(x.n<0?'#e03131':'#2b8a3e')+'">'+(x.n>0?"+":"")+x.n+'</b>'+(x.memo?' · '+esc(x.memo):'')+'</li>').join("")+'</ul></div>':'')+'</div>';
+}
+function bindCandy(){
+  $("adjBtns").onclick=e=>{ const b=e.target.closest("[data-n]"); if(b){ ADJ=+b.dataset.n; ADJMSG=""; render() } };
+  $("adjGo").onclick=async()=>{
+    const memo=$("adjMemo").value.trim();
+    if(!confirm("사탕 "+(ADJ<0?Math.abs(ADJ)+"개를 뺄까요?":ADJ+"개를 줄까요?"))) return;
+    try{ const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"adj",pin:PIN,n:ADJ,memo})});
+      const j=await r.json(); if(!r.ok) throw 0; RW=j; ADJMSG=(ADJ<0?Math.abs(ADJ)+"개를 뺐어요":ADJ+"개를 줬어요")+" · 지금 "+j.bal+"개"; render();
+    }catch(e){ alert("저장하지 못했어요. 잠시 뒤 다시 해 주세요.") } };
 }
 PIN?load():lock();
 </script>
