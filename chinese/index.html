@@ -160,7 +160,7 @@ button{font-family:inherit;cursor:pointer}
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span><span class="pill" id="pStreak">🔥 0일</span></div>
-<div class="wrap" id="home"></div>
+<div class="wrap uiw" id="home"></div>
 
 <div id="rd" hidden><div class="in" id="rdIn"></div></div>
 <div id="pa" hidden><div class="in" id="paIn"></div></div>
@@ -1326,7 +1326,7 @@ function renderHome(){
   const el=document.getElementById("home");
   document.getElementById("pStreak").textContent="🔥 "+curStreak()+"일";
   const d0=new Date(), wd=["일","월","화","수","목","금","토"];
-  const hero=`<div class="hero"><h1>${daily.stamp?"糖糖，很好！👏":"糖糖，今天也读一读吧！"}</h1><p>${d0.getMonth()+1}월 ${d0.getDate()}일 ${wd[d0.getDay()]}요일</p></div>`;
+  const hero=`<div class="hero"><h1>수아의 중국어</h1><p>${daily.stamp?"糖糖，很好！👏":"糖糖，今天也读一读吧！"}<br>${d0.getMonth()+1}월 ${d0.getDate()}일 ${wd[d0.getDay()]}요일</p></div>`;
   if(!SENT.length){
     el.innerHTML=hero+`<div class="card"><div class="empty"><div class="e">📷</div>아직 교재 문장이 없어요.<br>교재 사진을 받으면 여기에 문장이 채워져요.</div></div>`;
     return;
@@ -1343,22 +1343,22 @@ function renderHome(){
   const tiles=[...les].map(([l,o])=>{ const p=Math.round(o.r/o.n*100);
     return `<button class="les ${p===100?"full":""}" data-les="${esc(l)}"><b>${esc(l)}</b><span>읽음 ${o.r} / ${o.n}</span><div class="lbar"><i style="width:${Math.max(p,3)}%"></i></div></button>`; }).join("");
   if(daily.wk){ const nq=Math.min(10,daily.ids.length);
-    el.innerHTML=hero+`<div class="card"><h3>📝 주말 복습 퀴즈${daily.stamp?` <em style="color:#2b8a3e;font-style:normal">완료 ✓</em>`:""}</h3>
-      <div class="lb"><span>이번 주에 읽은 문장 ${daily.ids.length}개에서 뜻 맞히기</span><span><b>${nq}</b>문제</span></div>
-      <div class="big" style="font-size:13px;margin:6px 0">엄마 목소리를 듣고 알맞은 뜻을 골라요. 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1${daily.pct!=null?` · 처음에 ${daily.pct}% 맞혔어요`:""}</div>
+    el.innerHTML=hero+`<div class="card mis"><h3>📝 주말 복습 퀴즈${daily.stamp?` <em style="color:#2b8a3e;font-style:normal">완료 ✓</em>`:""}</h3>
+      ${UI.steps([{t:`이번 주 문장 뜻 맞히기 ${nq}문제`,s:`엄마 목소리를 듣고 알맞은 뜻 고르기 · 이번 주 문장 ${daily.ids.length}개`,ok:!!daily.stamp}])}
+      ${UI.note(`처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1${daily.pct!=null?` · 처음에 ${daily.pct}% 맞혔어요`:""}`)}
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
       <button class="go ${daily.stamp?"done":""}" data-go="wkq">${daily.stamp?"한 번 더 풀기":"복습 퀴즈 시작 ▶"}</button></div>`;
     return; }
   el.innerHTML=hero+`
-    <div class="card">
-      <h3>오늘의 미션</h3>
-      <div class="lb"><span>문장 읽기</span><span><b>${done}</b> / ${n}</span></div>
-      <div class="cells" style="grid-template-columns:repeat(${n},1fr)">${cells}</div>
+    <div class="card mis">
+      <h3>🎯 오늘의 미션</h3>
+      ${UI.steps([{t:`문장 ${n}개 따라 읽기`,s:"한 문장을 3번씩 소리 내어 읽어요",n:done,of:n}])}
+      ${UI.bar(n?done/n*100:0)}${UI.note(window.STUDY&&STUDY.weekday()&&!daily.stamp?"평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬":"")}
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
       <button class="go ${daily.stamp?"done":""}" data-go="daily">${label}</button>${!daily.stamp&&done?`<button class="go2" data-go="restart">↺ 다시 처음부터 하기</button>`:""}
     </div>
     <div class="card">
-      <h3>진도</h3>
+      <h3>📈 진도</h3>
       <div class="big"><b>${readN}</b> / ${SENT.length} 문장 읽음</div>
       <div class="bar"><i style="width:${pc}%"></i></div>
       <div class="books">${books.map(b=>`<button class="${b===book?"on":""}" data-book="${esc(b)}">${esc(b)}</button>`).join("")}</div>

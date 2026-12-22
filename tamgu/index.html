@@ -132,13 +132,13 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span><span class="pill" id="pStreak">🔥 0일</span></div>
-<div class="wrap">
+<div class="wrap uiw">
   <div class="hero">
-    <h1>수아의 탐구 🔭</h1>
-    <p>과학·사회 이야기 카드 2장(또는 💡 호기심 상식 2장)을 읽고, 확인 퀴즈 5문제를 풀어요. 하루 3분!</p>
+    <h1>수아의 탐구</h1>
+    <p>과학·사회 이야기 카드를 읽고 퀴즈로 확인해요</p>
     <div class="hstat"><span><b id="sRead">0</b>읽은 카드</span><span hidden><b id="sStreak">0</b>연속일</span><span><b id="sTotal">0</b>전체 카드</span></div>
   </div>
-  <div class="card" id="cToday"></div>
+  <div class="card mis" id="cToday"></div>
   <div class="card">
     <h3>🗺️ 탐험 지도 <small>테마를 눌러 미리 보기</small></h3>
     <div class="seg" id="gSeg"></div>
@@ -226,10 +226,11 @@ function render(){
   const ms=todayMs(), done=ms.done, W=WK(), wd=W&&W.weekday(ms.d), we=W&&W.weekend(ms.d);
   const mgName={"34":"3·4학년","5":"5학년","6":"6학년","fun":"💡 호기심 상식"};
   $("cToday").innerHTML='<h3>'+(ms.wk?'📝 주말 복습 퀴즈':'🎯 오늘의 미션')+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wd?'약 2분':ms.wk?'약 5분':'약 3분')+'</small>')+'</h3>'+
-    (ms.wk?'<p class="tip" style="margin-top:0">이번 주에 읽은 카드 '+ms.ids.length+'장에서 문제가 나와요.</p>':'')+
-    '<div class="today">'+ms.ids.slice(0,ms.wk?3:2).map(id=>{ const c=CARDS[id]; return '<div class="tc '+subCls(c.u.sub)+(done?" ok":"")+'"><span class="ic">'+c.u.ic+'</span><span><small>'+(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t)+'</small><b>'+esc(c.t)+'</b></span></div>' }).join("")+'</div>'+
-    '<div class="mdots">'+[0,1,2,3,4].map(i=>'<i class="'+(done?"on":"")+'"></i>').join("")+'</div>'+
-    '<p class="tip">'+(ms.wk?'복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(done?' · 받았어요!':''):wd?'이야기 카드 1장 → 확인 1문제 · 사탕은 주말 복습 때 🍬':'이야기 카드 2장 → 확인 퀴즈 5문제'+(done?(we?' · 사탕을 받았어요 🍬':''):(we?' · 처음에 80% 이상 맞히면 🍬2':' · 다 하면 사탕 +1 🍬')))+'</p>'+
+    UI.steps(ms.wk?[{t:'이번 주 카드 복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제',s:'이번 주에 읽은 카드 '+ms.ids.length+'장에서 나와요',ok:done}]:
+      ms.ids.slice(0,wd?1:2).map(id=>{ const c=CARDS[id]; return {t:c.u.ic+' '+esc(c.t),s:(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t),ok:done} })
+      .concat([{t:wd?'확인 1문제':'확인 퀴즈 5문제',s:'읽은 카드에서 나와요',ok:done}]))+
+    UI.bar(done?100:0)+
+    '<p class="ui-note">'+(ms.wk?'복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(done?' · 받았어요!':''):wd?'이야기 카드 1장 → 확인 1문제 · 사탕은 주말 복습 때 🍬':'이야기 카드 2장 → 확인 퀴즈 5문제'+(done?(we?' · 사탕을 받았어요 🍬':''):(we?' · 처음에 80% 이상 맞히면 🍬2':' · 다 하면 사탕 +1 🍬')))+'</p>'+
     (done?'<button class="go done" id="goM">오늘 미션 완료 ✓ 다시 읽기</button><button class="go sub" id="goMore">한 번 더 탐구하기 ▶</button>'
          :'<button class="go" id="goM">시작하기 ▶</button>')+
     '<div class="seg" id="mgSeg"><small>미션 학년</small>'+["34","5","6","fun"].map(k=>'<button data-mg="'+k+'" class="'+(k==="fun"?"fun ":"")+((cfg.mg||"34")===k?"on":"")+'">'+mgName[k]+'</button>').join("")+'</div>';

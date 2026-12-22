@@ -188,18 +188,23 @@ textarea:focus{outline:none;border-color:var(--subj)}
 .pop{position:fixed;inset:0;z-index:80;background:rgba(31,42,77,.35);display:flex;align-items:center;justify-content:center;padding:20px}
 .pop[hidden]{display:none}
 .pop .box{max-width:440px;width:100%;margin:0}
+/* 코스 카드(배너에서 옮김) */
+.ccourse .ctab{margin-top:4px}
+.ccourse .ctab button{background:var(--tint,#fff4e6);color:var(--subj-s)}
+.ccourse .ctab button.on{background:var(--subj);color:#fff}
+.ccourse .dots span{background:#fff4e6;color:#c2a183}
+.ccourse .dots span.ok{background:var(--subj);color:#fff}
 </style>
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span><span class="pill" id="pStreak">🔥 0일</span></div>
-<div class="wrap">
+<div class="wrap uiw">
   <div class="hero">
     <h1 id="hT">수아의 어휘</h1>
-    <div class="ctab" id="hTabs"></div>
     <p id="hP">하루 10~15분, 교과서 낱말과 생생한 우리말을 익혀요.</p>
-    <div class="dots" id="hDots"></div>
   </div>
-  <div class="card" id="cToday"></div>
+  <div class="card mis" id="cToday"></div>
+  <div class="card ccourse"><h3>📚 코스 <small>눌러서 바꾸기</small></h3><div class="ctab" id="hTabs"></div><div class="dots" id="hDots"></div></div>
   <div class="card" id="cMiss"></div>
   <div class="card"><h3 id="dHead">📅 하루하루 <small id="dSum"></small></h3><div id="dList"></div></div>
   <div class="card"><h3 id="wHead">🗂️ 이번 주 낱말 <small>눌러서 뜻 보기</small></h3><div class="wgrid" id="wGrid"></div></div>
@@ -347,8 +352,9 @@ function render(){
   const SW=WKS(), wkw=SW&&SW.weekend()?weekWords(ymd()):[];
   if(wkw.length){   // 주말 복습 퀴즈
     const r=S.wq&&S.wq[ymd()];
-    h='<h3>'+(r?'✅ 주말 복습 완료':'📝 주말 복습 퀴즈')+'<small>'+Math.min(12,wkw.length)+'문제</small></h3>'+
-      '<p class="tip">이번 주에 배운 낱말 '+wkw.length+'개에서 나와요. 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(r?' · 처음에 '+r.pct+'% 맞혔어요':'')+'</p>'+
+    h='<h3>📝 주말 복습 퀴즈'+(r?'<span class="stamp">완료 ✓</span>':'<small>'+Math.min(12,wkw.length)+'문제</small>')+'</h3>'+
+      UI.steps([{t:'이번 주 낱말 복습 퀴즈 '+Math.min(12,wkw.length)+'문제',s:'이번 주에 배운 낱말 '+wkw.length+'개에서 나와요',ok:!!r}])+
+      UI.note('처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(r?' · 처음에 '+r.pct+'% 맞혔어요':''))+
       '<button class="go'+(r?' sub':'')+'" data-act="wkq">'+(r?'한 번 더 풀기':'복습 퀴즈 시작 ▶')+'</button>';
   }
   else if(nd<0){
@@ -356,10 +362,9 @@ function render(){
     if(missList().length) h+='<button class="go" data-act="review">다시 볼 낱말 퀴즈 ▶</button>';
   }else{
     const d=wk.days[nd];
-    h='<h3>'+(done?'✅ 오늘 미션 완료':'⭐ 오늘의 미션')+'<small>'+(wk.setSize?(setOf(wk,nd)+1)+'세트 · ':'')+'Day '+(nd+1)+' / '+wk.days.length+'</small></h3>'+
-      '<div style="display:flex;gap:12px;align-items:center;margin-top:6px"><div style="font-size:40px">'+d.icon+'</div><div><b style="font-size:19px">'+esc(d.t)+'</b><div class="tip" style="margin:2px 0 0">'+esc(d.sub)+'</div></div></div>'+
-      '<p class="tip">'+esc(d.goal)+'</p>'+
-      (SW&&SW.weekday()&&!done?'<p class="tip" style="color:#868e96">평일은 뜻 익히기·읽기만 가볍게! 퀴즈와 사탕은 주말 복습 때 🍬</p>':'')+
+    h='<h3>🎯 오늘의 미션'+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wk.setSize?(setOf(wk,nd)+1)+'세트 · ':'')+'Day '+(nd+1)+' / '+wk.days.length+'</small>')+'</h3>'+
+      UI.steps([{t:d.icon+' Day '+(nd+1)+' · '+esc(d.t),s:esc(d.sub)+' — '+esc(d.goal),ok:done}])+
+      UI.bar(done?100:0)+UI.note(SW&&SW.weekday()&&!done?'평일은 뜻 익히기·읽기만 가볍게! 퀴즈와 사탕은 주말 복습 때 🍬':'')+
       (done?'<p class="tip"><b>오늘 몫은 끝났어요!</b> 다음 Day는 내일 해도 되고, 지금 미리 해도 돼요.</p><button class="go sub" data-day="'+nd+'">Day '+(nd+1)+' 미리 하기</button>'
            :'<button class="go" data-day="'+nd+'">Day '+(nd+1)+' 시작하기 ▶</button>');
   }

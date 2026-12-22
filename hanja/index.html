@@ -126,18 +126,18 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span><span class="pill" id="pStreak">🔥 0일</span></div>
-<div class="wrap">
+<div class="wrap uiw">
   <div class="hero">
-    <h1>한자 급수 도전 🏅</h1>
+    <h1>수아의 한자</h1>
     <p id="heroP"></p>
     <div class="lvsel" id="lvsel"></div>
-    <div class="goal" id="goal"></div>
+    <div class="goal hchips" id="goal"></div>
   </div>
 
-  <div class="card">
-    <h3>📅 오늘의 한자 미션</h3>
-    <div class="lb"><span id="todayLabel"></span><span id="todayN"></span></div>
-    <div class="steps" id="steps"></div>
+  <div class="card mis">
+    <h3>🎯 오늘의 미션</h3>
+    <div class="lb" style="display:none"><span id="todayLabel"></span><span id="todayN"></span></div>
+    <div id="steps"></div>
     <button class="go" id="goBtn">시작하기</button>
     <button class="go2" id="goRe" hidden>↺ 다시 처음부터 하기</button>
     <div class="streak">🔥 연속 <b id="stN">0</b>일<div class="week" id="week"></div></div>
@@ -577,7 +577,7 @@ const desc={8:"독음 24 · 훈음 24 · 필순 2",7.5:"독음 22 · 훈음 30 �
 function render(){
   const t=ymd(), d=(S.dy&&S.dy.d===t)?S.dy:null, g=S.goal, E=EXAM[g];
   const cs=lvChars(g), got=cs.filter(h=>S.kn[h[0]]).length, left=cs.length-got;
-  document.getElementById("heroP").innerHTML=`한국어문회 한자능력검정시험 <b>${LVN[g]}</b> (한자 ${cs.length}자) 준비<br>${window.STUDY&&STUDY.on()?"평일엔 새 한자 3자 + 어제 한자 2문제, 주말엔 이번 주 한자 복습 퀴즈!":"매일 새 한자 5자 + 복습 퀴즈 10문제, 10분이면 끝나요."}`;
+  document.getElementById("heroP").innerHTML=`한자능력검정시험 <b>${LVN[g]}</b> 도전 · 한자 ${cs.length}자`;
   document.getElementById("lvsel").innerHTML=LVS.map(x=>`<button class="${x===g?"on":""}" data-g="${x}">${LVN[x]}</button>`).join("");
   const last=[...S.ex].reverse().find(x=>(x.lv||8)===g);
   document.getElementById("goal").innerHTML=`<span>🎯 합격선 ${E.pass}/${E.n}</span><span>📖 ${got}/${cs.length}자</span>${last?`<span>📝 최근 모의시험 ${last.n}점</span>`:""}`;
@@ -588,12 +588,12 @@ function render(){
   const W=WK(), wdN=W&&W.weekday(t), weN=W&&W.weekend(t);
   const nn=d?d.news.length:(weN?0:Math.min(wdN?3:5,left)), s1=d?Math.min(d.step||0,d.news.length):0;
   const qtypes=g<7?"쓰기 · 훈음 · 독음 · 상대어 · 필순":g<8?"훈음 · 독음 · 상대어 · 뜻풀이 · 필순":"훈음 · 한자 찾기 · 한자어 읽기 · 필순";
-  document.getElementById("steps").innerHTML=weN?
-    `<div class="${d&&d.stamp?"ok":""}">📝 주말 복습 퀴즈 10문제<small>이번 주에 배운 한자 ${(d?d.wkc:weekChars(t)).length}자 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1</small></div>`:
-    wdN&&nn?`<div class="${d&&s1>=d.news.length?"ok":""}">① 새 한자 ${nn}자<small>${d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 어제 한자 2문제<small>가볍게 확인 · 사탕은 주말 복습 때 🍬</small></div>`:
-    nn?
-    `<div class="${d&&s1>=d.news.length?"ok":""}">① 새 한자 ${nn}자<small>${d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>${qtypes}</small></div>`:
-    `<div class="${d&&d.stamp?"ok":""}">① ${LVN[g]} ${cs.length}자 다 배웠어요!<small>${g>6?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기"}</small></div><div class="${d&&d.stamp?"ok":""}">② 복습 퀴즈 10문제<small>약한 한자 먼저 나와요</small></div>`;
+  const ST=!!(d&&d.stamp), N1=!!(d&&s1>=d.news.length);
+  const stp=weN?[{t:"이번 주 한자 복습 퀴즈 10문제",s:`이번 주에 배운 한자 ${(d?d.wkc:weekChars(t)).length}자에서 나와요`,ok:ST}]:
+    nn?[{t:`새 한자 ${nn}자`,s:d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기",ok:N1},{t:wdN?"어제 한자 2문제":"복습 퀴즈 10문제",s:wdN?"가볍게 확인":qtypes,ok:ST}]:
+    [{t:`${LVN[g]} ${cs.length}자 다 배웠어요!`,s:g>6?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기",ok:ST},{t:"복습 퀴즈 10문제",s:"약한 한자 먼저 나와요",ok:ST}];
+  document.getElementById("steps").innerHTML=UI.steps(stp)+UI.bar(ST?100:N1?50:0)+
+    UI.note(weN?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":wdN&&!ST?"평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬":"");
   const b=document.getElementById("goBtn");
   b.textContent=d&&d.stamp?"✓ 오늘 완료 — 한 번 더 복습하기":(d&&d.step?"이어서 하기":"오늘 미션 시작");
   b.className="go"+(d&&d.stamp?" done":"");

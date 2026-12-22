@@ -603,6 +603,10 @@ body{padding-bottom:0}
 .subjbar{flex:0 0 auto;gap:8px;width:100%;max-width:560px;margin:0 auto;padding:14px 16px 10px;display:flex;align-items:center}
 header{padding:18px 20px 16px !important;width:calc(100% - 32px);max-width:528px;margin:0 auto;border-radius:26px !important}
 .hello{margin-top:0}
+/* 공통 디자인(ui.css)과 맞추기 */
+html.ui #today.uiw{padding-top:4px!important}
+html.ui .bar.ui-tabbar{max-width:560px}
+html.ui #today .go1 button:not(.restart):not(.more){font-family:var(--ui-hd);font-weight:400;font-size:21px;border-radius:20px}
 </style>
 </head>
 <body>
@@ -647,7 +651,7 @@ header{padding:18px 20px 16px !important;width:calc(100% - 32px);max-width:528px
 
 <div id="scrollArea">
 
-<section id="today"></section>
+<section id="today" class="uiw"></section>
 
 <main id="list"></main>
 
@@ -698,7 +702,7 @@ header{padding:18px 20px 16px !important;width:calc(100% - 32px);max-width:528px
 
 </div><!-- /scrollArea -->
 
-<nav class="bar">
+<nav class="bar ui-tabbar">
   <button id="mToday" aria-pressed="true">영어</button>
   <button id="mList"  aria-pressed="false">목록</button>
   <button id="mPrac"  aria-pressed="false">연습</button>
@@ -3673,7 +3677,7 @@ function render(){
   /* 검색창과 필터는 목록·카드에서만 쓴다 */
   document.body.classList.toggle("makemode", mode!=="list" && mode!=="card");
   document.getElementById("hello").hidden = mode!=="today";
-  document.querySelector("header").style.display = (mode==="today"||mode==="list"||mode==="card") ? "" : "none";
+  document.querySelector("header").style.display = (mode==="list"||mode==="card") ? "" : "none";
   document.getElementById("count").textContent =
     `${WORDS.length}단어 · 외움 ${learned.size} · 말함 ${saidCount()}`;
   if(mode==="today") renderToday();
@@ -4944,8 +4948,8 @@ function chapCard(bs){
   const tiles=[...m].sort((x,y)=>num(x[0])-num(y[0])).map(([l,o])=>{ const pc=Math.round(o.k/o.n*100);
     return `<button class="ch-t ${pc===100?"full":""}" data-chap="${esc(l)}"><b>${esc(l||"단어")}</b>
       <span>외움 ${o.k} / ${o.n}</span><div class="ch-bar"><i style="width:${Math.max(pc,3)}%"></i></div></button>`; }).join("");
-  return `<div class="tcard">
-      <h3>챕터별 퀴즈</h3>
+  return `<div class="tcard card">
+      <h3>📚 챕터별 퀴즈</h3>
       <div class="ch-sub">챕터를 누르면 그 챕터 단어로 ${CH_N}문제가 나와요</div>
       <div class="ch-books">${bs.map(x=>`<button class="${x.b===chapBook?"on":""}" data-book="${esc(x.b)}">${esc(x.b)}</button>`).join("")}</div>
       <div class="ch-grid">${tiles}</div>
@@ -4960,7 +4964,6 @@ function helloText(){
   if(stepsDone()>=STEP_N && !vPassed()) return `틀린 단어를 다시 풀어서 ${vNeed()-(daily.qok||0)}개만 더 맞히면 끝!`;
   if(STEP_N-stepsDone()===1) return "한 단계만 더 하면 끝이야!";
   if(daily.nw||daily.qz||daily.sp) return `조금만 더, ${STEP_N-stepsDone()}단계 남았어`;
-  if(curStreak()>=2) return `${curStreak()}일째 이어 오고 있어`;
   return "수아야, 오늘도 해볼까?";
 }
 function drawHello(){
@@ -4989,18 +4992,20 @@ function renderToday(){
   const bs = bookStats();
   const said = WORDS.filter(d=>spoken[d.id]).slice(0,40);
 
+  const d0=new Date();
   document.getElementById("today").innerHTML = `
-    <div class="tcard hero">
-      <h3>오늘의 미션${daily.stamp?` <em class="stamp">완료 ✓</em>`:""}</h3>
-      ${WE?`<div class="steplb two"><span>📝 주말 복습 퀴즈</span><span>퀴즈 <b>${Math.min(daily.qz,G_QZ)}/${G_QZ}</b></span></div><div style="font-size:13px;color:#596080;margin:4px 0 8px">이번 주 단어에서 나와요 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1</div>`:
-      `<div class="steplb two"><span>단어 <b>${Math.min(daily.nw,G_NEW)}/${G_NEW}</b></span><span>${WD?"어제 단어 ":""}퀴즈 <b>${Math.min(daily.qz,G_QZ)}/${G_QZ}</b></span></div>${WD?`<div style="font-size:13px;color:#596080;margin:4px 0 8px">평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬</div>`:""}`}
-      <div class="steps13">${steps13()}</div>
+    <div class="hero"><h1>수아의 영어</h1><p>${esc(helloText())}<br>${d0.getMonth()+1}월 ${d0.getDate()}일 ${"일월화수목금토"[d0.getDay()]}요일</p></div>
+    <div class="tcard card mis">
+      <h3>🎯 오늘의 미션${daily.stamp?` <em class="stamp">완료 ✓</em>`:""}</h3>
+      ${UI.steps(WE?[{t:"이번 주 단어 복습 퀴즈",s:"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1",n:daily.qz,of:G_QZ}]:
+        [...(G_NEW?[{t:`새 단어 ${G_NEW}개`,s:"카드를 보고 듣고 따라 말하기",n:daily.nw,of:G_NEW}]:[]),{t:WD?"어제 단어 퀴즈":"단어 퀴즈",s:WD?"어제 배운 단어 가볍게 확인":"오늘 단어로 퀴즈",n:daily.qz,of:G_QZ}])}
+      ${UI.bar(STEP_N?stepsDone()/STEP_N*100:0)}${UI.note(WD&&!daily.stamp?"평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬":"")}
       <div class="streak"><b><em>${curStreak()}</em>일 연속</b><span>최고 ${streak.best||0}일</span><span class="wk">${wk}</span></div>
       <div class="go1"><button data-go="mission">${daily.stamp?"한 번 더 연습하기":(stepsDone()>=STEP_N&&!vPassed())?`틀린 단어 다시 풀기 ▶ (${vNeed()-(daily.qok||0)}개 더)`:stepsDone()?`이어서 하기 ▶ (${stepsDone()}/${STEP_N})`:"시작하기 ▶"}</button>${!daily.stamp&&stepsDone()?`<button class="restart" data-go="restart">↺ 다시 처음부터 하기</button>`:""}</div>
     </div>
 
-    <div class="tcard">
-      <h3>진도</h3>
+    <div class="tcard card">
+      <h3>📈 진도</h3>
       <div class="ptot"><b>${kn}</b> / ${tot} 외움</div>
       ${barHTML(tot,kn,sk)}
       <div class="plegend"><span><i class="lk"></i>외움 ${kn}</span>

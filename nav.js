@@ -23,6 +23,15 @@
   }
   var c=cur(), r=document.documentElement.style;
   r.setProperty("--subj",c[2]); r.setProperty("--subj-d",c[3]); r.setProperty("--subj-l",c[4]); r.setProperty("--subj-s",c[5]);
+  /* 공통 디자인(ui.css): 과목·놀이 화면 전부. 오늘 할 일·학부모 화면은 자기 디자인을 쓴다 */
+  var ART={"/math":"math","/voca/":"eng","/chinese/":"zh","/hanja/":"hj","/eohwi/":"eo","/tamgu/":"tg","/malang/":"malang","/archive/":"archive","/reward/":"candy"};
+  if(ART[c[1]]){
+    document.documentElement.classList.add("ui");
+    /* 배너 그림: hero_과목.webp 가 생기면 HERO 에 이름만 넣는다. 없으면 과목 아이콘 */
+    var HERO={};
+    r.setProperty("--art",'url("/img/ui/'+(HERO[c[1]]||ART[c[1]])+'.webp?v=1")');
+    var lk=document.createElement("link"); lk.rel="stylesheet"; lk.href="/ui.css?v=1"; (document.head||document.documentElement).appendChild(lk);
+  }
 
   /* 맨 위 줄: [🏠 오늘 할 일] 버튼 + 지금 화면 이름. 과목 사이 이동은 '오늘 할 일'에서 한다 */
   var css='.sj{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif}'+
@@ -115,6 +124,21 @@
     el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) close() });
   }
   window.coinRefresh=refreshCoin;
+  /* ===== 공통 부품 — 과목 화면의 '오늘의 미션' 카드를 모두 같은 모양으로 =====
+     UI.steps([{t:"새 단어 5개", s:"보고 듣고 따라 말하기", n:2, of:5}, {t:"…", ok:true}])  ① ② 할 일 줄
+     UI.bar(퍼센트)  진행 막대 · UI.note(글)  아래 작은 안내 */
+  window.UI={
+    steps:function(a){
+      var num="①②③④⑤";
+      return '<div class="ui-steps">'+a.map(function(x,i){
+        var ok=x.of?(x.n||0)>=x.of:!!x.ok;
+        return '<div class="ui-step'+(ok?' ok':'')+'"><i>'+(ok?'✓':num.charAt(i))+'</i><div class="t"><b>'+x.t+'</b>'+(x.s?'<small>'+x.s+'</small>':'')+'</div>'+
+          (x.of?'<em>'+Math.min(x.n||0,x.of)+' / '+x.of+'</em>':ok?'<em>끝</em>':'')+'</div>';
+      }).join("")+'</div>';
+    },
+    bar:function(p){ p=Math.max(0,Math.min(100,Math.round(p||0))); return '<div class="ui-bar"><i style="width:'+p+'%"></i></div>' },
+    note:function(t){ return t?'<p class="ui-note">'+t+'</p>':'' }
+  };
   /* 평일·주말 미션 (2026-12-23부터) — 과목 화면에서 함께 쓴다 */
   window.STUDY={
     FROM:"2026-12-23",

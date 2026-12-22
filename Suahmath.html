@@ -528,35 +528,50 @@
   @keyframes kfall{to{transform:translateY(560px) rotate(540deg)}}
   body.kidmode .toast{bottom:calc(110px + var(--safe-b))}
   @media print{.kid,.k-nav,.k-mis,.k-cele{display:none !important}}
+/* 공통 디자인(ui.css)과 맞추기 */
+html.ui .kid{max-width:1100px;padding:calc(14px + env(safe-area-inset-top)) 20px calc(110px + var(--safe-b))}
+html.ui .kid.uiw{padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:calc(110px + var(--safe-b))!important}
+html.ui #kidExam,html.ui #kidVideo{max-width:820px}
+html.ui .k-top{margin-bottom:12px}
+html.ui #kidHome .kunitcard .k-sec{margin-top:0}
+html.ui #kidHome .kunitcard .k-sec span:first-child{font-family:var(--ui-hd);font-size:21px}
+html.ui #kidHome .k-note{margin-bottom:0}
+html.ui #kidHome .tcard h3{font-size:21px}
+html.ui #kidRec .k-card{break-inside:avoid;margin:0 0 18px;border-radius:26px;box-shadow:var(--ui-sh);border:0}
+html.ui .k-nav{background:#fff}
+html.ui .k-nav button em{filter:none}
+@media (max-width:600px){html.ui .kid{padding-left:14px;padding-right:14px}}
 </style>
 </head>
 <body class="kidmode">
 
-<div class="kid" id="kidHome">
-  <div class="k-top"><nav data-subjects></nav><span style="flex:1"></span>
+<div class="kid uiw" id="kidHome">
+  <div class="k-top ui-full"><nav data-subjects></nav><span style="flex:1"></span>
     <span class="k-pill fire" id="kStreak">🔥 0일</span></div>
-  <div class="m-hero"><b id="kBubble"></b><span id="kDate"></span></div>
-  <div class="tcard hero">
-    <h3>오늘의 미션<em class="stamp" id="kStamp" hidden>완료 ✓</em></h3>
-    <div class="miss3" id="kMiss"></div>
+  <div class="hero"><h1>수아의 수학</h1><p><span id="kBubble"></span><br><span id="kDate"></span></p></div>
+  <div class="tcard card mis">
+    <h3>🎯 오늘의 미션<em class="stamp" id="kStamp" hidden>완료 ✓</em></h3>
+    <div id="kMiss"></div>
     <div class="streak" id="kStk"></div>
     <div class="go3"><button id="kGo">미션 시작</button><button id="kAgain">다시 도전</button><button id="kPick">단원 고르기</button><button id="kRev">⭐ 정복 다시 풀기</button></div>
     <div class="kshort" id="kShort"></div>
   </div>
-  <div class="tcard">
-    <h3>진도</h3>
+  <div class="tcard card">
+    <h3>📈 진도</h3>
     <div class="ptot" id="kPtot"></div>
     <div class="pbar" id="kPbar"></div>
     <div class="plegend"><span><i class="lk"></i>이제는 알아요</span><span><i class="ls"></i>⭐ 정복</span><span id="kLv"></span></div>
   </div>
-  <div class="k-sec" id="kSec"><span>단원 탐험 지도</span><span class="k-sems" id="kSems"></span></div>
+  <div class="card kunitcard">
+  <div class="k-sec" id="kSec"><span>🗺️ 단원 탐험 지도</span><span class="k-sems" id="kSems"></span></div>
   <div class="k-units" id="kUnits"></div>
   <p class="k-note">단원을 누르면 그 단원에서 5문제가 나와요 · ⭐는 두 번 맞혀서 정복한 문제</p>
+  </div>
 </div>
 
-<div class="kid hidden" id="kidRec">
-  <div class="k-top"><nav data-subjects></nav><span style="flex:1"></span><span class="k-pill fire" id="kStreak2">🔥 0일</span></div>
-  <div class="k-sec" style="margin-top:6px"><span>내 기록</span></div>
+<div class="kid uiw hidden" id="kidRec">
+  <div class="k-top ui-full"><nav data-subjects></nav><span style="flex:1"></span><span class="k-pill fire" id="kStreak2">🔥 0일</span></div>
+  <div class="k-sec ui-full" style="margin-top:6px"><span>📊 내 기록</span></div>
   <div class="k-sum" id="kSum"></div>
   <div class="k-card" id="kCMapCard"><h2>개념 지도 <small>1~6학년 447개념</small></h2>
     <div class="cm-map" id="kCMap"></div>
@@ -597,7 +612,7 @@
   <div id="vAfter"></div>
 </div></div>
 
-<nav class="k-nav" id="kNav">
+<nav class="k-nav ui-tabbar" id="kNav">
   <button data-k="home" class="on"><em>🔢</em>수학</button>
   <button data-k="mission"><em>✏️</em>미션</button>
   <button data-k="exam"><em>📝</em>시험준비</button>
@@ -2796,11 +2811,13 @@ function renderKid(){
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
   var rt=misRetry(), need=misNeed(), okn=misOk();
   $("kBubble").textContent=(M_WE&&!g.mDone)?"주말 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"평일은 5문제만! 사탕은 주말 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
-    (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":sn>=2?sn+"일째 이어 오고 있어":"수아야, 오늘도 해볼까?");
+    (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":"수아야, 오늘도 해볼까?");
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
   function ms(lb,v,gl){ return '<div class="ms '+(v>=gl?"ok":"")+'"><div class="n">'+Math.min(v,gl)+'<span>/'+gl+'</span></div><div class="lb">'+lb+'</div></div>' }
-  $("kMiss").innerHTML=ms("미션 문제",md,tot||MIS_N)+ms("미션 맞힘",g.mDone?Math.max(okn,need):okn,need||Math.ceil(MIS_N*MIS_PASS))+ms("⭐ 정복",td.c||0,1);
+  var stp=[{t:M_WE?"이번 주 틀린 문제 다시 풀기":"오답 문제 풀기",s:M_WE?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":"틀렸던 문제를 다시 풀어 봐요",n:md,of:tot||MIS_N}];
+  if(need) stp.push({t:"70% 맞히기",s:"처음에 맞힌 문제 · 모자라면 틀린 것만 다시",n:g.mDone?Math.max(okn,need):okn,of:need});
+  $("kMiss").innerHTML=UI.steps(stp)+UI.bar((tot?md/tot:0)*100)+UI.note(M_WD&&!g.mDone?"평일은 가볍게! 사탕은 주말 복습 때 받아요 🍬":"");
   var wk=""; for(var i=-6;i<=0;i++){ var L=(g.log||{})[dayStr(i)]; wk+='<i class="'+(L&&L.s?"on":"")+'"></i>' }
   $("kStk").innerHTML='<b><em>'+sn+'</em>일 연속</b><span>최고 '+Math.max(g.best||0,sn)+'일</span><span class="wk">'+wk+'</span>';
   $("kGo").textContent=g.mDone?"한 세트 더":rt?"틀린 문제 다시 풀기 ("+(need-okn)+"개 더)":(done?"이어서 풀기":"미션 시작");
