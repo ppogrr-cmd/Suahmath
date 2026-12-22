@@ -16,6 +16,7 @@
   ];
   function cur(){
     var p=location.pathname, best=SUBJECTS[0];
+    if(p.indexOf("/Suahmath")===0) p="/math";
     if(p.indexOf("/reward")===0) return ["보상","/reward/","#e64980","#7a1f45","#ff8cc6","#c2255c"];
     SUBJECTS.forEach(function(s){ if(s[1]!=="/"&&p.indexOf(s[1].replace(/\/$/,""))===0) best=s });
     return best;
@@ -23,32 +24,27 @@
   var c=cur(), r=document.documentElement.style;
   r.setProperty("--subj",c[2]); r.setProperty("--subj-d",c[3]); r.setProperty("--subj-l",c[4]); r.setProperty("--subj-s",c[5]);
 
-  var css='.sj{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;background:#fff;border-radius:22px;padding:4px;box-shadow:0 2px 10px rgba(31,42,77,.12);flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;overflow:visible}'+
-    '.sj::-webkit-scrollbar{display:none}'+
-    '.sj a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;color:#7a8099;text-decoration:none;font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;font-size:15px;font-weight:800;line-height:1.2;padding:8px 16px 8px 13px;border-radius:99px;white-space:nowrap}'+
-    '.sj a i{width:8px;height:8px;border-radius:50%;flex:none}'+
-    '.sj a.on{color:#fff}.sj a.on i{background:#fff !important;opacity:.85}';
+  /* 맨 위 줄: [🏠 오늘 할 일] 버튼 + 지금 화면 이름. 과목 사이 이동은 '오늘 할 일'에서 한다 */
+  var css='.sj{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif}'+
+    '.sj a.home{display:inline-flex;align-items:center;gap:6px;background:#ff7a45;color:#fff;text-decoration:none;font-size:16px;font-weight:900;line-height:1;padding:11px 16px 11px 12px;border-radius:99px;box-shadow:0 3px 0 #e8590c,0 4px 12px rgba(232,89,12,.25);white-space:nowrap}'+
+    '.sj a.home:active{transform:translateY(2px);box-shadow:0 1px 0 #e8590c}'+
+    '.sj a.home b{font-size:18px;margin-right:-2px;opacity:.85}'+
+    '.sj .here{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:99px;padding:10px 15px 10px 12px;font-size:16px;font-weight:900;color:var(--subj,#333);box-shadow:0 2px 10px rgba(31,42,77,.12);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}'+
+    '.sj .here i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--subj,#333)}';
   var st=document.createElement("style"); st.textContent=css; (document.head||document.documentElement).appendChild(st);
   function draw(){
     Array.prototype.forEach.call(document.querySelectorAll("[data-subjects]"),function(el){
       el.className="sj";
-      el.innerHTML=SUBJECTS.map(function(s){
-        var on=s===c;
-        return '<a href="'+s[1]+'"'+(on?' class="on" style="background:'+s[2]+'"':'')+'><i style="background:'+s[2]+'"></i>'+s[0]+'</a>';
-      }).join("");
-      /* 과목이 많아 줄이 넘치면 지금 과목이 보이도록 옆으로 밀어 둔다 */
-      var on=el.querySelector("a.on"); if(on&&el.scrollWidth>el.clientWidth) el.scrollLeft=Math.max(0,on.offsetLeft-el.clientWidth/2+on.offsetWidth/2);
+      el.innerHTML='<a class="home" href="/"><b>‹</b>🏠 오늘 할 일</a>'+(c[1]==="/"?'':'<span class="here"><i></i>'+c[0]+'</span>');
     });
   }
   /* ===== 보상 사탕(수아 아명 Candy): 과목 선택 줄 오른쪽 끝에 🍬 개수, 누르면 보상 화면 ===== */
   var COIN_CSS='.coin{flex:none;display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:99px;padding:8px 12px;'+
     'font:800 15px "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;color:#d6336c;text-decoration:none;box-shadow:0 2px 10px rgba(31,42,77,.12)}'+
     '.coin.pop{animation:coinPop .9s ease}@keyframes coinPop{30%{transform:scale(1.35)}}'+
-    '@media (max-width:430px){.sj a{padding:7px 9px;font-size:14px;gap:5px}.sj a i{display:none}.coin{padding:7px 10px;font-size:14px}}'+
-    /* 휴대폰: 과목이 많아도 잘리지 않게 4칸씩 2줄로 */
-    '@media (max-width:600px){.sj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;border-radius:20px;overflow:visible;flex:1 1 auto;min-width:0}'+
-    '.sj+span:empty{display:none}.sj a{justify-content:center;padding:7px 2px;font-size:13.5px;letter-spacing:-.02em;white-space:nowrap}}'+
-    '@media (max-width:360px){.sj a{font-size:12.5px;padding:6px 1px;letter-spacing:-.04em}.coin,.k-pill{padding:6px 8px!important;font-size:13px!important}}';
+    '@media (max-width:430px){.coin{padding:7px 10px;font-size:14px}}'+
+    '@media (max-width:430px){.sj a.home{font-size:15px;padding:10px 13px 10px 10px}.sj .here{font-size:15px;padding:9px 12px 9px 10px}}'+
+    '@media (max-width:360px){.sj a.home{font-size:14px;padding:9px 11px 9px 9px}.sj .here{font-size:14px}.coin,.k-pill{padding:6px 8px!important;font-size:13px!important}}';
   var st2=document.createElement("style"); st2.textContent=COIN_CSS; (document.head||document.documentElement).appendChild(st2);
   function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)) }catch(e){ return null } }
   function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }
@@ -95,23 +91,24 @@
     '.cp .bn{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:99px;background:#fff0f6;color:#d6336c;font:800 14px "Pretendard Variable",sans-serif}'+
     '.cp .ok{margin-top:16px;border:0;border-radius:16px;padding:12px 26px;background:linear-gradient(180deg,#ff8cc6,#e64980);color:#fff;font:400 19px "Jua",sans-serif;box-shadow:0 4px 0 #c2255c}';
   var st3=document.createElement("style"); st3.textContent=PARTY_CSS; (document.head||document.documentElement).appendChild(st3);
+  /* 미션을 끝내면 '오늘 할 일'로 바로 돌아갈 수 있게 */
+  var HOMEBTN='<a class="ok gohome" href="/" style="display:block;text-decoration:none;background:linear-gradient(180deg,#ffa94d,#ff7a45);box-shadow:0 4px 0 #e8590c">🏠 오늘 할 일로 가기</a><button class="ok stay" style="display:block;width:100%;margin-top:10px;background:#f1f3f5;color:#868e96;box-shadow:none;font-size:16px;padding:10px">여기서 더 할래요</button>';
   function candyParty(n,bal,bon){
     var el=document.createElement("div"); el.className="cp";
     var rain="", kinds=["🍬","🍭","🍬","🍬","🍭"];
     for(var i=0;i<26;i++) rain+='<span class="rain" style="left:'+(Math.random()*96)+'%;animation-duration:'+(1.8+Math.random()*1.6).toFixed(2)+'s;animation-delay:'+(Math.random()*1.2).toFixed(2)+'s">'+kinds[i%5]+'</span>';
     if(!n){   // 평일: 사탕 없이 완료 축하만
-      el.innerHTML='<div class="box"><div class="big">🎉</div><h2>오늘 미션 완료!</h2><p>주말 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p><button class="ok">좋아요!</button></div>';
+      el.innerHTML='<div class="box"><div class="big">🎉</div><h2>오늘 미션 완료!</h2><p>주말 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p>'+HOMEBTN+'</div>';
       document.body.appendChild(el);
       var c0=function(){ if(el.parentNode) el.parentNode.removeChild(el) };
-      el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) c0() }); setTimeout(c0,4000); return;
+      el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) c0() }); return;
     }
     el.innerHTML=rain+'<div class="box"><div class="big">🍬</div><h2>사탕 +'+n+'개!</h2>'+
       (bon?'<div class="bn">🔥 '+bon.run+'일 연속 보너스 +'+bon.n+'</div>':'')+
-      '<p>지금 모은 사탕 <b>'+bal+'개</b></p><button class="ok">고마워요 🍭</button></div>';
+      '<p>지금 모은 사탕 <b>'+bal+'개</b></p>'+HOMEBTN+'</div>';
     document.body.appendChild(el);
     var close=function(){ if(el.parentNode) el.parentNode.removeChild(el) };
     el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) close() });
-    setTimeout(close,6000);
   }
   window.coinRefresh=refreshCoin;
   /* 평일·주말 미션 (2026-12-23부터) — 과목 화면에서 함께 쓴다 */
