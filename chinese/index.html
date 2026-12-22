@@ -1351,9 +1351,9 @@ function renderHome(){
     return; }
   el.innerHTML=hero+`
     <div class="card mis">
-      <h3>🎯 오늘의 미션</h3>
-      ${UI.steps([{t:`문장 ${n}개 따라 읽기`,s:"한 문장을 3번씩 소리 내어 읽어요",n:done,of:n}])}
-      ${UI.bar(n?done/n*100:0)}${UI.note(window.STUDY&&STUDY.weekday()&&!daily.stamp?"평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬":"")}
+      <h3>🎯 오늘의 미션${daily.stamp?'<span class="stamp">완료 ✓</span>':""}</h3>
+      ${UI.steps([{t:`문장 ${n}개 따라 읽기`,s:"한 문장을 3번씩 소리 내어 읽어요",n:daily.stamp?n:done,of:n}])}
+      ${UI.bar(daily.stamp?100:n?done/n*100:0)}${UI.note(window.STUDY&&STUDY.weekday()&&!daily.stamp?"평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬":"")}
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
       <button class="go ${daily.stamp?"done":""}" data-go="daily">${label}</button>${!daily.stamp&&done?`<button class="go2" data-go="restart">↺ 다시 처음부터 하기</button>`:""}
     </div>

@@ -24,35 +24,35 @@ html.ui .uiw>*{box-sizing:border-box}
 @media (min-width:900px){
   html.ui .uiw{column-count:2;column-gap:18px}
   html.ui .uiw>*{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;width:100%}
-  html.ui .uiw>.hero,html.ui .uiw>.ui-full{column-span:all;-webkit-column-span:all}
+  html.ui :is(.uiw>.hero,.ui-hero),html.ui .uiw>.ui-full{column-span:all;-webkit-column-span:all}
 }
 
 /* 과목 배너 */
-html.ui .uiw>.hero{position:relative;overflow:hidden;border-radius:30px!important;margin:0 0 18px!important;
+html.ui :is(.uiw>.hero,.ui-hero){position:relative;overflow:hidden;border-radius:30px!important;margin:0 0 18px!important;
   padding:24px 190px 24px 26px!important;min-height:172px;color:#fff;
   background:linear-gradient(135deg,var(--subj-l) 0%,var(--subj) 58%,var(--subj-s) 100%)!important;
   box-shadow:0 6px 0 color-mix(in srgb,var(--subj-s) 70%,#000 8%),0 14px 30px color-mix(in srgb,var(--subj) 30%,transparent)!important}
-html.ui .uiw>.hero::before{content:"";position:absolute;right:-60px;top:-70px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.14);pointer-events:none}
-html.ui .uiw>.hero::after{content:"";position:absolute;right:14px;bottom:10px;width:168px;height:150px;background:var(--art) center bottom/contain no-repeat;
+html.ui :is(.uiw>.hero,.ui-hero)::before{content:"";position:absolute;right:-60px;top:-70px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.14);pointer-events:none}
+html.ui :is(.uiw>.hero,.ui-hero)::after{content:"";position:absolute;right:14px;bottom:10px;width:168px;height:150px;background:var(--art) center bottom/contain no-repeat;
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.18));pointer-events:none}
-html.ui .uiw>.hero h1{font-family:var(--ui-hd)!important;font-weight:400!important;font-size:30px!important;line-height:1.2!important;margin:0!important;letter-spacing:-.3px;color:#fff}
-html.ui .uiw>.hero p{margin:6px 0 0!important;font-size:15.5px!important;font-weight:700;line-height:1.5!important;opacity:.95;color:#fff}
-html.ui .uiw>.hero p b{color:#fff}
+html.ui :is(.uiw>.hero,.ui-hero) h1{font-family:var(--ui-hd)!important;font-weight:400!important;font-size:30px!important;line-height:1.2!important;margin:0!important;letter-spacing:-.3px;color:#fff}
+html.ui :is(.uiw>.hero,.ui-hero) p{margin:6px 0 0!important;font-size:15.5px!important;font-weight:700;line-height:1.5!important;opacity:.95;color:#fff}
+html.ui :is(.uiw>.hero,.ui-hero) p b{color:#fff}
 /* 배너 안 칩·숫자 */
-html.ui .uiw>.hero .hchips,html.ui .uiw>.hero .hstat,html.ui .uiw>.hero .lvsel,html.ui .uiw>.hero .ctab{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
-html.ui .uiw>.hero .hstat span,html.ui .uiw>.hero .hnum{flex:0 0 auto;min-width:92px;text-align:center;background:rgba(255,255,255,.22);border-radius:16px;padding:8px 14px;font-size:12.5px;font-weight:800;color:#fff}
-html.ui .uiw>.hero .hstat b,html.ui .uiw>.hero .hnum b{display:block;font-size:22px;line-height:1.15}
-html.ui .uiw>.hero .lvsel button,html.ui .uiw>.hero .ctab button,html.ui .uiw>.hero .hchips button{border:0;border-radius:99px;padding:7px 13px;font-size:13.5px;font-weight:800;
+html.ui :is(.uiw>.hero,.ui-hero) .hchips,html.ui :is(.uiw>.hero,.ui-hero) .hstat,html.ui :is(.uiw>.hero,.ui-hero) .lvsel,html.ui :is(.uiw>.hero,.ui-hero) .ctab{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+html.ui :is(.uiw>.hero,.ui-hero) .hstat span,html.ui :is(.uiw>.hero,.ui-hero) .hnum{flex:0 0 auto;min-width:92px;text-align:center;background:rgba(255,255,255,.22);border-radius:16px;padding:8px 14px;font-size:12.5px;font-weight:800;color:#fff}
+html.ui :is(.uiw>.hero,.ui-hero) .hstat b,html.ui :is(.uiw>.hero,.ui-hero) .hnum b{display:block;font-size:22px;line-height:1.15}
+html.ui :is(.uiw>.hero,.ui-hero) .lvsel button,html.ui :is(.uiw>.hero,.ui-hero) .ctab button,html.ui :is(.uiw>.hero,.ui-hero) .hchips button{border:0;border-radius:99px;padding:7px 13px;font-size:13.5px;font-weight:800;
   background:rgba(255,255,255,.22);color:#fff;font-family:var(--ui-tx)}
-html.ui .uiw>.hero .lvsel button.on,html.ui .uiw>.hero .ctab button.on,html.ui .uiw>.hero .hchips button.on{background:#fff;color:var(--subj-s)}
+html.ui :is(.uiw>.hero,.ui-hero) .lvsel button.on,html.ui :is(.uiw>.hero,.ui-hero) .ctab button.on,html.ui :is(.uiw>.hero,.ui-hero) .hchips button.on{background:#fff;color:var(--subj-s)}
 @media (max-width:600px){
   html.ui .subjbar{padding-left:14px!important;padding-right:14px!important}
   html.ui .uiw{padding:0 14px calc(40px + env(safe-area-inset-bottom))!important}
-  html.ui .uiw>.hero{padding:18px 112px 18px 18px!important;min-height:132px;border-radius:24px!important}
-  html.ui .uiw>.hero::after{width:104px;height:100px;right:6px;bottom:8px}
-  html.ui .uiw>.hero h1{font-size:24px!important}
-  html.ui .uiw>.hero p{font-size:13.5px!important}
-  html.ui .uiw>.hero .hstat span,html.ui .uiw>.hero .hnum{min-width:0;flex:1;padding:7px 6px}
+  html.ui :is(.uiw>.hero,.ui-hero){padding:18px 112px 18px 18px!important;min-height:132px;border-radius:24px!important}
+  html.ui :is(.uiw>.hero,.ui-hero)::after{width:104px;height:100px;right:6px;bottom:8px}
+  html.ui :is(.uiw>.hero,.ui-hero) h1{font-size:24px!important}
+  html.ui :is(.uiw>.hero,.ui-hero) p{font-size:13.5px!important}
+  html.ui :is(.uiw>.hero,.ui-hero) .hstat span,html.ui :is(.uiw>.hero,.ui-hero) .hnum{min-width:0;flex:1;padding:7px 6px}
 }
 
 /* 카드 */
@@ -117,3 +117,36 @@ html.ui .ui-bar{height:12px;border-radius:99px;background:color-mix(in srgb,var(
 html.ui .ui-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--subj-l),var(--subj));transition:width .5s}
 html.ui .ui-note{margin:10px 2px 0;font-size:13.5px;font-weight:600;color:var(--ui-soft);line-height:1.5}
 html.ui .uiw .card.mis>h3 .stamp,html.ui .uiw .card.mis>h3 em.stamp{margin-left:auto;font-family:var(--ui-tx);font-style:normal;font-size:13px;font-weight:800;background:#ebfbee;color:#2b8a3e;border-radius:99px;padding:4px 11px}
+
+/* ===== 공부 화면(문제 풀기·읽기) — 과목마다 이름은 달라도 같은 모양 =====
+   수학 .k-mis · 영어 #vMis · 중국어 #rd/#wq · 한자·어휘·탐구 .ms */
+html.ui :is(.ms,.k-mis,#vMis,#rd,#wq){background:#fff8f2 linear-gradient(180deg,color-mix(in srgb,var(--subj) 12%,#fff8f2) 0,#fff8f2 420px) no-repeat!important}
+html.ui :is(.ms .mtop,.ms .mb,.k-mis>.in,.vm-in,#rd>.in,#wq .wqin){max-width:820px!important}
+html.ui :is(.k-x,.vm-x,#rd .top .x,#wq .wqx){width:48px!important;height:48px!important;border-radius:50%!important;background:#fff!important;border:0!important;
+  box-shadow:0 2px 10px rgba(43,43,56,.12)!important;font-size:20px!important;color:var(--ui-ink)!important}
+/* 진행 줄 */
+html.ui :is(.k-prog,.vm-bar,#rd .pbar){gap:5px!important}
+html.ui :is(.k-prog i,.vm-bar i,#rd .pbar i){height:12px!important;border-radius:6px!important;background:color-mix(in srgb,var(--subj) 18%,#fff)!important}
+html.ui :is(.k-prog i.ok,.vm-bar i.on,#rd .pbar i.on){background:var(--subj)!important}
+html.ui :is(.k-prog i.now,.vm-bar i.now,#rd .pbar i.now){background:#fff!important;box-shadow:0 0 0 2.5px var(--subj) inset!important}
+/* 단계 이름표 · 할 일 제목 */
+html.ui :is(.vm-chip,#rd .chip){background:var(--subj)!important;color:#fff!important;border-radius:99px!important;font-weight:800!important}
+html.ui :is(.vm-do,#rd .do,.ms .stepT){font-family:var(--ui-hd)!important;font-weight:400!important;font-size:24px!important;color:var(--ui-ink)!important}
+/* 가운데 카드 */
+html.ui :is(.k-q,.vm-card,#rd .sc){border-radius:var(--ui-r)!important;box-shadow:var(--ui-sh)!important;border:0!important}
+/* 큰 버튼 */
+html.ui :is(.k-go,.vm-btns .main,.vm-in .qnext,#kCCGo,.k-cc .go){border:0!important;border-radius:20px!important;font-family:var(--ui-hd)!important;font-weight:400!important;font-size:21px!important;color:#fff!important;
+  background:linear-gradient(180deg,var(--subj-l),var(--subj))!important;box-shadow:0 5px 0 var(--subj-s)!important}
+html.ui :is(.vm-btns .sub){border-radius:20px!important;font-family:var(--ui-hd)!important;font-weight:400!important;background:#fff!important;box-shadow:0 0 0 2px var(--ui-line) inset,0 4px 0 var(--ui-line)!important}
+/* 고르기 버튼 */
+html.ui :is(.vm-opts button,#wq .wqop button){border:0!important;border-radius:18px!important;background:#fff!important;font-weight:800!important;
+  box-shadow:0 0 0 2px var(--ui-line) inset,0 3px 0 var(--ui-line)!important}
+html.ui :is(.vm-opts button.ok,#wq .wqop button.ok){background:#d3f9d8!important;box-shadow:0 0 0 3px #40c057 inset!important;color:#2b8a3e!important}
+html.ui :is(.vm-opts button.no,#wq .wqop button.no){background:#ffe3e3!important;box-shadow:0 0 0 3px #fa5252 inset!important;color:#c92a2a!important}
+/* 끝 화면 제목 */
+html.ui :is(.vm-done h2,#rd .fin h2,.k-cbox h3){font-family:var(--ui-hd)!important;font-weight:400!important}
+
+/* 배너 안 숫자 상자(아카이브) */
+html.ui .ui-hero .cnt div{background:rgba(255,255,255,.22)!important;border-radius:16px!important}
+html.ui :is(.uiw>.hero,.ui-hero){text-align:left!important}
+html.ui :is(.uiw>.hero,.ui-hero).ui-hero{margin-left:auto!important;margin-right:auto!important}

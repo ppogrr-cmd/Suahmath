@@ -77,11 +77,15 @@ button{font-family:inherit;cursor:pointer}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:0 auto}
 .pad button{border:0;border-radius:14px;padding:14px 0;font-size:22px;font-weight:700;background:#fff;color:#1f2a4d;box-shadow:0 2px 6px #0001}
 .note{text-align:center;color:var(--soft);font-size:12px;margin-top:16px}
+/* 공통 디자인(ui.css)과 맞추기 */
+html.ui .uiw>.hero .hn{font-size:44px;vertical-align:-4px}
+html.ui .uiw>.hero .prog{height:14px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:14px;max-width:420px}
+html.ui .uiw>.hero .prog i{display:block;height:100%;border-radius:99px;background:#fff}
 </style>
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
-<div class="wrap" id="app"><div class="hero"><div class="n">🍬</div><div class="s">불러오는 중…</div></div></div>
+<div class="wrap uiw" id="app"><div class="hero"><div class="n">🍬</div><div class="s">불러오는 중…</div></div></div>
 <script>
 const SUBJ={math:["수학","#3b5bdb"],eng:["영어","#0ca678"],zh:["중국어","#e03131"],hj:["한자","#7048e8"],eo:["어휘","#f08c00"],tg:["탐구","#1098ad"],gift:["말랑 선물","#f06595"],adj:["엄마·아빠","#868e96"]};
 let V=null, ask=null, paying=null, msg="", pin="", pinMsg="";
@@ -113,13 +117,11 @@ function render(){
   const SHOP=V.shop||[{id:"c100",n:100,icon:"💰",name:"1만원",bonus:""}];
   const bal=V.bal, next=SHOP.find(x=>x.n>bal)||SHOP[SHOP.length-1], P=next.n, pc=Math.max(0,Math.min(100,Math.round(bal/P*100)));
   const hero=`<div class="hero">
-      <span class="deco" style="left:14px;top:12px">🍭</span><span class="deco" style="right:16px;top:18px">🍬</span><span class="deco" style="right:30px;bottom:70px">🍭</span>
-      <div class="n">🍬 ${bal}</div>
-      <div class="s">모은 사탕으로 캔디샵에서 바꿔요</div>
+      <h1>수아의 사탕 <span class="hn">${bal}</span>개</h1>
+      <p>${bal>=P?"🎉 캔디샵에서 바꿀 수 있어요!":`${P-bal}개 더 모으면 ${esc(next.name)}!`}</p>
       <div class="prog"><i style="width:${Math.max(pc,2)}%"></i></div>
-      <div class="left">${bal>=P?"🎉 바꿀 수 있어요!":`${P-bal}개 더 모으면 ${esc(next.name)}!`}</div>
     </div>
-    <div class="card"><h3>🍭 캔디샵</h3><div class="shop">${SHOP.map(x=>{ const ok=bal>=x.n;
+    <div class="card mis"><h3>🍭 캔디샵</h3><div class="shop">${SHOP.map(x=>{ const ok=bal>=x.n;
       return `<div class="item ${ok?"ok":""}"><div class="ic">${x.icon||"🎁"}</div><b>${esc(x.name)}</b>
         ${x.bonus?`<div class="bn">+ ${esc(x.bonus)}</div>`:""}<div class="pr">🍬 ${x.n}개</div>
         ${ask===x.id?`<div class="confirm"><button class="no" data-a="no">아니요</button><button class="yes" data-a="yes" data-item="${x.id}">바꿀래요!</button></div>`
@@ -139,13 +141,13 @@ function render(){
     return `<div class="lg ${x.k==="b"?"b":""}"><i style="background:${c}"></i><div class="t">${x.k==="b"?`${nm} ${x.run}일 연속 보너스 🔥`:x.k==="g"?`🎁 말랑 선물 상자 보너스`:x.k==="o"?`📒 ${esc(x.name||"종이 공부")} 했어요`:x.k==="m"&&x.wk?`${nm} 주말 복습${x.pct!=null?` · 처음에 ${x.pct}%`:""}`:x.k==="m"&&!x.n?`${nm} 미션 완료 · 사탕은 주말에`:x.k==="a"?(x.n<0?`😤 엄마·아빠가 뺐어요`:`🎉 엄마·아빠 선물`)+(x.memo?` · ${esc(x.memo)}`:""):`${nm} 미션 완료`}<small>${md(x.d)}</small></div><b${x.n<0?' style="color:#e03131"':''}>${x.n<0?x.n:x.n?"+"+x.n:"✓"}</b></div>`; }).join("");
   el.innerHTML=hero+`
     ${msg?`<div class="note">${esc(msg)}</div>`:""}
-    ${req?`<div class="card"><h3>바꾸기 신청</h3>${req}</div>`:""}
-    <div class="card"><h3>연속 기록</h3><div class="runs">${runs}</div></div>
-    <div class="card"><h3>사탕 받는 법</h3><div class="rule">
-      📘 <b>평일</b>은 미션을 가볍게! 사탕 대신 연속 기록이 쌓여요<br>
+    ${req?`<div class="card"><h3>📨 바꾸기 신청</h3>${req}</div>`:""}
+    <div class="card"><h3>📖 사탕 받는 법</h3><div class="rule">
+      📘 <b>평일</b>은 패드 미션을 가볍게! 패드 미션 사탕은 주말에 받아요<br>
+      📒 <b>종이·밖 공부</b>(문제집·피아노·엘리하이 등)는 평일에도 하나에 <b>🍬1개</b><br>
       📝 <b>주말 복습 퀴즈</b>를 과목마다 풀면 — 처음에 <b>80% 이상</b> 맞히면 <b>🍬2개</b>, 다시 풀어서 통과하면 <b>🍬1개</b><br>
       🍭 캔디샵에서 ${SHOP.map(x=>`<b>🍬${x.n}개 → ${esc(x.name)}</b>${x.bonus?"(+"+esc(x.bonus)+")":""}`).join(", ")}로 바꿔 달라고 신청해요</div></div>
-    <div class="card"><h3>받은 사탕</h3>${lg||`<div class="empty">아직 받은 사탕이 없어요. 오늘의 미션을 끝내 볼까요?</div>`}</div>`;
+    <div class="card"><h3>🍬 받은 사탕</h3>${lg||`<div class="empty">아직 받은 사탕이 없어요. 오늘의 미션을 끝내 볼까요?</div>`}</div>`;
 }
 document.getElementById("app").addEventListener("click",e=>{
   const b=e.target.closest("[data-a]"); if(!b) return; const a=b.dataset.a;

@@ -277,14 +277,20 @@ header{flex-wrap:wrap}
   .btn{font-size:16px;padding:10px 6px}
   header h1{font-size:24px}
 }
+/* 공통 디자인(ui.css)과 맞추기 */
+html.ui header.ui-hero{max-width:1060px;margin:0 auto 18px;display:block;width:calc(100% - 40px);box-sizing:border-box}
+html.ui header.ui-hero h1 span{color:#fff}
+html.ui header.ui-hero .hd-r{justify-content:flex-start;margin-top:14px}
+html.ui main{max-width:1100px}
+@media (max-width:600px){html.ui header.ui-hero{width:calc(100% - 28px)}}
 </style>
 <script type="importmap">{"imports":{"three":"/malang/vendor/three.module.min.js"}}</script>
 <script type="module" src="/malang/m3d.js?v=2"></script>
 </head>
 <body>
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
-<header>
-  <h1>🫧 말랑 <span>공방</span></h1>
+<header class="ui-hero">
+  <div><h1>수아의 말랑 공방</h1><p>재료를 골라 나만의 말랑이를 만들어요</p></div>
   <div class="hd-r"><button id="giftBtn" class="giftbtn" aria-label="선물 상자">🎁<b id="giftN" hidden>0</b></button><button id="snd" class="sndbtn" aria-label="소리 켜기/끄기">🔊</button><div class="tabs"><button class="on" data-v="lab">만들기</button><button data-v="book">도감</button><button data-v="shelf">진열장</button></div></div>
 </header>
 <main>
