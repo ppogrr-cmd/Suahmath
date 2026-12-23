@@ -53,7 +53,7 @@ const WK_FROM = "2026-12-23";
 const isWeekend = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return w === 0 || w === 6; };
 const weekRule = (d) => d >= WK_FROM;
 /* 종이·밖에서 하는 공부 — 수아가 스스로 체크하면 그날 하나에 사탕 1개 (평일·주말 모두). 독해는 한 주(월~일)에 2번까지 */
-const OFF = { mathbook: "수학 문제집 4장", piano: "피아노 10분 연습", elihigh: "엘리하이 오늘 수업", read: "독해 문제집", ilearn: "아이러닝 2개", academy: "영어학원 복습" };
+const OFF = { mathbook: "수학 문제집 4장", piano: "피아노 10분 연습", elihigh: "엘리하이 오늘 수업", book: "책 읽기 30분", read: "독해 문제집", ilearn: "아이러닝 2개", academy: "영어학원 복습" };
 const OFF_WEEK = { read: 2 };
 const kday = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 const monday = (d) => { const t = new Date(d + "T12:00:00Z"), w = (t.getUTCDay() + 6) % 7; return new Date(t.getTime() - w * 864e5).toISOString().slice(0, 10); };

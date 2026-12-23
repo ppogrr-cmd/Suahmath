@@ -234,7 +234,7 @@ function render(){
     h+='<div class="card subj" style="--c:'+m[2]+'"><div class="sh"><span style="font-size:20px">'+m[3]+'</span><span class="nm">'+m[1]+'</span>'+mis+'</div>'+
       (x.chips.length?'<div class="chips">'+x.chips.map(c=>'<span class="'+c[1]+'">'+c[0]+'</span>').join("")+'</div>':'')+
       (x.det?'<div class="det">'+x.det+'</div>':(x.act?'':'<div class="det" style="color:var(--sub)">이날 기록 없음</div>'))+'</div>' });
-  { const OFFN=[["mathbook","📘 수학 문제집 4장"],["piano","🎹 피아노 10분"],["elihigh","💻 엘리하이"],["ilearn","🎧 아이러닝 2개"],["read","📗 독해 문제집"],["academy","🏫 영어학원 복습"]];
+  { const OFFN=[["mathbook","📘 수학 문제집 4장"],["piano","🎹 피아노 10분"],["elihigh","💻 엘리하이"],["ilearn","🎧 아이러닝 2개"],["book","📚 책 읽기 30분"],["read","📗 독해 문제집"],["academy","🏫 영어학원 복습"]];
     const got=(((DATA.days||{})[d]||{}).off)||[], has=id=>got.some(x=>x.id===id);
     h+='<div class="card subj" style="--c:#ff922b"><div class="sh"><span style="font-size:20px">📒</span><span class="nm">종이·밖 공부 (스스로 체크)</span><span class="ms '+(got.length?"ok":"no")+'">'+got.length+'개 체크</span></div><div class="chips">'+
       OFFN.map(o=>'<span class="'+(has(o[0])?"g":"")+'">'+(has(o[0])?"✓ ":"")+o[1]+'</span>').join("")+'</div></div>'; }
