@@ -342,6 +342,11 @@ const COLORS=[
  {id:'galaxy',name:'갤럭시',c:'#5b4a9e',grad:['#2b2a6b','#4b3a96','#8a4fb8','#34609e'],lock:1},
  {id:'sunset',name:'노을',c:'#ffb08a',grad:['#ffe08a','#ffa982','#ff8fb1','#c3a0ff'],lock:1},
  {id:'opal',name:'오팔',c:'#f1edff',grad:['#ffe3f0','#dff6ff','#fff6cf','#ece4ff','#dcfff2'],lock:1},
+ {id:'mermaid',name:'인어',c:'#7fd8d0',grad:['#9ff0e0','#7fd8d0','#8fb8ff','#c3a6ff'],lock:1},
+ {id:'cotton',name:'솜사탕',c:'#ffd0e6',grad:['#ffd0e6','#e6d6ff','#cfeaff'],lock:1},
+ {id:'goldc',name:'황금',c:'#f7c948',grad:['#fff3a8','#ffd43b','#f0a500','#ffe58a'],lock:1},
+ {id:'neon',name:'네온',c:'#7cff9e',grad:['#ff5cf0','#7c6cff','#3ee6ff','#7cff9e'],lock:1},
+ {id:'sea',name:'바다',c:'#4fa3e0',grad:['#c8f4ff','#6cc6f0','#3a84d0','#2a5fa8'],lock:1},
 ];
 const TEXTURES=[
  {id:'soft',name:'말랑',ic:'☁️',sub:'꾹 누르면 쏙',say:'말랑~',d:'누르면 손가락이 쏙 들어가요'},
@@ -383,6 +388,14 @@ const LIMITED=[
  {id:'halo',name:'천사 링',ic:'😇',pre:'천사링',d:'머리 위에 금빛 천사 링이 떠 있어요.'},
  {id:'butterfly',name:'나비 날개',ic:'🦋',pre:'나비',d:'알록달록 나비 날개가 팔랑거려요.'},
  {id:'flowercrown',name:'꽃 화관',ic:'💐',pre:'화관',d:'머리에 꽃 화관을 둘렀어요.'},
+ {id:'bigbow',name:'왕리본',ic:'🎀',pre:'리본공주',d:'머리에 커다란 리본을 묶었어요.'},
+ {id:'devil',name:'꼬마 악마 뿔',ic:'😈',pre:'장난꾸러기',d:'귀여운 빨간 뿔이 뾰족 솟았어요.'},
+ {id:'tophat',name:'마술사 모자',ic:'🎩',pre:'마술사',d:'까만 마술사 모자를 썼어요.'},
+ {id:'chef',name:'요리사 모자',ic:'👩‍🍳',pre:'요리사',d:'폭신한 요리사 모자를 썼어요.'},
+ {id:'antenna',name:'외계인 더듬이',ic:'👽',pre:'외계인',d:'머리에 동글동글 더듬이가 달렸어요.'},
+ {id:'leafhat',name:'나뭇잎 모자',ic:'🍃',pre:'숲속',d:'초록 나뭇잎을 모자처럼 썼어요.'},
+ {id:'rainbowarc',name:'무지개 후광',ic:'🌈',pre:'무지개',d:'등 뒤로 무지개가 떠올랐어요.'},
+ {id:'cape',name:'히어로 망토',ic:'🦸',pre:'히어로',d:'빨간 히어로 망토가 펄럭여요.'},
 ];
 const BADGES=[ // 비밀 레시피를 모은 개수에 따라 받는 칭호와 전용 꾸미기
  {n:3,ic:'🌱',name:'말랑 탐험가',part:{id:'sprout',name:'새싹 핀',ic:'🌱',pre:'새싹',d:'머리에 새싹 핀을 꽂았어요.'}},
@@ -1605,6 +1618,14 @@ function accSVG(id,shape,colorId){
    case 'horn':front=gold+`<g transform="translate(100 ${t+4})"><polygon points="-9,2 9,2 0,-38" fill="url(#agold)" stroke="#e2a012" stroke-width="1.4" stroke-linejoin="round"/><path d="M-7 -4 L6 -8 M-5 -14 L5 -18 M-3 -24 L3 -27" stroke="#fff" stroke-width="2" opacity=".8" stroke-linecap="round"/><circle cx="-12" cy="2" r="4" fill="#ffc2d6"/><circle cx="12" cy="2" r="4" fill="#c3a6ff"/></g>`;break;
    case 'halo':front=`<g transform="translate(100 ${t-16})"><ellipse rx="32" ry="9" fill="none" stroke="#fff3a8" stroke-width="9" opacity=".6"/><ellipse rx="32" ry="9" fill="none" stroke="#ffd43b" stroke-width="4.5"/></g>`;break;
    case 'flowercrown':front=[-36,-18,0,18,36].map((dx,i)=>{const y=t+6-Math.cos(dx/40)*6,c=['#ffb3c8','#ffe08a','#c3a6ff','#9fe3ff','#ffb3c8'][i];return `<g transform="translate(${100+dx} ${y.toFixed(1)})">${[0,72,144,216,288].map(a=>`<circle cx="${(Math.cos(a*Math.PI/180)*5).toFixed(1)}" cy="${(Math.sin(a*Math.PI/180)*5).toFixed(1)}" r="4.4" fill="${c}" stroke="#fff" stroke-width=".8"/>`).join('')}<circle r="3" fill="#ffd43b"/></g>`}).join('')+`<path d="M58 ${t+12} q42 -16 84 0" stroke="#7cc47c" stroke-width="2.5" fill="none" opacity=".7"/>`;break;
+   case 'bigbow':front=`<g transform="translate(128 ${t+6}) rotate(14)"><path d="M0 0 C-10 -18,-34 -16,-30 2 C-34 18,-10 18,0 0Z" fill="#ff6fa3" stroke="#d6336c" stroke-width="1.6"/><path d="M0 0 C10 -18,34 -16,30 2 C34 18,10 18,0 0Z" fill="#ff6fa3" stroke="#d6336c" stroke-width="1.6"/><path d="M-3 2 L-10 20 M3 2 L10 20" stroke="#ff6fa3" stroke-width="5" stroke-linecap="round"/><circle r="6" fill="#ff8fb8" stroke="#d6336c" stroke-width="1.4"/><path d="M-22 -6 q6 -4 12 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></g>`;break;
+   case 'devil':front=[-1,1].map(k=>`<g transform="translate(${100+k*24} ${t+8}) scale(${k} 1)"><path d="M-8 4 C-8 -10,-2 -22,10 -26 C4 -16,6 -6,8 4Z" fill="#ff4d4d" stroke="#c92a2a" stroke-width="1.6" stroke-linejoin="round"/><path d="M-3 -2 C-2 -10,2 -16,6 -19" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6" stroke-linecap="round"/></g>`).join('');break;
+   case 'tophat':front=`<g transform="translate(100 ${t+2})"><ellipse cx="0" cy="4" rx="34" ry="8" fill="#2b2b38"/><rect x="-21" y="-36" width="42" height="40" rx="5" fill="#343447"/><rect x="-21" y="-10" width="42" height="8" fill="#e64980"/><ellipse cx="0" cy="-36" rx="21" ry="5" fill="#45455c"/><path d="M-14 -30 L-14 -14" stroke="#fff" stroke-width="2.5" opacity=".25" stroke-linecap="round"/><polygon points="${starPts(26,-30,6,2.2)}" fill="#ffd43b"/></g>`;break;
+   case 'chef':front=`<g transform="translate(100 ${t+14})"><rect x="-22" y="-8" width="44" height="12" rx="3" fill="#fff" stroke="#dee2e6" stroke-width="1.6"/><circle cx="-16" cy="-18" r="13" fill="#fff" stroke="#dee2e6" stroke-width="1.6"/><circle cx="16" cy="-18" r="13" fill="#fff" stroke="#dee2e6" stroke-width="1.6"/><circle cx="0" cy="-26" r="16" fill="#fff" stroke="#dee2e6" stroke-width="1.6"/><rect x="-20" y="-12" width="40" height="10" fill="#fff"/></g>`;break;
+   case 'antenna':front=[-1,1].map(k=>`<g transform="translate(${100+k*16} ${t+6})"><path d="M0 0 Q${k*4} -14 ${k*12} -26" stroke="#7cd67c" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${k*12}" cy="-28" r="6" fill="#8fe08f" stroke="#4fa64f" stroke-width="1.4"/><circle cx="${k*12-2}" cy="-30" r="1.8" fill="#fff"/></g>`).join('');break;
+   case 'leafhat':front=`<g transform="translate(100 ${t+4})"><path d="M-30 4 C-26 -26,26 -26,30 4 C10 -2,-10 -2,-30 4Z" fill="#69c46c" stroke="#2f9e44" stroke-width="1.6" stroke-linejoin="round"/><path d="M0 -18 L0 2 M0 -10 L-10 -2 M0 -10 L10 -2" stroke="#2f9e44" stroke-width="1.4" fill="none"/><path d="M0 -18 q2 -8 8 -10" stroke="#8a5a2b" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;break;
+   case 'rainbowarc':back=`<g transform="translate(100 118)" fill="none" stroke-linecap="round">${['#ff8fa3','#ffc078','#ffe066','#8ce99a','#74c0fc','#b197fc'].map((c,i)=>`<path d="M${-86+i*7} 0 A${86-i*7} ${86-i*7} 0 0 1 ${86-i*7} 0" stroke="${c}" stroke-width="7" opacity=".9"/>`).join('')}</g>`;break;
+   case 'cape':back=`<g transform="translate(100 70)"><path d="M-34 0 C-62 34,-86 86,-84 122 C-58 110,-40 124,-20 114 L20 114 C40 124,58 110,84 122 C86 86,62 34,34 0Z" fill="#fa5252" stroke="#c92a2a" stroke-width="2" stroke-linejoin="round"/><path d="M-52 50 C-62 74,-70 96,-72 114 M52 50 C62 74,70 96,72 114" stroke="#ff8787" stroke-width="2.4" fill="none" opacity=".85"/><path d="M-34 0 L34 0" stroke="#ffd43b" stroke-width="5" stroke-linecap="round"/></g>`;break;
    case 'sprout':front=`<g transform="translate(116 ${t+4})"><path d="M0 4 Q-1 -8 0 -16" stroke="#4fa64f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M0 -12 C -16 -22,-20 -8,-4 -8Z" fill="#7cd67c" stroke="#4fa64f" stroke-width="1.2"/><path d="M0 -14 C 14 -28,22 -12,4 -10Z" fill="#8fe08f" stroke="#4fa64f" stroke-width="1.2"/></g>`;break;
    case 'wand':front=gold+`<g transform="translate(160 150) rotate(30)"><rect x="-3" y="-44" width="6" height="52" rx="3" fill="#c3a6ff" stroke="#9775fa" stroke-width="1.2"/><polygon points="${starPts(0,-50,15,6.5)}" fill="url(#agold)" stroke="#e2a012" stroke-width="1.4" stroke-linejoin="round"/><circle cx="-14" cy="-66" r="2" fill="#fff"/><circle cx="16" cy="-62" r="1.6" fill="#fff"/></g>`;break;
    case 'wings':back=[-1,1].map(k=>`<g transform="translate(100 104) scale(${k} 1)"><path d="M-40 -4 C-74 -40,-98 -18,-92 6 C-98 18,-86 30,-74 26 C-80 40,-62 48,-48 34 C-44 24,-40 12,-40 -4Z" fill="#fffdfd" stroke="#d6e6f5" stroke-width="2.2" stroke-linejoin="round"/><path d="M-50 2 C-64 -6,-78 -4,-84 4 M-52 14 C-64 12,-72 18,-76 24" stroke="#d6e6f5" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`).join('');break;
@@ -1676,10 +1697,18 @@ function togglePin(id){const i=shelf.ids.indexOf(id);
 /* ---------- 공부 미션 선물 상자 ---------- */
 const GIFT_START='2026-12-07';   // 이 기능을 연 날부터의 미션만 상자로 준다
 const SUBJ_N={math:'수학',eng:'영어',zh:'중국어',hj:'한자',eo:'어휘',tg:'탐구'};
+const GIFT_V2='2026-12-23';   // 이날부터는 상자가 하루에 하나: 그날 오늘의 미션을 3과목 이상 끝내면
+const GIFT_NEED=3;
 let MK=[],GIFTED=[];
+function boxKeys(mk){const old=[],byDay={};[...new Set(mk)].forEach(k=>{const d=k.split(':')[1]||'';if(d<GIFT_V2)old.push(k);else (byDay[d]=byDay[d]||[]).push(k)});
+  /* 하루 상자의 열쇠는 그날 세 번째로 끝낸 과목의 기록(서버가 확인할 수 있는 실제 미션 기록)으로 정한다. 이미 연 과목 상자가 있으면 그날 상자는 연 것으로 본다 */
+  const op=new Set([...opened,...GIFTED]);
+  Object.keys(byDay).forEach(d=>{const ks=byDay[d].sort(),opk=ks.find(k=>op.has(k));
+    if(opk)old.push(opk); else if(ks.length>=GIFT_NEED)old.push(ks[GIFT_NEED-1])});
+  return old}
 async function loadMissions(){try{const r=await fetch('/api/reward',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   MK=(j.mk||[]).filter(k=>(k.split(':')[1]||'')>=GIFT_START);GIFTED=j.gifts||[];renderGiftBtn();if(!$id('lab').hidden)renderBanner()}catch(e){}}
-function giftsLeft(){const op=new Set([...opened,...GIFTED]);return [...new Set(MK)].filter(k=>!op.has(k)).sort()}
+function giftsLeft(){const op=new Set([...opened,...GIFTED]);return boxKeys(MK).filter(k=>!op.has(k)).sort()}
 function renderGiftBtn(){const n=giftsLeft().length,b=$id('giftN');if(!b)return;b.hidden=!n;b.textContent=n;$id('giftBtn').classList.toggle('has',!!n)}
 $id('giftBtn').onclick=()=>openGift();
 let gTaps=0,gBusy=false;
@@ -1688,9 +1717,9 @@ function openGift(){
   const today=ymdK(),done=Object.keys(SUBJ_N).filter(s=>MK.includes(s+':'+today));
   const status=`<div class="gstat">${Object.entries(SUBJ_N).map(([k,n])=>`<span class="${done.includes(k)?'ok':''}">${done.includes(k)?'✅':'⬜'} ${n}</span>`).join('')}</div>`;
   if(!left.length){
-    $id('gcard').innerHTML=`<button class="x" data-g="close">✕</button><div class="gbox idle">🎁</div><h2>선물 상자가 비었어요</h2><p class="gsub">과목마다 <b>오늘의 미션</b>을 끝내면 선물 상자가 하나씩 생겨요.<br>상자에서 왕관, 천사 날개, 갤럭시 색 같은 한정 꾸미기가 나와요!</p><div class="gl">오늘 끝낸 미션</div>${status}<button class="btn main" data-g="close" style="width:100%;margin-top:12px">알겠어요!</button>`;
+    $id('gcard').innerHTML=`<button class="x" data-g="close">✕</button><div class="gbox idle">🎁</div><h2>선물 상자가 비었어요</h2><p class="gsub">하루에 <b>오늘의 미션 ${GIFT_NEED}과목</b>을 끝내면 선물 상자가 하나 생겨요.<br>상자에서 왕관, 마술사 모자, 히어로 망토, 갤럭시 색 같은 한정 꾸미기가 나와요!</p><div class="gl">오늘 끝낸 미션 ${done.length} / ${GIFT_NEED}</div>${status}<button class="btn main" data-g="close" style="width:100%;margin-top:12px">알겠어요!</button>`;
   }else{
-    const k=left[0],sj=SUBJ_N[k.split(':')[0]]||'공부';
+    const k=left[0],sj=(k.split(':')[1]||'')>=GIFT_V2?'오늘':(SUBJ_N[k.split(':')[0]]||'공부');
     $id('gcard').innerHTML=`<button class="x" data-g="close">✕</button><div class="gfrom">📚 ${sj} 미션 선물${left.length>1?` · 남은 상자 ${left.length}개`:''}</div><div class="gbox" id="gbox" data-g="tap">🎁</div><h2 id="gt">톡톡 두드려 열어요!</h2><div class="gdots" id="gdots"><i></i><i></i><i></i></div><p class="gsub">상자를 세 번 두드리면 열려요</p>`;
   }
   $id('gm').classList.add('show');
