@@ -2782,11 +2782,24 @@ function pickSet(n,unit,avoid){
   out=out.concat(p3);   // ⭐ 정복 문제는 미션·단원 문제에서 빼고 '정복 다시 풀기'에서만
   return out.slice(0,n).map(function(it){ return it.id });
 }
+/* 시험 대비 집중 단원: 이 단원에 아직 정복 못 한 문제(틀렸어요·안 푼 문제)가 있으면 오늘의 미션은 이 단원에서만 나온다.
+   다 정복하거나 시험이 끝나면(until 다음 날부터) 원래대로 돌아간다. */
+var FOCUS={unit:"들이와 무게", until:"2026-12-28"};
+function focusIds(n){
+  if(!FOCUS||isoDay(0)>FOCUS.until) return [];
+  function shuf(x){ for(var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t } return x }
+  var a=items().filter(function(it){ return it.unit===FOCUS.unit });   // 학기 선택과 상관없이
+  return shuf(a.filter(function(it){ return it.lamp==="again" })).concat(shuf(a.filter(function(it){ return it.lamp==="red" }))).slice(0,n).map(function(it){ return it.id });
+}
+function focusOn(){ return focusIds(1).length>0 }
 function ensureMission(){
   var g=G();
+  /* 오늘 미션을 아직 시작 안 했는데 집중 단원이 아닌 문제로 뽑혀 있으면 다시 뽑는다 */
+  if(g.mDay===dayStr(0)&&!g.mDone&&!g.mI&&focusOn()&&(g.mIds||[]).some(function(id){ var it=byId(id); return !it||it.unit!==FOCUS.unit })) g.mIds=[];
   if(g.mDay!==dayStr(0)||!g.mIds||!g.mIds.length){
-    var ids=[];
-    if(M_WE){   // 주말: 이번 주 평일에 틀린 문제부터
+    var ids=focusIds(MIS_N);
+    if(ids.length){ /* 집중 단원 */ }
+    else if(M_WE){   // 주말: 이번 주 평일에 틀린 문제부터
       var seen={}; (STUDY.weekDays(dayStr(0))).forEach(function(d){ ((g.wkw||{})[d]||[]).forEach(function(x){ if(!seen[x]&&byId(x)){ seen[x]=1; ids.push(x) } }) });
       ids=ids.slice(0,MIS_N); if(ids.length<MIS_N) ids=ids.concat(pickSet(MIS_N,null,seen).slice(0,MIS_N-ids.length));
     } else ids=pickSet(MIS_N);
