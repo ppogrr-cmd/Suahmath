@@ -2782,14 +2782,17 @@ function pickSet(n,unit,avoid){
   out=out.concat(p3);   // ⭐ 정복 문제는 미션·단원 문제에서 빼고 '정복 다시 풀기'에서만
   return out.slice(0,n).map(function(it){ return it.id });
 }
-/* 시험 대비 집중 단원: 이 단원에 아직 정복 못 한 문제(틀렸어요·안 푼 문제)가 있으면 오늘의 미션은 이 단원에서만 나온다.
+/* 시험 대비 집중 단원: 이 단원에 아직 ⭐정복 못 한 문제(알아요·틀렸어요·안 푼 문제)가 있으면 오늘의 미션은 이 단원에서만 나온다.
    다 정복하거나 시험이 끝나면(until 다음 날부터) 원래대로 돌아간다. */
 var FOCUS={unit:"들이와 무게", until:"2026-12-28"};
 function focusIds(n){
   if(!FOCUS||isoDay(0)>FOCUS.until) return [];
   function shuf(x){ for(var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t } return x }
   var a=items().filter(function(it){ return it.unit===FOCUS.unit });   // 학기 선택과 상관없이
-  return shuf(a.filter(function(it){ return it.lamp==="again" })).concat(shuf(a.filter(function(it){ return it.lamp==="red" }))).slice(0,n).map(function(it){ return it.id });
+  /* '이제는 알아요'(초록) 문제를 한 번 더 맞히면 ⭐정복 → 초록과 틀린 문제를 번갈아 먼저, 그다음 안 푼 문제 */
+  var gr=shuf(a.filter(function(it){ return it.lamp==="green" })), ag=shuf(a.filter(function(it){ return it.lamp==="again" })), mix=[];
+  while(gr.length||ag.length){ if(gr.length) mix.push(gr.shift()); if(ag.length) mix.push(ag.shift()) }
+  return mix.concat(shuf(a.filter(function(it){ return it.lamp==="red" }))).slice(0,n).map(function(it){ return it.id });
 }
 function focusOn(){ return focusIds(1).length>0 }
 function ensureMission(){
