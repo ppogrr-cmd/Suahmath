@@ -29,11 +29,11 @@ html.ui .uiw>*{box-sizing:border-box}
 
 /* 과목 배너 */
 html.ui :is(.uiw>.hero,.ui-hero){position:relative;overflow:hidden;border-radius:30px!important;margin:0 0 18px!important;
-  padding:24px 190px 24px 26px!important;min-height:172px;color:#fff;
+  padding:24px 240px 24px 26px!important;min-height:190px;color:#fff;
   background:linear-gradient(135deg,var(--subj-l) 0%,var(--subj) 58%,var(--subj-s) 100%)!important;
   box-shadow:0 6px 0 color-mix(in srgb,var(--subj-s) 70%,#000 8%),0 14px 30px color-mix(in srgb,var(--subj) 30%,transparent)!important}
 html.ui :is(.uiw>.hero,.ui-hero)::before{content:"";position:absolute;right:-60px;top:-70px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.14);pointer-events:none}
-html.ui :is(.uiw>.hero,.ui-hero)::after{content:"";position:absolute;right:14px;bottom:10px;width:168px;height:150px;background:var(--art) center bottom/contain no-repeat;
+html.ui :is(.uiw>.hero,.ui-hero)::after{content:"";position:absolute;right:16px;bottom:8px;width:214px;height:176px;background:var(--art) center bottom/contain no-repeat;
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.18));pointer-events:none}
 html.ui :is(.uiw>.hero,.ui-hero) h1{font-family:var(--ui-hd)!important;font-weight:400!important;font-size:30px!important;line-height:1.2!important;margin:0!important;letter-spacing:-.3px;color:#fff}
 html.ui :is(.uiw>.hero,.ui-hero) p{margin:6px 0 0!important;font-size:15.5px!important;font-weight:700;line-height:1.5!important;opacity:.95;color:#fff}
@@ -48,8 +48,8 @@ html.ui :is(.uiw>.hero,.ui-hero) .lvsel button.on,html.ui :is(.uiw>.hero,.ui-her
 @media (max-width:600px){
   html.ui .subjbar{padding-left:14px!important;padding-right:14px!important}
   html.ui .uiw{padding:0 14px calc(40px + env(safe-area-inset-bottom))!important}
-  html.ui :is(.uiw>.hero,.ui-hero){padding:18px 112px 18px 18px!important;min-height:132px;border-radius:24px!important}
-  html.ui :is(.uiw>.hero,.ui-hero)::after{width:104px;height:100px;right:6px;bottom:8px}
+  html.ui :is(.uiw>.hero,.ui-hero){padding:18px 128px 18px 18px!important;min-height:140px;border-radius:24px!important}
+  html.ui :is(.uiw>.hero,.ui-hero)::after{width:124px;height:118px;right:6px;bottom:6px}
   html.ui :is(.uiw>.hero,.ui-hero) h1{font-size:24px!important}
   html.ui :is(.uiw>.hero,.ui-hero) p{font-size:13.5px!important}
   html.ui :is(.uiw>.hero,.ui-hero) .hstat span,html.ui :is(.uiw>.hero,.ui-hero) .hnum{min-width:0;flex:1;padding:7px 6px}
