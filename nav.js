@@ -28,7 +28,7 @@
   if(ART[c[1]]){
     document.documentElement.classList.add("ui");
     /* 배너 그림: hero_과목.webp 가 생기면 HERO 에 이름만 넣는다. 없으면 과목 아이콘 */
-    var HERO={"/math":"hero_math","/voca/":"hero_eng","/chinese/":"hero_zh","/hanja/":"hero_hj","/eohwi/":"hero_eo","/tamgu/":"hero_tg"};
+    var HERO={"/math":"hero_math","/voca/":"hero_eng","/chinese/":"hero_zh","/hanja/":"hero_hj","/eohwi/":"hero_eo","/tamgu/":"hero_tg","/malang/":"hero_malang","/archive/":"hero_archive","/reward/":"hero_candy"};
     r.setProperty("--art",'url("/img/ui/'+(HERO[c[1]]||ART[c[1]])+'.webp?v=1")');
     var lk=document.createElement("link"); lk.rel="stylesheet"; lk.href="/ui.css?v=1"; (document.head||document.documentElement).appendChild(lk);
   }
