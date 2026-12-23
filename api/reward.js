@@ -139,6 +139,12 @@ export default async function handler(req, res) {
       await save(o);
       return res.status(200).json(view(o));
     }
+    if (b.op === "offun") {   // 종이 공부 체크 취소 (잘못 눌렀을 때) — 그 체크로 받은 사탕 1개도 같이 빠진다
+      const id = String(b.id || ""), d = isDay(b.d) ? b.d : kday(Date.now());
+      const i = o.ledger.findIndex((x) => x.k === "o" && x.oid === id && x.d === d);
+      if (i >= 0) { o.ledger.splice(i, 1); await save(o); }
+      return res.status(200).json(view(o));
+    }
     if (b.op === "adj") {
       if (!parentOk(b.pin)) return res.status(403).json({ error: "bad-pin", ...view(o) });
       const n = Math.trunc(+b.n || 0);

@@ -31,11 +31,16 @@ a{color:inherit;text-decoration:none}
 .gear{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.08);opacity:.7}
 /* 날짜 띠 */
 .week{display:flex;gap:6px;background:#fff;border-radius:99px;padding:6px;margin:16px 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.week div{flex:1;text-align:center;border-radius:99px;padding:7px 0 6px;font-weight:800;font-size:15px;color:#9a8f88}
-.week div small{display:block;font-size:12px;margin-top:2px;font-weight:700;min-height:15px}
-.week div.on{background:#ff7a45;color:#fff}
-.week div.we{color:#7048e8}.week div.on.we{background:#7048e8;color:#fff}
-.week div .ok{color:#2b8a3e}.week div.on .ok{color:#fff}
+.week button{flex:1;text-align:center;border-radius:99px;padding:7px 0 6px;font-weight:800;font-size:15px;color:#9a8f88;border:0;background:none;position:relative}
+.week button.today:not(.on)::after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#ff7a45}
+.back{display:block;margin:0 auto 10px;border:0;background:#fff;border-radius:99px;padding:9px 18px;font-weight:800;color:#e8590c;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card.miss{filter:saturate(.25);opacity:.55}
+.off.past:not(.done){opacity:.5}
+.ask .yes.undo{background:#fa5252;box-shadow:0 5px 0 #c92a2a}
+.week button small{display:block;font-size:12px;margin-top:2px;font-weight:700;min-height:15px}
+.week button.on{background:#ff7a45;color:#fff}
+.week button.we{color:#7048e8}.week button.on.we{background:#7048e8;color:#fff}
+.week button .ok{color:#2b8a3e}.week button.on .ok{color:#fff}
 .bar{height:12px;background:#fff;border-radius:99px;overflow:hidden;margin:4px 0 4px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#20c997,#12b886);border-radius:99px;transition:width .5s}
 .barlb{font-size:13px;font-weight:800;color:#8a7f78;text-align:right}
@@ -127,62 +132,82 @@ function localState(k){   // 이 기기에 남은 오늘 진행 (다른 기기�
 }
 function ledgerDone(k,d){ return ((RW&&RW.ledger)||[]).some(x=>x.k==="m"&&x.s===k&&x.d===d) }
 function offDone(id,d){ return ((RW&&RW.ledger)||[]).some(x=>x.k==="o"&&x.oid===id&&x.d===d) }
-function offWeek(id){ const days=new Set(weekDates()); return ((RW&&RW.ledger)||[]).filter(x=>x.k==="o"&&x.oid===id&&days.has(x.d)).length }
-function weekDates(){ const t=new Date(T()+"T12:00:00Z"), w=(t.getUTCDay()+6)%7, a=[]; for(let i=0;i<7;i++) a.push(new Date(t.getTime()+(i-w)*864e5).toISOString().slice(0,10)); return a }
+function offWeek(id,d){ const days=new Set(weekDates(d)); return ((RW&&RW.ledger)||[]).filter(x=>x.k==="o"&&x.oid===id&&days.has(x.d)).length }
+function weekDates(d){ const t=new Date((d||T())+"T12:00:00Z"), w=(t.getUTCDay()+6)%7, a=[]; for(let i=0;i<7;i++) a.push(new Date(t.getTime()+(i-w)*864e5).toISOString().slice(0,10)); return a }
 
+let SEL=null;   // 날짜 줄에서 고른 날 (null = 오늘)
 function render(){
-  const t=T(), we=WE();
-  const apps=APPS.map(a=>{ const L=localState(a[0]); return {a, done:!!L.done||ledgerDone(a[0],t), p:L.p||""} });
+  const T0=T(), t=SEL||T0, isT=t===T0, fut=t>T0, we=STUDY.isWeekend(t);
+  const apps=APPS.map(a=>{ const L=isT?localState(a[0]):{}; return {a, done:!!L.done||ledgerDone(a[0],t), p:L.p||""} });
   const daily=OFF.filter(o=>o[3]==="매일");
   const offN=daily.filter(o=>offDone(o[0],t)).length;
   const total=apps.length+daily.length, doneN=apps.filter(x=>x.done).length+offN;
   const left=apps.filter(x=>!x.done).reduce((s,x)=>s+(we?5:x.a[7]),0);
-  const d0=new Date(t+"T12:00:00Z");
-  const days=weekDates().map((d,i)=>{ const n=APPS.filter(a=>ledgerDone(a[0],d)).length, w=i>=5;
-    return `<div class="${d===t?"on":""} ${w?"we":""}">${WD[(i+1)%7]}<small>${d===t?d0.getUTCDate()+"일":d<t?(n?`<span class="ok">✓${n}</span>`:"·"):w?"복습":""}</small></div>` }).join("");
-  let h=`<div class="top"><div class="ava">${IMG(doneN>=total?"av_star":doneN>0?"av_cheer":we?"av_happy":"av")}</div><div class="hi"><h1>${we?"주말 복습하는 날!":"수아의 오늘 할 일"}</h1>
-      <p>${d0.getUTCMonth()+1}월 ${d0.getUTCDate()}일 ${WD[d0.getUTCDay()]}요일 · ${doneN>=total?"<b>오늘 할 일 다 끝!</b>":`<b>${total-doneN}개</b> 남았어요${left?` · 패드 약 ${left}분`:""}`}</p></div>
+  const d0=new Date(t+"T12:00:00Z"), dateTx=`${d0.getUTCMonth()+1}월 ${d0.getUTCDate()}일 ${WD[d0.getUTCDay()]}요일`;
+  const dayDone=d=>APPS.filter(a=>ledgerDone(a[0],d)).length+daily.filter(o=>offDone(o[0],d)).length;
+  const days=weekDates(t).map((d,i)=>{ const w=i>=5, n=dayDone(d), dd=+d.slice(8);
+    return `<button data-day="${d}" class="${d===t?"on":""} ${w?"we":""} ${d===T0?"today":""}">${WD[(i+1)%7]}<small>${d>T0?dd+"일":n?`<span class="ok">✓${n}</span>`:d===T0?dd+"일":"·"}</small></button>` }).join("");
+  const candy=((RW&&RW.ledger)||[]).filter(x=>x.d===t&&x.k!=="a").reduce((s,x)=>s+(x.n||0),0);
+  let h=`<div class="top"><div class="ava">${IMG(isT?(doneN>=total?"av_star":doneN>0?"av_cheer":we?"av_happy":"av"):(doneN>=total?"av_star":"av"))}</div><div class="hi">`+
+    (isT?`<h1>${we?"주말 복습하는 날!":"수아의 오늘 할 일"}</h1>
+      <p>${dateTx} · ${doneN>=total?"<b>오늘 할 일 다 끝!</b>":`<b>${total-doneN}개</b> 남았어요${left?` · 패드 약 ${left}분`:""}`}</p>`
+    :`<h1>${dateTx}</h1><p>${fut?"아직 안 온 날이에요":`<b>${doneN} / ${total}</b> 했어요${candy?` · 🍬 ${candy}개 받았어요`:""}`}</p>`)+`</div>
       <a class="candy" href="/reward/">🍬 ${RW?RW.bal:"–"}</a><a class="gear" href="/parent/" aria-label="학부모">⚙️</a></div>
-    <div class="week">${days}</div>
-    <div class="bar"><i style="width:${Math.round(doneN/total*100)}%"></i></div><div class="barlb">${doneN} / ${total}</div>`;
-  if(doneN>=total) h+=`<div class="all"><span class="em">${IMG("party")}</span><span>오늘 할 일을 모두 끝냈어요! 이제 말랑이랑 놀아도 좋아요.</span></div>`;
-  h+=`<h2>📱 패드로 하는 미션 <small>${we?"주말 복습 퀴즈 · 처음에 80% 이상 맞히면 🍬2":"평일은 가볍게! 사탕은 주말 복습 때"}</small></h2><div class="grid">`+
-    apps.sort((x,y)=>x.done-y.done).map(({a,done,p})=>`<a class="card ${done?"done":""}" style="background:linear-gradient(160deg,${a[3]},${a[4]});--c:${a[4]};--sh:${a[4]}" href="${a[5]}?go=mission">
-      ${we&&!done?`<span class="badge">🍬 최대 2</span>`:""}
-      <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:a[6])}</div><div class="tm">${done?"오늘 끝!":`약 ${we?5:a[7]}분`}</div>
-      <span class="go">${done?"✓ 끝":p?`이어서 ${esc(p)} ▶`:"시작 ▶"}</span></a>`).join("")+`</div>`;
-  h+=`<h2>📒 종이·밖에서 하는 공부 <small>다 하면 스스로 체크 · 하나에 🍬1</small></h2><div class="og">`+
-    OFF.map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0]):0, full=o[5]&&!dn&&wk>=o[5];
-      return `<button class="off ${dn?"done":""} ${full?"full":""}" data-off="${o[0]}"><span class="oi">${IMG(o[0])}</span><span class="ot"><b>${esc(o[2])}</b><small>${esc(o[3])}${o[5]?` · 이번 주 ${wk}/${o[5]}`:""}</small></span><span class="ck">✓</span></button>` }).join("")+`</div>`;
+    <div class="week">${days}</div>`+
+    (isT?"":`<button class="back" data-day="${T0}">← 오늘로 돌아가기</button>`)+
+    `<div class="bar"><i style="width:${Math.round(doneN/total*100)}%"></i></div><div class="barlb">${doneN} / ${total}</div>`;
+  if(isT&&doneN>=total) h+=`<div class="all"><span class="em">${IMG("party")}</span><span>오늘 할 일을 모두 끝냈어요! 이제 말랑이랑 놀아도 좋아요.</span></div>`;
+  h+=`<h2>📱 패드로 하는 미션 <small>${!isT?(we?"주말 복습 퀴즈":"평일 미션"):we?"주말 복습 퀴즈 · 처음에 80% 이상 맞히면 🍬2":"평일은 가볍게! 사탕은 주말 복습 때"}</small></h2><div class="grid">`+
+    apps.sort((x,y)=>isT?x.done-y.done:0).map(({a,done,p})=>{ const tag=isT?"a":"div", go=isT?(done?"✓ 끝":p?`이어서 ${esc(p)} ▶`:"시작 ▶"):(done?"✓ 했어요":fut?"":"안 했어요");
+      return `<${tag} class="card ${done?"done":""} ${!isT&&!done?"miss":""}" style="background:linear-gradient(160deg,${a[3]},${a[4]});--c:${a[4]};--sh:${a[4]}"${isT?` href="${a[5]}?go=mission"`:""}>
+      ${isT&&we&&!done?`<span class="badge">🍬 최대 2</span>`:""}
+      <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:a[6])}</div><div class="tm">${isT?(done?"오늘 끝!":`약 ${we?5:a[7]}분`):""}</div>
+      ${go?`<span class="go">${go}</span>`:""}</${tag}>` }).join("")+`</div>`;
+  h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 다시 눌러서 취소":"이날 체크한 것"}</small></h2><div class="og">`+
+    OFF.map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];
+      return `<button class="off ${dn?"done":""} ${full?"full":""} ${!isT?"past":""}" data-off="${o[0]}"><span class="oi">${IMG(o[0])}</span><span class="ot"><b>${esc(o[2])}</b><small>${esc(o[3])}${o[5]?` · 그 주 ${wk}/${o[5]}`.replace("그 주",isT?"이번 주":"그 주"):""}</small></span><span class="ck">✓</span></button>` }).join("")+`</div>`;
   h+=`<h2>✨ 더 하고 싶을 때</h2><div class="more">
       <a class="fun" href="/malang/">${IMG("malang")}말랑이</a><a class="fun" href="/archive/">${IMG("archive")}아카이브</a><a href="/reward/">${IMG("candy")}캔디샵</a>
       ${APPS.map(a=>`<a href="${a[5]}">${IMG(a[0])}${a[1]}</a>`).join("")}</div>`;
   $("app").innerHTML=h;
 }
-function toast(m){ const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2200) }
-function ask(o){
-  const el=document.createElement("div"); el.className="ask";
-  el.innerHTML=`<div class="box"><div class="em">${IMG(o[0])}</div><h3>${esc(o[4])}</h3><p>정직하게 체크해요. 했으면 사탕 🍬1개!</p>
-    <button class="yes">응, 다 했어! ✓</button><button class="no">아직이야</button></div>`;
-  document.body.appendChild(el);
-  el.addEventListener("click",async e=>{
-    if(e.target.closest(".no")||e.target===el) return el.remove();
-    const y=e.target.closest(".yes"); if(!y) return;
-    y.disabled=true; y.textContent="체크하는 중…";
-    try{
-      const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"off",id:o[0],d:T()})});
-      const j=await r.json(); if(j&&j.ledger) RW=j;
-      el.remove();
-      if(r.status===409) toast("이번 주에는 벌써 "+o[5]+"번 했어요!"); else if(!r.ok) throw 0; else { toast("🍬 +1 잘했어요!"); window.coinRefresh&&coinRefresh(); }
-      render();
-    }catch(err){ el.remove(); toast("저장하지 못했어요. 인터넷을 확인해 주세요.") }
+function toast(m){ document.querySelectorAll(".toast").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2200) }
+function sheet(em,title,sub,yes,no,cls){
+  return new Promise(res=>{
+    const el=document.createElement("div"); el.className="ask";
+    el.innerHTML=`<div class="box"><div class="em">${em}</div><h3>${title}</h3><p>${sub}</p><button class="yes ${cls||""}">${yes}</button><button class="no">${no}</button></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("click",e=>{ if(e.target.closest(".no")||e.target===el){ el.remove(); res(null) } else if(e.target.closest(".yes")){ const y=e.target.closest(".yes"); y.disabled=true; res(el) } });
   });
 }
+async function post(body){
+  const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json(); if(j&&j.ledger) RW=j; return r;
+}
+async function ask(o){
+  const el=await sheet(IMG(o[0]),esc(o[4]),"정직하게 체크해요. 했으면 사탕 🍬1개!","응, 다 했어! ✓","아직이야");
+  if(!el) return;
+  try{
+    const r=await post({op:"off",id:o[0],d:T()}); el.remove();
+    if(r.status===409) toast("이번 주에는 벌써 "+o[5]+"번 했어요!"); else if(!r.ok) throw 0; else { toast("🍬 +1 잘했어요!"); window.coinRefresh&&coinRefresh(); }
+  }catch(err){ el.remove(); toast("저장하지 못했어요. 인터넷을 확인해 주세요.") }
+  render();
+}
+async function undo(o,d){
+  const el=await sheet(IMG(o[0]),esc(o[2])+" 체크를 취소할까?","잘못 눌렀을 때만 취소해요. 받은 사탕 🍬1개도 같이 빠져요.","응, 취소할래","아니야, 그대로 둘래","undo");
+  if(!el) return;
+  try{ const r=await post({op:"offun",id:o[0],d}); el.remove(); if(!r.ok) throw 0; toast("체크를 취소했어요"); window.coinRefresh&&coinRefresh(); }
+  catch(err){ el.remove(); toast("저장하지 못했어요. 인터넷을 확인해 주세요.") }
+  render();
+}
 $("app").addEventListener("click",e=>{
+  const dy=e.target.closest("[data-day]");
+  if(dy){ SEL=dy.dataset.day===T()?null:dy.dataset.day; render(); window.scrollTo({top:0,behavior:"smooth"}); return; }
   const b=e.target.closest("[data-off]"); if(!b) return;
-  const o=OFF.find(x=>x[0]===b.dataset.off), t=T();
-  if(offDone(o[0],t)) return toast("오늘은 벌써 체크했어요 ✓");
-  if(o[5]&&offWeek(o[0])>=o[5]) return toast("이번 주에는 벌써 "+o[5]+"번 했어요!");
+  const o=OFF.find(x=>x[0]===b.dataset.off), t=SEL||T();
+  if(offDone(o[0],t)) return undo(o,t);
+  if(t!==T()) return toast(t>T()?"아직 안 온 날이에요":"지난 날은 체크할 수 없어요");
+  if(o[5]&&offWeek(o[0],t)>=o[5]) return toast("이번 주에는 벌써 "+o[5]+"번 했어요!");
   ask(o);
 });
 async function load(){
