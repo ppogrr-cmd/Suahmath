@@ -163,7 +163,7 @@ function render(){
       ${isT&&we&&!done?`<span class="badge">🍬 최대 2</span>`:""}
       <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:a[6])}</div><div class="tm">${isT?(done?"오늘 끝!":`약 ${we?5:a[7]}분`):""}</div>
       ${go?`<span class="go">${go}</span>`:""}</${tag}>` }).join("")+`</div>`;
-  h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 다시 눌러서 취소":"이날 체크한 것"}</small></h2><div class="og">`+
+  h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 오늘 안에 다시 눌러서 취소":"이날 체크한 것 · 지난 날은 바꿀 수 없어요"}</small></h2><div class="og">`+
     OFF.map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];
       return `<button class="off ${dn?"done":""} ${full?"full":""} ${!isT?"past":""}" data-off="${o[0]}"><span class="oi">${IMG(o[0])}</span><span class="ot"><b>${esc(o[2])}</b><small>${esc(o[3])}${o[5]?` · 그 주 ${wk}/${o[5]}`.replace("그 주",isT?"이번 주":"그 주"):""}</small></span><span class="ck">✓</span></button>` }).join("")+`</div>`;
   h+=`<h2>✨ 더 하고 싶을 때</h2><div class="more">
@@ -205,8 +205,8 @@ $("app").addEventListener("click",e=>{
   if(dy){ SEL=dy.dataset.day===T()?null:dy.dataset.day; render(); window.scrollTo({top:0,behavior:"smooth"}); return; }
   const b=e.target.closest("[data-off]"); if(!b) return;
   const o=OFF.find(x=>x[0]===b.dataset.off), t=SEL||T();
+  if(t!==T()) return toast(t>T()?"아직 안 온 날이에요":"지난 날 기록은 바꿀 수 없어요");
   if(offDone(o[0],t)) return undo(o,t);
-  if(t!==T()) return toast(t>T()?"아직 안 온 날이에요":"지난 날은 체크할 수 없어요");
   if(o[5]&&offWeek(o[0],t)>=o[5]) return toast("이번 주에는 벌써 "+o[5]+"번 했어요!");
   ask(o);
 });
