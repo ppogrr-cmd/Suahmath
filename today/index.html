@@ -122,7 +122,7 @@ let RW=null;
 function localState(k){   // 이 기기에 남은 오늘 진행 (다른 기기에서 끝낸 건 보상 장부로 본다)
   const t=T();
   try{
-    if(k==="math"){ const g=(J("suah-math-prog-v1")||{})._g||{}; if(g.mDay!==t.replace(/-0/g,"-")) return {}; return {done:!!g.mDone,p:g.mI?`${Math.min(g.mI,(g.mIds||[]).length)}/${(g.mIds||[]).length}`:""} }
+    if(k==="math"){ const g=(J("suah-math-prog-v1")||{})._g||{}; const k0=t.replace(/-0/g,"-"), n0=((g.log||{})[k0]||{}).s||0; if(n0>=5&&!STUDY.isWeekend(t)) return {done:true,free:!(g.mDay===k0&&g.mDone)}; if(g.mDay!==k0) return {}; return {done:!!g.mDone,p:g.mI?`${Math.min(g.mI,(g.mIds||[]).length)}/${(g.mIds||[]).length}`:""} }
     if(k==="eng"){ const d=J("daily")||{}; if(d.d!==t) return {}; return {done:!!d.stamp,p:(d.nw||0)+(d.qz||0)?"하는 중":""} }
     if(k==="zh"){ const d=J("zh-daily")||{}, st=J("zh-stars")||{}; if(d.d!==t) return {}; const n=(d.ids||[]).filter(id=>st[id]&&st[id].d===t).length; return {done:!!d.stamp,p:n&&!d.wk?`${n}/${(d.ids||[]).length}`:""} }
     if(k==="hj"){ const s=(J("hanja-suah")||{}).dy||{}; if(s.d!==t) return {}; return {done:!!s.stamp,p:s.step?"하는 중":""} }
@@ -142,7 +142,8 @@ function render(){
   const PL=STUDY.plan(t), trip=STUDY.trip(t), rest=!PL.length;
   const every=APPS.map(a=>{ const L=isT?localState(a[0]):{}; return {a, done:!!L.done||ledgerDone(a[0],t), p:L.p||"", in:PL.includes(a[0])} });
   const apps=every.filter(x=>x.in), extra=every.filter(x=>!x.in&&(x.done||x.p));   // extra: 계획에 없지만 스스로 한 과목
-  const daily=trip?[]:OFF.filter(o=>o[3]==="매일");
+  const paper=o=>!(o[0]==="mathbook"&&t>=STUDY.PLAN_FROM&&STUDY.dow(t)===6);   // 토요일은 수학 문제집 4장이 없다
+  const daily=trip?[]:OFF.filter(o=>o[3]==="매일"&&paper(o));
   const offN=daily.filter(o=>offDone(o[0],t)).length;
   const total=apps.length+daily.length, doneN=apps.filter(x=>x.done).length+offN;
   const left=apps.filter(x=>!x.done).reduce((s,x)=>s+(we?x.a[9]:x.a[7]),0);
@@ -163,7 +164,7 @@ function render(){
   const pt=J("plog-today")||{}, pm=pt.d===T0?Math.floor((pt.sec||0)/60):0, padDone=apps.length&&apps.every(x=>x.done);
   if(isT&&total&&doneN>=total) h+=`<div class="all"><span class="em">${IMG("party")}</span><span>오늘 할 일을 모두 끝냈어요! 이제 말랑이랑 놀아도 좋아요.</span></div>`;
   else if(isT&&(padDone||pm>=30)) h+=`<div class="all"><span class="em">${IMG("av_star")}</span><span>${padDone?"오늘 패드 공부는 여기까지! 잘했어요 👏":"패드로 "+pm+"분이나 공부했어요. 오늘은 여기까지 해도 좋아요!"}</span></div>`;
-  h+=`<h2>📱 패드로 하는 미션 <small>${rest?(trip?esc(trip):"토요일은 패드를 쉬어요"):!isT?(we?"한 주 복습 퀴즈":apps.length+"과목"):we?"한 주 복습 퀴즈 · 처음에 80% 이상 맞히면 🍬2":"오늘은 "+apps.length+"과목만! 사탕은 일요일 복습 때"}</small></h2>`+
+  h+=`<h2>📱 패드로 하는 미션 <small>${rest?(trip?esc(trip):"쉬는 날"):!isT?(we?"한 주 복습 퀴즈":apps.length+"과목"):we?"한 주 복습 퀴즈 · 처음에 80% 이상 맞히면 🍬2":"오늘은 "+apps.length+"과목만! 사탕은 일요일 복습 때"}</small></h2>`+
     (rest&&!extra.length?`<div class="all"><span class="em">${IMG("av_happy")}</span><span>${trip?(/여행/.test(trip)?"재미있게 놀고 와요!":"오늘은 푹 쉬어요!"):"오늘 패드 미션은 없어요. 말랑이랑 놀아도 좋아요!"}</span></div>`:"")+`<div class="grid">`+
     apps.concat(extra).sort((x,y)=>isT?x.done-y.done:0).map(({a,done,p})=>{ const tag=isT?"a":"div", go=isT?(done?"✓ 끝":p?`이어서 ${esc(p)} ▶`:"시작 ▶"):(done?"✓ 했어요":fut?"":"안 했어요");
       return `<${tag} class="card ${done?"done":""} ${!isT&&!done?"miss":""}" style="background:linear-gradient(160deg,${a[3]},${a[4]});--c:${a[4]};--sh:${a[4]}"${isT?` href="${a[5]}?go=mission"`:""}>
@@ -171,7 +172,7 @@ function render(){
       <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:a[6])}</div><div class="tm">${isT?(done?"오늘 끝!":`약 ${we?a[9]:a[7]}분`):""}</div>
       ${go?`<span class="go">${go}</span>`:""}</${tag}>` }).join("")+`</div>`;
   h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 오늘 안에 다시 눌러서 취소":"이날 체크한 것 · 지난 날은 바꿀 수 없어요"}</small></h2><div class="og">`+
-    OFF.map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];
+    OFF.filter(o=>paper(o)||offDone(o[0],t)).map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];
       return `<button class="off ${dn?"done":""} ${full?"full":""} ${!isT?"past":""}" data-off="${o[0]}"><span class="oi">${IMG(o[0])}</span><span class="ot"><b>${esc(o[2])}</b><small>${esc(o[3])}${o[5]?` · 그 주 ${wk}/${o[5]}`.replace("그 주",isT?"이번 주":"그 주"):""}</small></span><span class="ck">✓</span></button>` }).join("")+`</div>`;
   h+=`<h2>✨ 더 하고 싶을 때</h2><div class="more">
       <a class="fun" href="/malang/">${IMG("malang")}말랑이</a><a class="fun" href="/archive/">${IMG("archive")}아카이브</a><a href="/reward/">${IMG("candy")}캔디샵</a>
@@ -219,6 +220,8 @@ $("app").addEventListener("click",e=>{
 });
 async function load(){
   try{ RW=await fetch("/api/reward",{cache:"no-store"}).then(r=>r.json()); STUDY.setRest(RW&&RW.rest) }catch(e){}
+  /* 정해 준 문제 말고 다른 단원을 5문제 풀었어도 수학 미션 완료로 기록한다 */
+  if(RW&&RW.ledger&&localState("math").free&&!ledgerDone("math",T())) try{ const r=await post({op:"earn",s:"math",d:T(),hist:[]}); }catch(e){}
   render();
 }
 render(); load();

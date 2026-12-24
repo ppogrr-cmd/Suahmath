@@ -255,7 +255,7 @@ function render(){
 function restCard(){
   const T=DATA.today, L=STUDY.REST.filter(x=>x[1]>=T), md=x=>(+x.slice(5,7))+"월 "+(+x.slice(8))+"일("+wd(x)+")", I='style="flex:1;min-width:130px;border:2px solid #e9ecef;border-radius:12px;padding:10px;font:inherit;font-size:15px;background:#fff"';
   return '<div class="card" id="restC"><div class="sh"><span style="font-size:20px">🏖</span><span class="nm">쉬는 날 정하기</span></div>'+
-    '<div class="det">공휴일이나 여행처럼 패드도 종이도 쉬는 날이에요. 토요일은 넣지 않아도 패드를 쉬어요.</div>'+
+    '<div class="det">공휴일이나 여행처럼 패드도 종이도 쉬는 날이에요.</div>'+
     (L.length?'<div class="chips" style="margin:8px 0">'+L.map(x=>'<span>'+esc(x[2])+' · '+md(x[0])+(x[1]!==x[0]?' ~ '+md(x[1]):'')+' <b data-rdel="'+x[0]+'|'+x[1]+'" role="button" aria-label="빼기" style="cursor:pointer;color:#e03131;padding:4px 6px">✕</b></span>').join("")+'</div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input type="date" id="rA" aria-label="시작 날" value="'+T+'" '+I+'><span>~</span><input type="date" id="rB" aria-label="끝 날" value="'+T+'" '+I+'></div>'+
     '<div style="display:flex;gap:8px;margin-top:8px"><input id="rN" maxlength="20" placeholder="이름 (예: 설날, 제주 여행)" '+I+'><button id="rGo" class="out" style="background:#343a40;color:#fff">쉬는 날로 하기</button></div>'+

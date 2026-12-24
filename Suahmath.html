@@ -2772,6 +2772,15 @@ function G(){
 function saveG(){ var g=G(); g.last=Date.now(); saveProg(); schedulePush() }
 function dayStr(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate() }
 function stars(list){ var n=0; (list||items()).forEach(function(it){ if(it.lamp==="done") n++ }); return n }
+/* 미션은 가이드: 정해 준 문제가 아니어도(단원 고르기·시험준비·개념 문제 등) 오늘 푼 문제가 미션 개수만큼 되면 미션 완료로 본다.
+   일요일은 사탕이 걸려 있어서 처음에 맞힌 문제가 70% 이상이어야 하고, 정답률은 오늘 푼 문제 전체로 센다. */
+function freeMission(){
+  var g=G(), t=dayStr(0), L=(g.log||{})[t]; if(!L||(g.mDone&&g.mDay===t)||(L.s||0)<MIS_N) return false;
+  if(!M_WD&&(L.r||0)<Math.ceil(MIS_N*MIS_PASS)) return false;
+  ensureMission(); g=G(); g.mDone=true; if(M_WE) g.mPct=Math.min(100,Math.round((L.r||0)/L.s*100));
+  if(g.lastDay!==t){ g.streak=g.lastDay===dayStr(-1)?(g.streak||0)+1:1; g.lastDay=t; g.best=Math.max(g.best||0,g.streak) }
+  g.mCount=(g.mCount||0)+1; saveG(); return true;
+}
 /* 보상: 오늘 미션을 끝냈으면 코인 받기 (같은 날은 한 번만) */
 function isoDay(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); var z=function(n){ return (n<10?"0":"")+n }; return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()) }
 function mathEarn(){
@@ -2854,11 +2863,12 @@ function misRetry(){ return !G().mDone && (G().mI||0)>=(G().mIds||[]).length && 
 function renderKid(){
   try{ vSeed() }catch(e){}
   if($("kidHome").classList.contains("hidden")) return;
+  if(!S) freeMission();
   mathEarn();
   ensureMission();
   var g=G(), all=items(), st=stars(all);
   $("kStreak").textContent="🔥 "+streakNow()+"일";
-  var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, md=g.mDone?tot:done, td=logRange(0,0);
+  var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, td=logRange(0,0), md=g.mDone?tot:Math.max(done,Math.min(td.s,tot));
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
   var rt=misRetry(), need=misNeed(), okn=misOk();
   $("kBubble").textContent=(M_WE&&!g.mDone)?"일요일 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"평일은 5문제만! 사탕은 일요일 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
@@ -2866,7 +2876,7 @@ function renderKid(){
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
   function ms(lb,v,gl){ return '<div class="ms '+(v>=gl?"ok":"")+'"><div class="n">'+Math.min(v,gl)+'<span>/'+gl+'</span></div><div class="lb">'+lb+'</div></div>' }
-  var stp=[{t:M_WE?"이번 주 틀린 문제 다시 풀기":"오답 문제 풀기",s:M_WE?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":"틀렸던 문제를 다시 풀어 봐요",n:md,of:tot||MIS_N}];
+  var stp=[{t:M_WE?"이번 주 틀린 문제 다시 풀기":"오답 문제 풀기",s:M_WE?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":"다른 단원을 골라 풀어도 미션으로 세요",n:md,of:tot||MIS_N}];
   if(need) stp.push({t:"70% 맞히기",s:"처음에 맞힌 문제 · 모자라면 틀린 것만 다시",n:g.mDone?Math.max(okn,need):okn,of:need});
   $("kMiss").innerHTML=UI.steps(stp)+UI.bar((tot?md/tot:0)*100)+UI.note(M_WD&&!g.mDone?"평일은 가볍게! 사탕은 일요일 복습 때 받아요 🍬":"");
   var wk=""; for(var i=-6;i<=0;i++){ var L=(g.log||{})[dayStr(i)]; wk+='<i class="'+(L&&L.s?"on":"")+'"></i>' }
@@ -3520,6 +3530,7 @@ function finishSet(){
       msg="🔥 불꽃 살렸다! "+g.streak+"일 연속";
     }
   }
+  if(!fail&&freeMission()){ g=G(); msg="🎯 오늘 수학 미션도 완료!"; setTimeout(mathEarn,0) }
   if(fail){
     saveG();
     var okn=misOk(), need=misNeed(), left=misLeft();
