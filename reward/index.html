@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff0f6">
+<meta name="theme-color" content="#f5f2ff">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="icon" href="/apple-touch-icon.png?v=4">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,18 +19,18 @@
 :root{--ink:#1f2a4d;--soft:#7a8099;--gold:#f59f00;--gold-d:#d9480f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{min-height:100dvh;background:linear-gradient(180deg,#fff0f6 0%,#fff5f9 55%,#fffafc 100%);color:var(--ink);
+body{min-height:100dvh;background:linear-gradient(180deg,#f5f2fd 0%,#f8f6fe 55%,#fcfbfe 100%);color:var(--ink);
   font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif}
 button{font-family:inherit;cursor:pointer}
 .subjbar{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
 .hero{border-radius:26px;padding:22px 20px 20px;color:#fff;text-align:center;position:relative;overflow:hidden;
-  background:linear-gradient(135deg,#ff8cc6,#e64980 55%,#c2255c);box-shadow:0 8px 22px rgba(194,37,92,.28)}
+  background:linear-gradient(135deg,#b19cef,#6c45e1 55%,#4a24bc);box-shadow:0 8px 22px rgba(92,70,190,.26)}
 .hero .deco{position:absolute;font-size:30px;opacity:.35}
 .hero .n{font-family:"Jua";font-size:64px;line-height:1}
 .hero .s{font-size:15px;opacity:.95;margin-top:6px}
 .prog{height:16px;border-radius:9px;background:rgba(255,255,255,.35);margin:16px 0 6px;overflow:hidden}
-.prog i{display:block;height:100%;border-radius:9px;background:repeating-linear-gradient(135deg,#fff 0 10px,#ffdeeb 10px 20px)}
+.prog i{display:block;height:100%;border-radius:9px;background:repeating-linear-gradient(135deg,#fff 0 10px,#e9e3fa 10px 20px)}
 .hero .left{font-size:14px;font-weight:700}
 .ex{width:100%;border:0;border-radius:18px;padding:16px;margin-top:16px;font-family:"Jua";font-size:22px;color:#fff;
   background:linear-gradient(180deg,#51cf66,#2f9e44);box-shadow:0 5px 0 #237032}
@@ -55,17 +55,17 @@ button{font-family:inherit;cursor:pointer}
 .lg:last-child{border-bottom:0}
 .lg i{width:10px;height:10px;border-radius:50%;flex:none}
 .lg .t{flex:1}.lg .t small{color:var(--soft);font-size:12px;margin-left:6px}
-.lg b{color:#d6336c;font-size:16px}
-.lg.b b{color:#c2255c}
+.lg b{color:#562cd5;font-size:16px}
+.lg.b b{color:#4a24bc}
 .empty{color:var(--soft);font-size:14px;padding:6px 0}
 .shop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.item{border-radius:20px;padding:14px 12px;text-align:center;background:#fff5f9;box-shadow:0 0 0 2px #ffdeeb inset}
-.item.ok{background:linear-gradient(180deg,#fff0f6,#ffdeeb);box-shadow:0 0 0 2px #f783ac inset}
+.item{border-radius:20px;padding:14px 12px;text-align:center;background:#f8f6fe;box-shadow:0 0 0 2px #e9e3fa inset}
+.item.ok{background:linear-gradient(180deg,#f5f2fd,#e9e3fa);box-shadow:0 0 0 2px #9e84eb inset}
 .item .ic{font-size:40px;line-height:1.1}
 .item b{display:block;font-family:"Jua";font-weight:400;font-size:22px;margin-top:4px}
-.item .bn{font-size:13px;color:#c2255c;font-weight:700;margin-top:2px}
-.item .pr{font-weight:800;color:#d6336c;margin-top:6px}
-.item .buy{width:100%;margin-top:10px;border:0;border-radius:14px;padding:11px 6px;font-family:"Jua";font-size:17px;color:#fff;background:linear-gradient(180deg,#ff8cc6,#e64980);box-shadow:0 3px 0 #c2255c}
+.item .bn{font-size:13px;color:#4a24bc;font-weight:700;margin-top:2px}
+.item .pr{font-weight:800;color:#562cd5;margin-top:6px}
+.item .buy{width:100%;margin-top:10px;border:0;border-radius:14px;padding:11px 6px;font-family:"Jua";font-size:17px;color:#fff;background:linear-gradient(180deg,#b19cef,#6c45e1);box-shadow:0 3px 0 #4a24bc}
 .item .buy:disabled{background:#f1f3f5;color:#868e96;box-shadow:none;font-family:inherit;font-size:13px;font-weight:700}
 .item .confirm{flex-direction:column;gap:6px}
 .item .confirm button{padding:10px;font-size:16px}
@@ -87,7 +87,7 @@ html.ui .uiw>.hero .prog i{display:block;height:100%;border-radius:99px;backgrou
 <div class="subjbar"><nav data-subjects></nav><span style="flex:1"></span></div>
 <div class="wrap uiw" id="app"><div class="hero"><div class="n">🍬</div><div class="s">불러오는 중…</div></div></div>
 <script>
-const SUBJ={math:["수학","#3b5bdb"],eng:["영어","#0ca678"],zh:["중국어","#e03131"],hj:["한자","#7048e8"],eo:["어휘","#f08c00"],tg:["탐구","#1098ad"],gift:["말랑 선물","#f06595"],adj:["엄마·아빠","#868e96"]};
+const SUBJ={math:["수학","#3b5bdb"],eng:["영어","#0ca678"],zh:["중국어","#e03131"],hj:["한자","#7048e8"],eo:["어휘","#f08c00"],tg:["탐구","#1098ad"],gift:["말랑 선물","#22a78c"],adj:["엄마·아빠","#868e96"]};
 let V=null, ask=null, paying=null, msg="", pin="", pinMsg="";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const md=d=>{ const p=d.split("-"); return (+p[1])+"월 "+(+p[2])+"일"; };

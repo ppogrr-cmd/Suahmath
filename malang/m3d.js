@@ -51,7 +51,7 @@ function radialTex(stops, size = 256) {
   stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, size, size);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const BG = radialTex([[0, '#ffffff'], [.7, '#fff3f7'], [1, '#fde8ef']]);   // 미리보기 그릇과 같은 색 (투명 재질이 이 배경을 굴절해 비춘다)
+const BG = radialTex([[0, '#ffffff'], [.7, '#f2fbf8'], [1, '#e2f5ef']]);   // 미리보기 그릇과 같은 색 (투명 재질이 이 배경을 굴절해 비춘다)
 scene.background = BG;
 
 const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);

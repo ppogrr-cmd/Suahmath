@@ -481,6 +481,7 @@
   .k-in small{display:block}
   .k-insub{font-size:12px;color:#8a90a8;margin-top:5px}
   .k-tools{display:flex;gap:8px;margin-top:12px}
+  .k-tools{align-items:center;flex-wrap:wrap}.k-paper{flex:1 1 220px;font-weight:800;font-size:16px;color:#3b5bdb}
   .k-tools button{border-radius:12px;padding:8px 12px;background:#f1f4fb;font-weight:800;font-size:14px;color:#3b4466}
   .k-tools button.on{background:#1f2a4d;color:#fff}
   .grfig{display:block;margin:8px auto;max-width:340px;width:100%}
@@ -3398,7 +3399,7 @@ function renderQ(){
   $("kQBody").innerHTML='<div class="k-q"><div class="k-qm"><span>'+esc(it.unit)+'</span><span>'+(S.i+1)+'번째 문제</span>'+
     (it.lamp==="again"?'<span class="re">다시 도전!</span>':(it.lamp==="green"?'<span class="re">⭐ 정복 도전</span>':(it.lamp==="done"?'<span class="re">⭐ 정복 복습</span>':'')))+'</div>'+
     '<div class="q">'+(it.gr?it.q0:it.q)+'</div>'+(it.gr?'<div class="k-gr" id="kGr"></div>':'')+
-    '<div class="k-tools"><button id="kPadB">✏️ 연습장</button></div>'+
+    '<div class="k-tools"><span class="k-paper">📝 종이 연습장에 풀고, 답만 여기에 써요</span><button id="kPadB" aria-label="화면 연습장">✏️ 화면에 쓰기</button></div>'+
     '<div class="k-pad hidden" id="kPadW"><canvas id="kPadC"></canvas><div class="bar"><button id="kPadU">↶ 한 획 되돌리기</button><button id="kPadX">🗑 지우기</button><button id="kPadH">접기</button></div></div>'+
     (it.gr?'<div class="k-insub">그래프를 다 그리고 <b>답 확인하기</b>를 누르면 바로 채점해 줘요.</div>':
     '<div class="k-in"><label for="kIn">내 답</label><input id="kIn" autocomplete="off" placeholder="'+(chk?'답을 쓰면 바로 채점해 줘요':'(써도 되고 안 써도 돼요)')+'"></div>'+
@@ -3411,7 +3412,6 @@ function renderQ(){
   $("kMis").scrollTop=0; bindNoteBtns(it);
   $("kPadB").onclick=function(){ padOpen($("kPadW").classList.contains("hidden")) };
   $("kPadU").onclick=function(){ PAD&&PAD.undo() }; $("kPadX").onclick=function(){ PAD&&PAD.clear() }; $("kPadH").onclick=function(){ padOpen(false) };
-  if(cfg.padOn) padOpen(true);
   GW=it.gr?grInit($("kGr"),it.gr):null;
   if($("kIn")) $("kIn").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); $("kCheck").click() } };
   // 개념 카드: 이 세트에서 이 단원을 처음 만났을 때, 처음 푸는 단원이거나 다시 틀린 문제가 많으면

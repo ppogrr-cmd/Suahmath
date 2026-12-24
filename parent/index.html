@@ -103,12 +103,12 @@ h1{font-size:24px;margin:10px 2px 4px;letter-spacing:-.5px}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const SUB=[["math","수학","#3b5bdb","🔢"],["eng","영어","#0ca678","🔤"],["zh","중국어","#e03131","🀄"],["hj","한자","#7048e8","字"],["eo","어휘","#f08c00","📖"],["tg","탐구","#1098ad","🔭"],["ml","말랑이","#f06595","🧸"]];
+const SUB=[["math","수학","#3b5bdb","🔢"],["eng","영어","#0ca678","🔤"],["zh","중국어","#e03131","🀄"],["hj","한자","#7048e8","字"],["eo","어휘","#f08c00","📖"],["tg","탐구","#1098ad","🔭"],["ml","말랑이","#22a78c","🧸"]];
 const MIS=["math","eng","zh","hj","eo","tg"];
 const PLOG_START="2026-12-19";   // 공부 시간·빨리 찍은 답 기록을 시작한 날
 const WD="일월화수목금토";
 const app=$("app");
-let PIN=null, DATA=null, SEL=null, RW=null, ADJ=-10, ADJMSG="", OFFMSG="";
+let PIN=null, DATA=null, SEL=null, RW=null, ADJ=-10, ADJMSG="", OFFMSG="", RESTMSG="";
 try{ PIN=sessionStorage.getItem("parent-pin") }catch(e){}
 
 /* 탐구 카드 제목 */
@@ -145,7 +145,7 @@ async function load(){
     if(r.status===401){ PIN=null; try{ sessionStorage.removeItem("parent-pin") }catch(e){} return lock() }
     DATA=await r.json();
   }catch(e){ app.innerHTML='<div class="empty">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return }
-  try{ RW=await fetch("/api/reward",{cache:"no-store"}).then(r=>r.json()) }catch(e){ RW=null }
+  try{ RW=await fetch("/api/reward",{cache:"no-store"}).then(r=>r.json()); STUDY.setRest(RW&&RW.rest) }catch(e){ RW=null }
   SEL=SEL||DATA.today; render();
 }
 
@@ -241,7 +241,7 @@ function render(){
       OFFN.map(o=>'<span data-off="'+o[0]+'" data-has="'+(has(o[0])?1:0)+'" style="cursor:pointer" class="'+(has(o[0])?"g":"")+'">'+(has(o[0])?"✓ ":"")+o[1]+'</span>').join("")+'</div>'+
       '<div class="det" style="color:var(--sub)">'+(OFFMSG||"눌러서 체크하거나 취소할 수 있어요 (지난 날도 가능 · 🍬1개 함께 반영)")+'</div></div>'; }
   h+='<p class="note">· 공부 시간은 화면을 켜 두고 2분 안에 만진 시간만 세요. 공부 시간·빨리 찍은 답·70% 미달 횟수는 '+PLOG_START.slice(5).replace("-","월 ")+'일부터 기록돼요.<br>· 빨리 찍은 답: 앞 문제에 답한 뒤 2초 안에 다음 답을 고른 경우예요.<br>· 정답률은 힌트 없이 처음에 맞힌 문제 기준이에요. 탐구 카드처럼 같은 카드를 다시 풀면 마지막으로 푼 날에만 보여요.</p>';
-  h+=candyCard();
+  h+=restCard()+candyCard();
   app.innerHTML=h;
   bindCandy();
   $("strip").onclick=e=>{ const b=e.target.closest("[data-d]"); if(b){ SEL=b.dataset.d; render() } };
@@ -250,6 +250,26 @@ function render(){
   if($("td")) $("td").onclick=()=>{ SEL=T; render() };
   $("out").onclick=()=>{ PIN=null; try{ sessionStorage.removeItem("parent-pin") }catch(e){} DATA=null; lock() };
   const on=$("strip").querySelector(".on"); if(on) $("strip").scrollLeft=on.offsetLeft-$("strip").clientWidth+on.offsetWidth+8;
+}
+/* ---------- 쉬는 날 (공휴일·여행) ---------- */
+function restCard(){
+  const T=DATA.today, L=STUDY.REST.filter(x=>x[1]>=T), md=x=>(+x.slice(5,7))+"월 "+(+x.slice(8))+"일("+wd(x)+")", I='style="flex:1;min-width:130px;border:2px solid #e9ecef;border-radius:12px;padding:10px;font:inherit;font-size:15px;background:#fff"';
+  return '<div class="card" id="restC"><div class="sh"><span style="font-size:20px">🏖</span><span class="nm">쉬는 날 정하기</span></div>'+
+    '<div class="det">공휴일이나 여행처럼 패드도 종이도 쉬는 날이에요. 토요일은 넣지 않아도 패드를 쉬어요.</div>'+
+    (L.length?'<div class="chips" style="margin:8px 0">'+L.map(x=>'<span>'+esc(x[2])+' · '+md(x[0])+(x[1]!==x[0]?' ~ '+md(x[1]):'')+' <b data-rdel="'+x[0]+'|'+x[1]+'" role="button" aria-label="빼기" style="cursor:pointer;color:#e03131;padding:4px 6px">✕</b></span>').join("")+'</div>':'')+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input type="date" id="rA" aria-label="시작 날" value="'+T+'" '+I+'><span>~</span><input type="date" id="rB" aria-label="끝 날" value="'+T+'" '+I+'></div>'+
+    '<div style="display:flex;gap:8px;margin-top:8px"><input id="rN" maxlength="20" placeholder="이름 (예: 설날, 제주 여행)" '+I+'><button id="rGo" class="out" style="background:#343a40;color:#fff">쉬는 날로 하기</button></div>'+
+    (RESTMSG?'<div class="note" style="color:#2b8a3e;font-weight:700">'+esc(RESTMSG)+'</div>':'')+'</div>';
+}
+async function restPost(b,msg){
+  try{ const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({op:"rest",pin:PIN},b))});
+    const j=await r.json(); if(!r.ok) throw 0; RW=j; STUDY.setRest(j.rest); RESTMSG=msg; render() }
+  catch(e){ alert("저장하지 못했어요. 날짜를 확인하고 다시 해 주세요.") }
+}
+function bindRest(){
+  $("rA").onchange=()=>{ if($("rB").value<$("rA").value) $("rB").value=$("rA").value };
+  $("rGo").onclick=()=>{ const a=$("rA").value,b=$("rB").value||a; if(!a||b<a) return alert("날짜를 다시 골라 주세요."); restPost({a,b,name:$("rN").value.trim()},"쉬는 날로 정했어요") };
+  $("restC").onclick=e=>{ const x=e.target.closest("[data-rdel]"); if(!x) return; const [a,b]=x.dataset.rdel.split("|"); if(confirm("이 쉬는 날을 뺄까요?")) restPost({del:1,a,b},"쉬는 날을 뺐어요") };
 }
 /* ---------- 사탕 조정 (빼기·더하기) ---------- */
 function candyCard(){
@@ -263,6 +283,7 @@ function candyCard(){
     (L.length?'<div class="det" style="margin-top:8px">최근 조정<ul>'+L.map(x=>'<li>'+x.d.slice(5).replace("-","/")+' · <b style="color:'+(x.n<0?'#e03131':'#2b8a3e')+'">'+(x.n>0?"+":"")+x.n+'</b>'+(x.memo?' · '+esc(x.memo):'')+'</li>').join("")+'</ul></div>':'')+'</div>';
 }
 function bindCandy(){
+  bindRest();
   if($("offChips")) $("offChips").onclick=async e=>{ const b=e.target.closest("[data-off]"); if(!b||b.dataset.busy) return; b.dataset.busy=1;
     const un=b.dataset.has==="1", d=$("offChips").dataset.d;
     try{ const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:un?"offun":"off",id:b.dataset.off,d,pin:PIN})});

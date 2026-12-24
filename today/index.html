@@ -22,12 +22,12 @@ a{color:inherit;text-decoration:none}
 .wrap{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom))}
 /* 머리 */
 .top{display:flex;align-items:center;gap:14px}
-.ava{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff,#ffe3ec);flex:none;box-shadow:0 3px 10px rgba(194,37,92,.15);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}.ava img{width:92%;height:auto;display:block}
+.ava{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff,#e6f4f1);flex:none;box-shadow:0 3px 10px rgba(60,60,90,.14);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}.ava img{width:92%;height:auto;display:block}
 .hi{flex:1;min-width:0}
 .hi h1{margin:0;font-family:"Jua",sans-serif;font-weight:400;font-size:30px;letter-spacing:-.3px}
 .hi p{margin:3px 0 0;color:#8a7f78;font-size:15px;font-weight:700}
 .hi p b{color:#e8590c}
-.candy{flex:none;background:#fff;border-radius:99px;padding:10px 16px;font-weight:800;font-size:17px;color:#d6336c;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.candy{flex:none;background:#fff;border-radius:99px;padding:10px 16px;font-weight:800;font-size:17px;color:#5b49bd;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .gear{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.08);opacity:.7}
 /* 날짜 띠 */
 .week{display:flex;gap:6px;background:#fff;border-radius:99px;padding:6px;margin:16px 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
@@ -73,7 +73,7 @@ h2 small{font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:13px;
 .more{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .more a img{width:26px;height:26px;vertical-align:-7px;margin-right:4px}
 .more a{background:#fff;border-radius:99px;padding:9px 15px 9px 10px;font-weight:800;font-size:15px;color:#5c5470;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.more a.fun{background:#fff0f6;color:#c2255c}
+.more a.fun{background:#e9f8f4;color:#158069}
 /* 묻기 */
 .ask{position:fixed;inset:0;z-index:50;background:rgba(40,30,25,.45);display:flex;align-items:center;justify-content:center;padding:20px}
 .ask .box{background:#fff;border-radius:30px;padding:26px 22px 20px;max-width:420px;width:100%;text-align:center;animation:pop .25s}
@@ -86,7 +86,7 @@ h2 small{font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:13px;
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2b38;color:#fff;border-radius:99px;padding:12px 20px;font-weight:800;z-index:60;animation:pop .2s}
 .all{background:#fff;border-radius:24px;padding:16px 18px;margin-top:14px;display:flex;align-items:center;gap:12px;font-weight:800;box-shadow:0 3px 12px rgba(0,0,0,.06)}
 .all .em{width:64px;height:64px;flex:none}.all .em img{width:100%;height:100%}
-@media (max-width:600px){.hi h1{font-size:22px}.ava{width:58px;height:58px}.card .ic{width:56px;height:56px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{min-height:160px;padding:14px;border-radius:22px}.card h3{font-size:20px}.card .what{font-size:13px}.og{grid-template-columns:1fr}.candy{padding:8px 12px;font-size:15px}}
+@media (max-width:600px){.mn{display:none}.hi h1{font-size:22px}.ava{width:58px;height:58px}.card .ic{width:56px;height:56px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{min-height:160px;padding:14px;border-radius:22px}.card h3{font-size:20px}.card .what{font-size:13px}.og{grid-template-columns:1fr}.candy{padding:8px 12px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -146,15 +146,16 @@ function render(){
   const offN=daily.filter(o=>offDone(o[0],t)).length;
   const total=apps.length+daily.length, doneN=apps.filter(x=>x.done).length+offN;
   const left=apps.filter(x=>!x.done).reduce((s,x)=>s+(we?x.a[9]:x.a[7]),0);
+  const padN=apps.filter(x=>!x.done).length, offLeft=daily.length-offN;
   const d0=new Date(t+"T12:00:00Z"), dateTx=`${d0.getUTCMonth()+1}월 ${d0.getUTCDate()}일 ${WD[d0.getUTCDay()]}요일`;
   const dayDone=d=>APPS.filter(a=>ledgerDone(a[0],d)).length+OFF.filter(o=>o[3]==="매일").filter(o=>offDone(o[0],d)).length;
   const days=weekDates(t).map((d,i)=>{ const w=i>=5, n=dayDone(d), dd=+d.slice(8);
     return `<button data-day="${d}" class="${d===t?"on":""} ${w?"we":""} ${d===T0?"today":""}">${WD[(i+1)%7]}<small>${d>T0?dd+"일":n?`<span class="ok">✓${n}</span>`:d===T0?dd+"일":"·"}</small></button>` }).join("");
   const candy=((RW&&RW.ledger)||[]).filter(x=>x.d===t&&x.k!=="a").reduce((s,x)=>s+(x.n||0),0);
   let h=`<div class="top"><div class="ava">${IMG(isT?(total&&doneN>=total?"av_star":doneN>0?"av_cheer":we?"av_happy":"av"):(doneN>=total?"av_star":"av"))}</div><div class="hi">`+
-    (isT?`<h1>${trip?"신나는 "+esc(trip)+"!":we?"한 주 복습하는 날!":rest?"패드는 쉬는 날!":"수아의 오늘 할 일"}</h1>
-      <p>${dateTx} · ${!total?"<b>오늘은 푹 쉬어요</b>":doneN>=total?"<b>오늘 할 일 다 끝!</b>":`<b>${total-doneN}개</b> 남았어요${left?` · 패드 약 ${left}분`:""}`}</p>`
-    :`<h1>${dateTx}</h1><p>${fut?"아직 안 온 날이에요":`${total?`<b>${doneN} / ${total}</b> 했어요`:"쉬는 날"}${candy?` · 🍬 ${candy}개 받았어요`:""}`}</p>`)+`</div>
+    (isT?`<h1>${trip?(/여행/.test(trip)?"신나는 "+esc(trip)+"!":"오늘은 "+esc(trip)+"!"):we?"한 주 복습하는 날!":rest?"패드는 쉬는 날!":"수아의 오늘 할 일"}</h1>
+      <p>${dateTx} · ${!total?"<b>오늘은 푹 쉬어요</b>":doneN>=total?"<b>오늘 할 일 다 끝!</b>":`${apps.length?(padN?`패드 <b>${padN}개</b><span class="mn">(약 ${left}분)</span>`:"패드 끝 ✓")+" · ":""}${offLeft?`종이 <b>${offLeft}개</b>`:"종이 끝 ✓"}`}</p>`
+    :`<h1>${dateTx}</h1><p>${fut?(trip?"쉬는 날 · "+esc(trip):"아직 안 온 날이에요"):`${total?`<b>${doneN} / ${total}</b> 했어요`:"쉬는 날"}${candy?` · 🍬 ${candy}개 받았어요`:""}`}</p>`)+`</div>
       <a class="candy" href="/reward/">🍬 ${RW?RW.bal:"–"}</a><a class="gear" href="/parent/" aria-label="학부모">⚙️</a></div>
     <div class="week">${days}</div>`+
     (isT?"":`<button class="back" data-day="${T0}">← 오늘로 돌아가기</button>`)+
@@ -162,8 +163,8 @@ function render(){
   const pt=J("plog-today")||{}, pm=pt.d===T0?Math.floor((pt.sec||0)/60):0, padDone=apps.length&&apps.every(x=>x.done);
   if(isT&&total&&doneN>=total) h+=`<div class="all"><span class="em">${IMG("party")}</span><span>오늘 할 일을 모두 끝냈어요! 이제 말랑이랑 놀아도 좋아요.</span></div>`;
   else if(isT&&(padDone||pm>=30)) h+=`<div class="all"><span class="em">${IMG("av_star")}</span><span>${padDone?"오늘 패드 공부는 여기까지! 잘했어요 👏":"패드로 "+pm+"분이나 공부했어요. 오늘은 여기까지 해도 좋아요!"}</span></div>`;
-  h+=`<h2>📱 패드로 하는 미션 <small>${rest?(trip?"여행 동안은 쉬어요":"토요일은 패드를 쉬어요"):!isT?(we?"한 주 복습 퀴즈":apps.length+"과목"):we?"한 주 복습 퀴즈 · 처음에 80% 이상 맞히면 🍬2":"오늘은 "+apps.length+"과목만! 사탕은 일요일 복습 때"}</small></h2>`+
-    (rest&&!extra.length?`<div class="all"><span class="em">${IMG("av_happy")}</span><span>${trip?"재미있게 놀고 와요!":"오늘 패드 미션은 없어요. 말랑이랑 놀아도 좋아요!"}</span></div>`:"")+`<div class="grid">`+
+  h+=`<h2>📱 패드로 하는 미션 <small>${rest?(trip?esc(trip):"토요일은 패드를 쉬어요"):!isT?(we?"한 주 복습 퀴즈":apps.length+"과목"):we?"한 주 복습 퀴즈 · 처음에 80% 이상 맞히면 🍬2":"오늘은 "+apps.length+"과목만! 사탕은 일요일 복습 때"}</small></h2>`+
+    (rest&&!extra.length?`<div class="all"><span class="em">${IMG("av_happy")}</span><span>${trip?(/여행/.test(trip)?"재미있게 놀고 와요!":"오늘은 푹 쉬어요!"):"오늘 패드 미션은 없어요. 말랑이랑 놀아도 좋아요!"}</span></div>`:"")+`<div class="grid">`+
     apps.concat(extra).sort((x,y)=>isT?x.done-y.done:0).map(({a,done,p})=>{ const tag=isT?"a":"div", go=isT?(done?"✓ 끝":p?`이어서 ${esc(p)} ▶`:"시작 ▶"):(done?"✓ 했어요":fut?"":"안 했어요");
       return `<${tag} class="card ${done?"done":""} ${!isT&&!done?"miss":""}" style="background:linear-gradient(160deg,${a[3]},${a[4]});--c:${a[4]};--sh:${a[4]}"${isT?` href="${a[5]}?go=mission"`:""}>
       ${isT&&we&&!done?`<span class="badge">🍬 최대 2</span>`:""}
@@ -217,7 +218,7 @@ $("app").addEventListener("click",e=>{
   ask(o);
 });
 async function load(){
-  try{ RW=await fetch("/api/reward",{cache:"no-store"}).then(r=>r.json()) }catch(e){}
+  try{ RW=await fetch("/api/reward",{cache:"no-store"}).then(r=>r.json()); STUDY.setRest(RW&&RW.rest) }catch(e){}
   render();
 }
 render(); load();

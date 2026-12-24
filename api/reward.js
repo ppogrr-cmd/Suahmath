@@ -55,6 +55,8 @@ const isWeekend = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); ret
 const weekRule = (d) => d >= WK_FROM;
 /* 종이·밖에서 하는 공부 — 수아가 스스로 체크하면 그날 하나에 사탕 1개 (평일·주말 모두). 독해는 한 주(월~일)에 2번까지 */
 const OFF = { mathbook: "수학 문제집 4장", piano: "피아노 10분 연습", elihigh: "엘리하이 오늘 수업", book: "책 읽기 30분", read: "독해 문제집", ilearn: "아이러닝 2개", academy: "영어학원 복습" };
+/* 쉬는 날 [시작, 끝, 이름] — 학부모 탭에서 넣고 뺀다. 그날은 패드·종이 할 일이 모두 없다 */
+const REST0 = [["2026-12-31", "2027-01-04", "나고야 여행"]];
 const OFF_WEEK = { read: 2 };
 const kday = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 const monday = (d) => { const t = new Date(d + "T12:00:00Z"), w = (t.getUTCDay() + 6) % 7; return new Date(t.getTime() - w * 864e5).toISOString().slice(0, 10); };
@@ -75,7 +77,7 @@ function view(o) {
   }
   // mk: 과목별 오늘의 미션을 끝낸 기록 "과목:날짜" (말랑 공방 선물 상자에 쓴다)
   const mk = o.ledger.filter((x) => x.k === "m" && SUBJ[x.s]).map((x) => x.s + ":" + x.d);
-  return { bal: earned - spent, earned, price: PRICE, shop: SHOP, ledger: o.ledger.slice(-200).reverse(), req: [...o.req].reverse(), runs, mk, gifts: o.gifts || [] };
+  return { bal: earned - spent, earned, price: PRICE, shop: SHOP, ledger: o.ledger.slice(-200).reverse(), req: [...o.req].reverse(), runs, mk, gifts: o.gifts || [], rest: o.rest || REST0 };
 }
 
 export default async function handler(req, res) {
@@ -146,6 +148,16 @@ export default async function handler(req, res) {
       if (d !== kday(Date.now()) && !parentOk(b.pin)) return res.status(409).json({ error: "past-day", ...view(o) });   // 지난 날은 학부모 탭에서만 바꾼다
       const i = o.ledger.findIndex((x) => x.k === "o" && x.oid === id && x.d === d);
       if (i >= 0) { o.ledger.splice(i, 1); await save(o); }
+      return res.status(200).json(view(o));
+    }
+    if (b.op === "rest") {   // {pin, a, b, name} 넣기 · {pin, del:1, a, b} 빼기
+      if (!parentOk(b.pin)) return res.status(403).json({ error: "bad-pin", ...view(o) });
+      const a = String(b.a || ""), e = String(b.b || b.a || "");
+      if (!isDay(a) || !isDay(e) || e < a || (new Date(e) - new Date(a)) / 864e5 > 60) return res.status(400).json({ error: "bad-date", ...view(o) });
+      const L = (o.rest || REST0).filter((x) => !(x[0] === a && x[1] === e));
+      if (!b.del) L.push([a, e, String(b.name || "").trim().slice(0, 20) || "쉬는 날"]);
+      o.rest = L.sort((x, y) => (x[0] < y[0] ? -1 : 1)).slice(-60);
+      await save(o);
       return res.status(200).json(view(o));
     }
     if (b.op === "adj") {

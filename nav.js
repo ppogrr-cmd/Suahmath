@@ -10,14 +10,14 @@
     ["한자","/hanja/",  "#7048e8","#2b1d63","#9775fa","#5435b8"],
     ["어휘","/eohwi/",  "#f08c00","#6b3a00","#ffc078","#d9480f"],
     ["탐구","/tamgu/",  "#1098ad","#0b4f5c","#66d9e8","#0c8599"],
-    ["말랑이","/malang/","#f06595","#7a1f45","#ff8cc6","#c2255c"],
+    ["말랑이","/malang/","#22a78c","#0f4a3e","#4fd1b5","#158069"],
     ["아카이브","/archive/","#9c36b5","#4a1a57","#da77f2","#862e9c"],
     ["학부모","/parent/","#495057","#212529","#868e96","#343a40"]
   ];
   function cur(){
     var p=location.pathname, best=SUBJECTS[0];
     if(p.indexOf("/Suahmath")===0) p="/math";
-    if(p.indexOf("/reward")===0) return ["보상","/reward/","#e64980","#7a1f45","#ff8cc6","#c2255c"];
+    if(p.indexOf("/reward")===0) return ["보상","/reward/","#7d6be0","#33276e","#a99bf5","#5b49bd"];
     SUBJECTS.forEach(function(s){ if(s[1]!=="/"&&p.indexOf(s[1].replace(/\/$/,""))===0) best=s });
     return best;
   }
@@ -30,7 +30,7 @@
     /* 배너 그림: hero_과목.webp 가 생기면 HERO 에 이름만 넣는다. 없으면 과목 아이콘 */
     var HERO={"/math":"hero_math","/voca/":"hero_eng","/chinese/":"hero_zh","/hanja/":"hero_hj","/eohwi/":"hero_eo","/tamgu/":"hero_tg","/malang/":"hero_malang","/archive/":"hero_archive","/reward/":"hero_candy"};
     r.setProperty("--art",'url("/img/ui/'+(HERO[c[1]]||ART[c[1]])+'.webp?v=1")');
-    var lk=document.createElement("link"); lk.rel="stylesheet"; lk.href="/ui.css?v=1"; (document.head||document.documentElement).appendChild(lk);
+    var lk=document.createElement("link"); lk.rel="stylesheet"; lk.href="/ui.css?v=2"; (document.head||document.documentElement).appendChild(lk);
   }
 
   /* 맨 위 줄: [🏠 오늘 할 일] 버튼 + 지금 화면 이름. 과목 사이 이동은 '오늘 할 일'에서 한다 */
@@ -53,7 +53,7 @@
   }
   /* ===== 보상 사탕(수아 아명 Candy): 과목 선택 줄 오른쪽 끝에 🍬 개수, 누르면 보상 화면 ===== */
   var COIN_CSS='.coin{flex:none;display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:99px;padding:8px 12px;'+
-    'font:800 15px "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;color:#d6336c;text-decoration:none;box-shadow:0 2px 10px rgba(31,42,77,.12)}'+
+    'font:800 15px "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;color:#5b49bd;text-decoration:none;box-shadow:0 2px 10px rgba(31,42,77,.12)}'+
     '.coin.pop{animation:coinPop .9s ease}@keyframes coinPop{30%{transform:scale(1.35)}}'+
     '@media (max-width:430px){.coin{padding:7px 10px;font-size:14px}}'+
     '@media (max-width:430px){.sj a.home{font-size:15px;padding:10px 13px 10px 10px}.sj .here{font-size:15px;padding:9px 12px 9px 10px}}'+
@@ -71,7 +71,7 @@
   }
   function refreshCoin(){
     fetch("/api/reward",{cache:"no-store"}).then(function(r){ return r.ok?r.json():null }).then(function(j){
-      if(j){ lsSet("coinBal",j.bal); showCoin(j.bal) } }).catch(function(){});
+      if(j){ window.STUDY&&STUDY.setRest&&STUDY.setRest(j.rest); lsSet("coinBal",j.bal); showCoin(j.bal) } }).catch(function(){});
   }
   /* 미션을 끝낸 날 한 번 부른다. 같은 과목·같은 날은 서버가 한 번만 준다.
      s: "math" | "eng" | "zh" | "hj" | "eo" | "tg", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
@@ -91,18 +91,18 @@
       }).catch(function(){ sent[key]=0 });
   };
   /* 미션을 끝내면 사탕이 쏟아지고, 받은 개수를 크게 보여 준다 */
-  var PARTY_CSS='.cp{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(255,240,246,.82);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:cpIn .25s ease}'+
+  var PARTY_CSS='.cp{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(243,240,255,.85);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:cpIn .25s ease}'+
     '@keyframes cpIn{from{opacity:0}}'+
     '.cp .rain{position:absolute;top:-60px;font-size:34px;animation:cpFall linear forwards}'+
     '@keyframes cpFall{to{transform:translateY(110vh) rotate(540deg)}}'+
-    '.cp .box{position:relative;background:#fff;border-radius:30px;padding:26px 30px 22px;text-align:center;box-shadow:0 14px 40px rgba(194,37,92,.28);animation:cpPop .5s cubic-bezier(.2,1.6,.4,1)}'+
+    '.cp .box{position:relative;background:#fff;border-radius:30px;padding:26px 30px 22px;text-align:center;box-shadow:0 14px 40px rgba(92,70,190,.26);animation:cpPop .5s cubic-bezier(.2,1.6,.4,1)}'+
     '@keyframes cpPop{from{transform:scale(.4)}}'+
-    '.cp .big{font-size:84px;line-height:1;animation:cpWig 1.2s ease-in-out infinite}'+
+    '.cp .big{background:none!important;box-shadow:none!important;padding:0!important;font-size:84px;line-height:1;animation:cpWig 1.2s ease-in-out infinite}'+
     '@keyframes cpWig{25%{transform:rotate(-12deg) scale(1.08)}75%{transform:rotate(12deg) scale(1.08)}}'+
-    '.cp h2{margin:10px 0 4px;font:400 30px "Jua","Pretendard Variable",sans-serif;color:#c2255c}'+
+    '.cp h2{margin:10px 0 4px;font:400 30px "Jua","Pretendard Variable",sans-serif;color:#5b49bd}'+
     '.cp p{margin:4px 0 0;font:700 15px "Pretendard Variable",Pretendard,sans-serif;color:#4a5170}'+
-    '.cp .bn{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:99px;background:#fff0f6;color:#d6336c;font:800 14px "Pretendard Variable",sans-serif}'+
-    '.cp .ok{margin-top:16px;border:0;border-radius:16px;padding:12px 26px;background:linear-gradient(180deg,#ff8cc6,#e64980);color:#fff;font:400 19px "Jua",sans-serif;box-shadow:0 4px 0 #c2255c}';
+    '.cp .bn{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:99px;background:#f1edff;color:#5b49bd;font:800 14px "Pretendard Variable",sans-serif}'+
+    '.cp .ok{margin-top:16px;border:0;border-radius:16px;padding:12px 26px;background:linear-gradient(180deg,#a99bf5,#7d6be0);color:#fff;font:400 19px "Jua",sans-serif;box-shadow:0 4px 0 #5b49bd}';
   var st3=document.createElement("style"); st3.textContent=PARTY_CSS; (document.head||document.documentElement).appendChild(st3);
   /* 미션을 끝내면 '오늘 할 일'로 바로 돌아갈 수 있게 */
   var HOMEBTN='<a class="ok gohome" href="/" style="display:block;text-decoration:none;background:linear-gradient(180deg,#ffa94d,#ff7a45);box-shadow:0 4px 0 #e8590c">🏠 오늘 할 일로 가기</a><button class="ok stay" style="display:block;width:100%;margin-top:10px;background:#f1f3f5;color:#868e96;box-shadow:none;font-size:16px;padding:10px">여기서 더 할래요</button>';
@@ -150,8 +150,9 @@
     PLAN:{0:["math","eng","zh","hj","eo","tg"],1:["math","zh"],2:["eng","hj","tg"],3:["math","zh"],4:["math","eng","hj","eo"],5:["hj","eo"],6:[]},
     /* 특별한 날: 12/28(월) 들이와 무게 시험 전까지는 수학을 매번 넣는다 */
     SPECIAL:{"2026-12-25":["math","hj","eo"],"2026-12-27":["math","eng","hj"]},
-    /* 여행 등으로 모두 쉬는 날 [시작, 끝, 이름] */
-    REST:[["2026-12-31","2027-01-04","나고야 여행"]],
+    /* 여행·공휴일 등 모두 쉬는 날 [시작, 끝, 이름] — 학부모 탭에서 넣고, 서버(/api/reward 의 rest)에서 받아 기기에 적어 둔다 */
+    REST:(function(){ try{ var x=JSON.parse(localStorage.getItem("studyRest")); if(Array.isArray(x)) return x }catch(e){} return [["2026-12-31","2027-01-04","나고야 여행"]] })(),
+    setRest:function(L){ if(!Array.isArray(L)) return; STUDY.REST=L; try{ localStorage.setItem("studyRest",JSON.stringify(L)) }catch(e){} },
     dow:function(d){ return new Date((d||STUDY.ymd())+"T12:00:00Z").getUTCDay() },
     trip:function(d){ d=d||STUDY.ymd(); var r=STUDY.REST.filter(function(x){ return d>=x[0]&&d<=x[1] })[0]; return r?r[2]:"" },
     plan:function(d){ d=d||STUDY.ymd(); if(d<STUDY.PLAN_FROM) return STUDY.ALL; if(STUDY.trip(d)) return []; return STUDY.SPECIAL[d]||STUDY.PLAN[STUDY.dow(d)] },
