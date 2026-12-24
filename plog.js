@@ -19,11 +19,13 @@
   var buf; try{ buf=JSON.parse(localStorage.getItem(BK)||"{}")||{} }catch(e){ buf={} }
   function row(){ var d=ymd(), k=d+"|"+S; return buf[k]||(buf[k]={d:d,s:S,sec:0,q:0,ok:0,fast:0,fail:0}) }
   function keep(){ try{ localStorage.setItem(BK,JSON.stringify(buf)) }catch(e){} }
+  /* 오늘 이 기기에서 공부한 시간(말랑이 빼고) — '오늘 할 일'의 30분 안내에 쓴다 */
+  function dayAdd(){ try{ var d=ymd(), o=JSON.parse(localStorage.getItem("plog-today")||"{}")||{}; if(o.d!==d) o={d:d,sec:0}; o.sec+=TICK/1000; localStorage.setItem("plog-today",JSON.stringify(o)) }catch(e){} }
   var lastAct=Date.now(), lastQ=0, lastFail=0;
   ["pointerdown","keydown","touchstart","wheel","scroll","input"].forEach(function(e){ addEventListener(e,function(){ lastAct=Date.now() },{passive:true,capture:true}) });
   setInterval(function(){
     if(document.visibilityState!=="visible"||Date.now()-lastAct>IDLE) return;
-    var r=row(), now=Date.now(); r.sec+=TICK/1000; if(!r.f) r.f=now; r.l=now; keep();
+    var r=row(), now=Date.now(); r.sec+=TICK/1000; if(S!=="ml") dayAdd(); if(!r.f) r.f=now; r.l=now; keep();
   },TICK);
   function q(ok,o){
     var r=row(), now=Date.now(); r.q++; if(ok) r.ok++;

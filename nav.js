@@ -111,7 +111,7 @@
     var rain="", kinds=["🍬","🍭","🍬","🍬","🍭"];
     for(var i=0;i<26;i++) rain+='<span class="rain" style="left:'+(Math.random()*96)+'%;animation-duration:'+(1.8+Math.random()*1.6).toFixed(2)+'s;animation-delay:'+(Math.random()*1.2).toFixed(2)+'s">'+kinds[i%5]+'</span>';
     if(!n){   // 평일: 사탕 없이 완료 축하만
-      el.innerHTML='<div class="box"><div class="big"><img src="/img/ui/party.webp?v=1" alt="" style="width:110px;height:110px"></div><h2>오늘 미션 완료!</h2><p>주말 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p>'+HOMEBTN+'</div>';
+      el.innerHTML='<div class="box"><div class="big"><img src="/img/ui/party.webp?v=1" alt="" style="width:110px;height:110px"></div><h2>오늘 미션 완료!</h2><p>일요일 복습 퀴즈를 잘 풀면 과목마다 사탕을 받아요 🍬</p>'+HOMEBTN+'</div>';
       document.body.appendChild(el);
       var c0=function(){ if(el.parentNode) el.parentNode.removeChild(el) };
       el.addEventListener("click",function(e){ if(e.target.closest(".ok")||!e.target.closest(".box")) c0() }); return;
@@ -143,13 +143,30 @@
   window.STUDY={
     FROM:"2026-12-23",
     ymd:function(t){ return new Date((t||Date.now())+9*3600e3).toISOString().slice(0,10) },
-    isWeekend:function(d){ d=d||STUDY.ymd(); var w=new Date(d+"T12:00:00Z").getUTCDay(); return w===0||w===6 },
+    /* 요일별 커리큘럼 (2026-12-25부터): 학원 가는 월·화·수·금은 가볍게 2~3과목, 목요일은 4과목, 일요일은 한 주 복습 퀴즈, 토요일은 쉬는 날.
+       키: math 수학 · eng 영어 · zh 중국어 · hj 한자 · eo 어휘 · tg 탐구. 요일은 0=일 … 6=토 */
+    PLAN_FROM:"2026-12-25",
+    ALL:["math","eng","zh","hj","eo","tg"],
+    PLAN:{0:["math","eng","zh","hj","eo","tg"],1:["math","zh"],2:["eng","hj","tg"],3:["math","zh"],4:["math","eng","hj","eo"],5:["hj","eo"],6:[]},
+    /* 특별한 날: 12/28(월) 들이와 무게 시험 전까지는 수학을 매번 넣는다 */
+    SPECIAL:{"2026-12-25":["math","hj","eo"],"2026-12-27":["math","eng","hj"]},
+    /* 여행 등으로 모두 쉬는 날 [시작, 끝, 이름] */
+    REST:[["2026-12-31","2027-01-04","나고야 여행"]],
+    dow:function(d){ return new Date((d||STUDY.ymd())+"T12:00:00Z").getUTCDay() },
+    trip:function(d){ d=d||STUDY.ymd(); var r=STUDY.REST.filter(function(x){ return d>=x[0]&&d<=x[1] })[0]; return r?r[2]:"" },
+    plan:function(d){ d=d||STUDY.ymd(); if(d<STUDY.PLAN_FROM) return STUDY.ALL; if(STUDY.trip(d)) return []; return STUDY.SPECIAL[d]||STUDY.PLAN[STUDY.dow(d)] },
+    /* 복습 퀴즈 날: 2026-12-24까지는 토·일, 그 뒤로는 일요일만 */
+    isWeekend:function(d){ d=d||STUDY.ymd(); var w=STUDY.dow(d); return w===0||(w===6&&d<STUDY.PLAN_FROM) },
+    /* 까먹을 때쯤(약 1주·3주·2달 전) 배운 것을 먼저, 없으면 5일 넘은 것 중에서 n개. list=[{id,d}] d=배운 날 */
+    old:function(list,n){ var t=STUDY.ymd(), age=function(d){ return Math.round((new Date(t+"T12:00:00Z")-new Date(d+"T12:00:00Z"))/864e5) };
+      var a=list.map(function(x){ var g=age(x.d); return {id:x.id,g:g,p:(g>=5&&g<=9)||(g>=18&&g<=25)||(g>=53&&g<=67)?0:1,r:Math.random()} }).filter(function(x){ return x.g>=5 });
+      a.sort(function(x,y){ return x.p-y.p||x.r-y.r }); return a.slice(0,n).map(function(x){ return x.id }) },
     on:function(d){ return (d||STUDY.ymd())>=STUDY.FROM },
     weekend:function(d){ return STUDY.on(d)&&STUDY.isWeekend(d) },
     weekday:function(d){ return STUDY.on(d)&&!STUDY.isWeekend(d) },
-    /* 주말이면 그 주 월~금, 평일이면 이번 주 월요일부터 어제까지 */
+    /* 일요일이면 그 주 월~토, 평일이면 이번 주 월요일부터 어제까지 */
     weekDays:function(d){ d=d||STUDY.ymd(); var t=new Date(d+"T12:00:00Z"), w=(t.getUTCDay()+6)%7, a=[];
-      for(var i=0;i<5;i++){ var x=new Date(t.getTime()+(i-w)*864e5).toISOString().slice(0,10); if(x<d) a.push(x) } return a },
+      for(var i=0;i<6;i++){ var x=new Date(t.getTime()+(i-w)*864e5).toISOString().slice(0,10); if(x<d) a.push(x) } return a },
     prevDay:function(d){ return new Date(new Date((d||STUDY.ymd())+"T12:00:00Z").getTime()-864e5).toISOString().slice(0,10) }
   };
   /* '오늘 할 일'에서 카드를 누르면 ?go=mission 으로 들어온다 → 그 과목의 오늘 미션을 바로 연다 */

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/plog.js?v=1"></script>
+<script src="/plog.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+SC:wght@500;700&display=swap">
@@ -853,7 +853,7 @@ function rollDay(){
   if(daily.d===ymd() && daily.stamp) return;
   if(window.STUDY&&STUDY.weekend()&&!(daily.d===ymd()&&daily.wk===0)){   // 주말: 이번 주에 읽은 문장으로 뜻 맞히기 복습 퀴즈
     const days=new Set(STUDY.weekDays()), wids=SENT.filter(s=>{ const c=stars[s.id]; return c&&(days.has(c.d)||(c.d===""&&c.t&&days.has(ymd(new Date(c.t))))) }).map(s=>s.id);
-    if(wids.length){ daily={d:ymd(),n:0,ids:wids.slice(-12),stamp:false,wk:1}; save(); push(); return; }
+    if(wids.length){ daily={d:ymd(),n:0,ids:wids.slice(-8),stamp:false,wk:1}; save(); push(); return; }
   }
   const fresh=SENT.map((s,i)=>[s,i]).filter(([s])=>!rd[s.id])
     .sort((a,b)=>lvOf(a[0])-lvOf(b[0]) || a[1]-b[1]).map(([s])=>s);
@@ -866,10 +866,10 @@ function rollDay(){
   }
   daily={d:ymd(),n:0,ids,stamp:false}; save(); push();
 }
-/* ===== 주말 복습 퀴즈: 이번 주 문장 뜻 맞히기 (70% 이상 통과) ===== */
+/* ===== 일요일 복습 퀴즈: 이번 주 문장 뜻 맞히기 (70% 이상 통과) ===== */
 let WQ=null;
 function wkQuiz(){
-  const ids=shuffleA(daily.ids.slice()).slice(0,Math.min(10,daily.ids.length));
+  const ids=shuffleA(daily.ids.slice()).slice(0,Math.min(6,daily.ids.length));
   const pool=SENT.filter(s=>s.ko);
   const qs=ids.map(id=>{ const s=byId(id); const wrong=shuffleA(pool.filter(x=>x.id!==id&&x.ko!==s.ko)).slice(0,3).map(x=>x.ko);
     return {s, ans:s.ko, opts:shuffleA([s.ko,...wrong])} });
@@ -890,7 +890,7 @@ function wqDraw(){
       return; }
     let msg="";
     if(!daily.stamp){ daily.pct=Math.round(Q.first/Q.base*100); stampDay(); save(); push(); setTimeout(zhEarn,0); msg=`처음에 ${daily.pct}% 맞혔어요 · 사탕 +${daily.pct>=80?2:1} 🍬`; }
-    ov.innerHTML=`<div class="wqin"><div class="wqend"><div class="em">🎉</div><h2>주말 복습 완료!</h2><p>${Q.right} / ${Q.base} 맞혔어요</p>${msg?`<p style="color:#c2255c;font-weight:800">${msg}</p>`:""}<button class="go" data-w="x">좋아요 👍</button></div></div>`;
+    ov.innerHTML=`<div class="wqin"><div class="wqend"><div class="em">🎉</div><h2>일요일 복습 완료!</h2><p>${Q.right} / ${Q.base} 맞혔어요</p>${msg?`<p style="color:#c2255c;font-weight:800">${msg}</p>`:""}<button class="go" data-w="x">좋아요 👍</button></div></div>`;
     return;
   }
   const q=Q.qs[Q.i];
@@ -1342,8 +1342,8 @@ function renderHome(){
   const les=new Map(); SENT.filter(s=>(s.b||"교재")===book).forEach(s=>{ const o=les.get(s.l)||{n:0,r:0,ids:[]}; o.n++; if(rd[s.id]) o.r++; o.ids.push(s.id); les.set(s.l,o); });
   const tiles=[...les].map(([l,o])=>{ const p=Math.round(o.r/o.n*100);
     return `<button class="les ${p===100?"full":""}" data-les="${esc(l)}"><b>${esc(l)}</b><span>읽음 ${o.r} / ${o.n}</span><div class="lbar"><i style="width:${Math.max(p,3)}%"></i></div></button>`; }).join("");
-  if(daily.wk){ const nq=Math.min(10,daily.ids.length);
-    el.innerHTML=hero+`<div class="card mis"><h3>📝 주말 복습 퀴즈${daily.stamp?` <em style="color:#2b8a3e;font-style:normal">완료 ✓</em>`:""}</h3>
+  if(daily.wk){ const nq=Math.min(6,daily.ids.length);
+    el.innerHTML=hero+`<div class="card mis"><h3>📝 일요일 복습 퀴즈${daily.stamp?` <em style="color:#2b8a3e;font-style:normal">완료 ✓</em>`:""}</h3>
       ${UI.steps([{t:`이번 주 문장 뜻 맞히기 ${nq}문제`,s:`엄마 목소리를 듣고 알맞은 뜻 고르기 · 이번 주 문장 ${daily.ids.length}개`,ok:!!daily.stamp}])}
       ${UI.note(`처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1${daily.pct!=null?` · 처음에 ${daily.pct}% 맞혔어요`:""}`)}
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
@@ -1353,7 +1353,7 @@ function renderHome(){
     <div class="card mis">
       <h3>🎯 오늘의 미션${daily.stamp?'<span class="stamp">완료 ✓</span>':""}</h3>
       ${UI.steps([{t:`문장 ${n}개 따라 읽기`,s:"한 문장을 3번씩 소리 내어 읽어요",n:daily.stamp?n:done,of:n}])}
-      ${UI.bar(daily.stamp?100:n?done/n*100:0)}${UI.note(window.STUDY&&STUDY.weekday()&&!daily.stamp?"평일은 가볍게! 사탕은 주말 복습 퀴즈 때 받아요 🍬":"")}
+      ${UI.bar(daily.stamp?100:n?done/n*100:0)}${UI.note(window.STUDY&&STUDY.weekday()&&!daily.stamp?"평일은 가볍게! 사탕은 일요일 복습 퀴즈 때 받아요 🍬":"")}
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
       <button class="go ${daily.stamp?"done":""}" data-go="daily">${label}</button>${!daily.stamp&&done?`<button class="go2" data-go="restart">↺ 다시 처음부터 하기</button>`:""}
     </div>

@@ -50,7 +50,8 @@ const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
 /* 2026-12-23부터: 평일 미션은 사탕 없이(연속 기록만), 주말 복습 퀴즈는 처음 푼 정답률 80% 이상 2개, 그 밖에 통과하면 1개.
    연속 보너스·말랑 선물 사탕도 평일에는 주지 않는다. */
 const WK_FROM = "2026-12-23";
-const isWeekend = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return w === 0 || w === 6; };
+const PLAN_FROM = "2026-12-25";   // 이날부터 토요일은 쉬는 날, 복습 퀴즈(사탕)는 일요일 하루만
+const isWeekend = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return w === 0 || (w === 6 && d < PLAN_FROM); };
 const weekRule = (d) => d >= WK_FROM;
 /* 종이·밖에서 하는 공부 — 수아가 스스로 체크하면 그날 하나에 사탕 1개 (평일·주말 모두). 독해는 한 주(월~일)에 2번까지 */
 const OFF = { mathbook: "수학 문제집 4장", piano: "피아노 10분 연습", elihigh: "엘리하이 오늘 수업", book: "책 읽기 30분", read: "독해 문제집", ilearn: "아이러닝 2개", academy: "영어학원 복습" };

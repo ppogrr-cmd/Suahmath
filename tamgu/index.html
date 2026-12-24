@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/plog.js?v=1"></script>
+<script src="/plog.js?v=2"></script>
 <script src="/tamgu/data3.js?v=2"></script>
 <script src="/tamgu/data4.js?v=2"></script>
 <script src="/tamgu/data56.js?v=2"></script>
@@ -214,7 +214,7 @@ function todayMs(){
   if(!S.ms||S.ms.d!==t||!S.ms.ids||S.ms.ids.some(id=>!CARDS[id])){
     let ids=pickPair([]), wk=0;
     if(W&&W.weekday(t)) ids=[ids[new Date(t+"T12:00:00Z").getUTCDate()%2]||ids[0]];
-    else if(W&&W.weekend(t)){ const w=weekCards(t); if(w.length){ ids=w; wk=1 } }
+    else if(W&&W.weekend(t)){ const w=weekCards(t); if(w.length){ ids=w.concat(W.old(Object.keys(S.dn).filter(id=>CARDS[id]&&S.dn[id].t&&!w.includes(id)).map(id=>({id,d:ymd(S.dn[id].t)})),2)); wk=1 } }
     S.ms={d:t,ids,done:false,wk,t:Date.now()}; save() }
   return S.ms;
 }
@@ -225,12 +225,12 @@ function render(){
   $("pStreak").textContent="🔥 "+st+"일"; $("sRead").textContent=read; $("sStreak").textContent=st; $("sTotal").textContent=TOTAL;
   const ms=todayMs(), done=ms.done, W=WK(), wd=W&&W.weekday(ms.d), we=W&&W.weekend(ms.d);
   const mgName={"34":"3·4학년","5":"5학년","6":"6학년","fun":"💡 호기심 상식"};
-  $("cToday").innerHTML='<h3>'+(ms.wk?'📝 주말 복습 퀴즈':'🎯 오늘의 미션')+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wd?'약 2분':ms.wk?'약 5분':'약 3분')+'</small>')+'</h3>'+
-    UI.steps(ms.wk?[{t:'이번 주 카드 복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제',s:'이번 주에 읽은 카드 '+ms.ids.length+'장에서 나와요',ok:done}]:
+  $("cToday").innerHTML='<h3>'+(ms.wk?'📝 일요일 복습 퀴즈':'🎯 오늘의 미션')+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wd?'약 2분':ms.wk?'약 5분':'약 3분')+'</small>')+'</h3>'+
+    UI.steps(ms.wk?[{t:'이번 주 카드 복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제',s:'이번 주 카드와 예전 카드 '+ms.ids.length+'장에서 나와요',ok:done}]:
       ms.ids.slice(0,wd?1:2).map(id=>{ const c=CARDS[id]; return {t:c.u.ic+' '+esc(c.t),s:(c.u.g?c.u.sub+' · '+gName(c.u):'💡 호기심 상식')+' · '+esc(c.u.t),ok:done} })
       .concat([{t:wd?'확인 1문제':'확인 퀴즈 5문제',s:'읽은 카드에서 나와요',ok:done}]))+
     UI.bar(done?100:0)+
-    '<p class="ui-note">'+(ms.wk?'복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(done?' · 받았어요!':''):wd?'이야기 카드 1장 → 확인 1문제 · 사탕은 주말 복습 때 🍬':'이야기 카드 2장 → 확인 퀴즈 5문제'+(done?(we?' · 사탕을 받았어요 🍬':''):(we?' · 처음에 80% 이상 맞히면 🍬2':' · 다 하면 사탕 +1 🍬')))+'</p>'+
+    '<p class="ui-note">'+(ms.wk?'복습 퀴즈 '+Math.min(10,ms.ids.length*2)+'문제 · 처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(done?' · 받았어요!':''):wd?'이야기 카드 1장 → 확인 1문제 · 사탕은 일요일 복습 때 🍬':'이야기 카드 2장 → 확인 퀴즈 5문제'+(done?(we?' · 사탕을 받았어요 🍬':''):(we?' · 처음에 80% 이상 맞히면 🍬2':' · 다 하면 사탕 +1 🍬')))+'</p>'+
     (done?'<button class="go done" id="goM">오늘 미션 완료 ✓ 다시 읽기</button><button class="go sub" id="goMore">한 번 더 탐구하기 ▶</button>'
          :'<button class="go" id="goM">시작하기 ▶</button>')+
     '<div class="seg" id="mgSeg"><small>미션 학년</small>'+["34","5","6","fun"].map(k=>'<button data-mg="'+k+'" class="'+(k==="fun"?"fun ":"")+((cfg.mg||"34")===k?"on":"")+'">'+mgName[k]+'</button>').join("")+'</div>';
@@ -268,7 +268,7 @@ let R=null;
 function startRun(ids,kind,wk){
   const cs=ids.map(id=>CARDS[id]).filter(Boolean); if(!cs.length) return;
   let qs, W=WK(), noRead=false;
-  if(wk){   // 주말 복습: 카드는 다시 읽지 않고 이번 주 카드에서 골고루 최대 10문제
+  if(wk){   // 일요일 복습: 카드는 다시 읽지 않고 이번 주 카드에서 골고루 최대 10문제
     noRead=true; const n=Math.min(10,cs.length*2), per=Math.max(1,Math.ceil(n/cs.length)); qs=[];
     shuffle(cs.slice()).forEach(c=>shuffle(c.q.slice()).slice(0,per).forEach(q=>qs.push({q,c})));
     qs=shuffle(qs).slice(0,n);
@@ -343,9 +343,9 @@ function finish(){
   const st=streak();
   $("mProg").innerHTML=$("mProg").innerHTML.replace(/class="now"/g,'class="on"');
   $("mb").innerHTML='<div class="fin"><div class="big">'+(R.kind==="mission"?"🏅":"⭐")+'</div><h2>'+
-    (R.kind==="mission"?(R.wk?'주말 복습 완료 ✓':'오늘 미션 완료 ✓'):R.kind==="practice"?'카드 탐구 완료!':'한 번 더 탐구 완료!')+'</h2>'+
+    (R.kind==="mission"?(R.wk?'일요일 복습 완료 ✓':'오늘 미션 완료 ✓'):R.kind==="practice"?'카드 탐구 완료!':'한 번 더 탐구 완료!')+'</h2>'+
     '<div class="sc">확인 퀴즈 '+Math.min(R.right,R.base)+' / '+R.base+' 맞힘</div>'+
-    (R.kind==="mission"?'<div class="stamp">'+(wdMis?'사탕은 주말 복습 때 🍬':we?'사탕 +'+(pct>=80?2:1)+' 🍬':'사탕 +1 🍬')+'</div>':'')+
+    (R.kind==="mission"?'<div class="stamp">'+(wdMis?'사탕은 일요일 복습 때 🍬':we?'사탕 +'+(pct>=80?2:1)+' 🍬':'사탕 +1 🍬')+'</div>':'')+
     '<p class="tip">'+R.cs.slice(0,6).map(c=>c.u.ic+' '+esc(c.t)).join('<br>')+'</p>'+
     '<button class="go" id="fin">탐구 홈으로</button></div>';
   $("fin").onclick=closeRun;

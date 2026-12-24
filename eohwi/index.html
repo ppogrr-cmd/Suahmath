@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/plog.js?v=1"></script>
+<script src="/plog.js?v=2"></script>
 <script src="/eohwi/data.js?v=2"></script>
 <script src="/eohwi/data30.js?v=1"></script>
 <script src="/eohwi/data30b.js?v=1"></script>
@@ -279,8 +279,8 @@ function chooseQ(ws){ const pool=Object.keys(GL);
   return ws.map(w=>{ const g=GL[w], same=pool.filter(x=>x!==w&&GL[x].k===g.k), other=pool.filter(x=>x!==w);
     return [g.m,w].concat(shuffle(same.length>=3?same:other).slice(0,3)) }) }
 function startWeekQuiz(){
-  const ws=shuffle(weekWords(ymd())).slice(0,12); if(!ws.length) return;
-  R={wk:curWk(),di:-1,d:{t:"주말 복습"},steps:[{ty:"choose",t:"주말 복습 퀴즈",rev:1,tip:"이번 주에 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(ws)}],si:0,ok:0,tot:0,missed:new Set(),fixed:new Set(),wkq:1};
+  const ws=shuffle(weekWords(ymd())).slice(0,8); if(!ws.length) return;
+  R={wk:curWk(),di:-1,d:{t:"일요일 복습"},steps:[{ty:"choose",t:"일요일 복습 퀴즈",rev:1,tip:"이번 주에 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(ws)}],si:0,ok:0,tot:0,missed:new Set(),fixed:new Set(),wkq:1};
   $("ms").hidden=false; document.body.style.overflow="hidden"; step();
 }
 function nextDay(wk){ for(let i=0;i<wk.days.length;i++) if(!S.dn[dkey(wk.n,i)]) return i; return -1 }
@@ -350,10 +350,10 @@ function render(){
   // 오늘의 미션
   let h="";
   const SW=WKS(), wkw=SW&&SW.weekend()?weekWords(ymd()):[];
-  if(wkw.length){   // 주말 복습 퀴즈
+  if(wkw.length){   // 일요일 복습 퀴즈
     const r=S.wq&&S.wq[ymd()];
-    h='<h3>📝 주말 복습 퀴즈'+(r?'<span class="stamp">완료 ✓</span>':'<small>'+Math.min(12,wkw.length)+'문제</small>')+'</h3>'+
-      UI.steps([{t:'이번 주 낱말 복습 퀴즈 '+Math.min(12,wkw.length)+'문제',s:'이번 주에 배운 낱말 '+wkw.length+'개에서 나와요',ok:!!r}])+
+    h='<h3>📝 일요일 복습 퀴즈'+(r?'<span class="stamp">완료 ✓</span>':'<small>'+Math.min(8,wkw.length)+'문제</small>')+'</h3>'+
+      UI.steps([{t:'이번 주 낱말 복습 퀴즈 '+Math.min(8,wkw.length)+'문제',s:'이번 주에 배운 낱말 '+wkw.length+'개에서 나와요',ok:!!r}])+
       UI.note('처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(r?' · 처음에 '+r.pct+'% 맞혔어요':''))+
       '<button class="go'+(r?' sub':'')+'" data-act="wkq">'+(r?'한 번 더 풀기':'복습 퀴즈 시작 ▶')+'</button>';
   }
@@ -364,7 +364,7 @@ function render(){
     const d=wk.days[nd];
     h='<h3>🎯 오늘의 미션'+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wk.setSize?(setOf(wk,nd)+1)+'세트 · ':'')+'Day '+(nd+1)+' / '+wk.days.length+'</small>')+'</h3>'+
       UI.steps([{t:d.icon+' Day '+(nd+1)+' · '+esc(d.t),s:esc(d.sub)+' — '+esc(d.goal),ok:done}])+
-      UI.bar(done?100:0)+UI.note(SW&&SW.weekday()&&!done?'평일은 뜻 익히기·읽기만 가볍게! 퀴즈와 사탕은 주말 복습 때 🍬':'')+
+      UI.bar(done?100:0)+UI.note(SW&&SW.weekday()&&!done?'평일은 뜻 익히기·읽기만 가볍게! 퀴즈와 사탕은 일요일 복습 때 🍬':'')+
       (done?'<p class="tip"><b>오늘 몫은 끝났어요!</b> 다음 Day는 내일 해도 되고, 지금 미리 해도 돼요.</p><button class="go sub" data-day="'+nd+'">Day '+(nd+1)+' 미리 하기</button>'
            :'<button class="go" data-day="'+nd+'">Day '+(nd+1)+' 시작하기 ▶</button>');
   }
@@ -432,10 +432,11 @@ function startDay(di){
   const SW=WKS();
   if(SW&&SW.weekday()&&!todayDone()){   // 평일: 퀴즈 단계는 주말로 미루고, 확인 2문제만
     const mine=[]; steps.forEach(st=>{ if(st.ty==="learn") st.cards.forEach(c=>mine.push(c.w)); if(st.ty==="match") st.pairs.forEach(pr=>mine.push(pr[0])) });
-    const y=SW.prevDay(ymd()), ykeys=new Set(Object.keys(S.dn).filter(k=>S.dn[k]&&S.dn[k].d===y));
+    const pk=Object.keys(S.dn).filter(k=>S.dn[k]&&S.dn[k].d&&S.dn[k].d<ymd()), y=pk.map(k=>S.dn[k].d).sort().pop(), ykeys=new Set(pk.filter(k=>S.dn[k].d===y));
+    const okeys=new Set(SW.old(pk.filter(k=>!ykeys.has(k)).map(k=>({id:k,d:S.dn[k].d})),2)), ow=shuffle(Object.keys(GL).filter(w=>okeys.has(dkey(GL[w].c,GL[w].di)))).slice(0,2);
     let qw=Object.keys(GL).filter(w=>ykeys.has(dkey(GL[w].c,GL[w].di))); if(!qw.length) qw=mine.filter(w=>GL[w]);
     steps=steps.filter(st=>!QTY.includes(st.ty));
-    if(qw.length) steps.push({ty:"choose",t:"확인 2문제",rev:1,tip:ykeys.size?"어제 배운 낱말이에요. 뜻에 맞는 낱말을 골라요":"오늘 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(shuffle(qw).slice(0,2))});
+    if(qw.length) steps.push({ty:"choose",t:"확인 "+(Math.min(2,qw.length)+ow.length)+"문제",rev:1,tip:ykeys.size?"지난번에 배운 낱말이에요. 뜻에 맞는 낱말을 골라요":"오늘 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(shuffle(qw).slice(0,2).concat(ow))});
     wdLight=true;
   }
   const ml=missList().filter(w=>{ const m=S.miss[w]; return ymd(m.t)<ymd() });
@@ -744,7 +745,7 @@ function finish(){
   else if(R.wkq){
     const t=ymd(), pct=Math.round(R.first/R.tot*100); S.wq=S.wq||{};
     if(!S.wq[t]){ S.wq[t]={t:Date.now(),pct}; if(!S.sk.days.includes(t)) S.sk.days.push(t); if(window.rewardEarn) rewardEarn("eo",t,S.sk.days.filter(x=>x<t),pct); }
-    msg="주말 복습 끝! 처음에 "+S.wq[t].pct+"% · 사탕 +"+(S.wq[t].pct>=80?2:1)+" 🍬";
+    msg="일요일 복습 끝! 처음에 "+S.wq[t].pct+"% · 사탕 +"+(S.wq[t].pct>=80?2:1)+" 🍬";
   }
   else{
     const k=dkey(R.wk.n,R.di), first=!S.dn[k];

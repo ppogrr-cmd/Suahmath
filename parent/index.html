@@ -182,14 +182,15 @@ function dayInfo(d){
   const S=SUB.map(s=>subjDay(s[0],X[s[0]],d));
   const sec=S.reduce((a,x)=>a+x.sec,0), q=S.reduce((a,x)=>a+x.q,0), ok=S.reduce((a,x)=>a+x.ok,0);
   const fast=S.reduce((a,x)=>a+x.fast,0), fail=S.reduce((a,x)=>a+x.fail,0);
-  const done=S.filter(x=>MIS.includes(x.s)&&x.done).length, act=S.some(x=>x.act);
+  const PL=window.STUDY?STUDY.plan(d):MIS, need=PL.length, done=S.filter(x=>MIS.includes(x.s)&&x.done).length, act=S.some(x=>x.act);
   const fastQ=S.filter(x=>x.s!=="zh").reduce((a,x)=>a+(x.sec||x.fast?x.q:0),0);
   const why=[]; let sc=100;
   const tracked=d>=PLOG_START, isToday=d===DATA.today;
-  if(!act) return {d,S,sec,q,ok,fast,fail,done,act,sc:0,face:"💤",grade:"공부 기록이 없어요",col:"var(--sub)",why:[]};
-  if(done===MIS.length) why.push(["g","오늘의 미션 6과목을 모두 끝냈어요"]);
-  else if(!isToday&&done<3){ sc-=done?15:30; why.push(["b",done?"오늘의 미션을 "+done+"과목만 끝냈어요":"오늘의 미션을 하나도 끝내지 않았어요"]) }
-  else if(isToday) why.push(["i","오늘의 미션 "+done+" / 6과목 끝 (아직 하는 중일 수 있어요)"]);
+  if(!act) return {d,S,need,PL,sec,q,ok,fast,fail,done,act,sc:0,face:"💤",grade:"공부 기록이 없어요",col:"var(--sub)",why:[]};
+  if(!need) why.push(["i","쉬는 날이에요"+(done?" — 그래도 "+done+"과목을 했어요":"")]);
+  else if(PL.every(k=>S.some(x=>x.s===k&&x.done))) why.push(["g","이날 계획한 "+need+"과목을 모두 끝냈어요"]);
+  else if(!isToday&&done<Math.ceil(need/2)){ sc-=done?15:30; why.push(["b",done?"오늘의 미션을 "+done+"과목만 끝냈어요":"오늘의 미션을 하나도 끝내지 않았어요"]) }
+  else if(isToday) why.push(["i","오늘의 미션 "+done+" / "+need+"과목 끝 (아직 하는 중일 수 있어요)"]);
   if(q>=5){ const p=pct(ok,q);
     if(p>=85) why.push(["g","정답률 "+p+"% — 집중해서 풀었어요"]);
     else if(p<60){ sc-=25; why.push(["b","정답률이 "+p+"%로 낮아요"]) }
@@ -199,13 +200,13 @@ function dayInfo(d){
     else if(fast>=2&&r>=.15){ sc-=15; why.push(["b","2초 안에 빨리 찍은 답이 "+fast+"개 있어요"]) } }
   else if(tracked&&fastQ>=5) why.push(["g","찍지 않고 차분히 풀었어요"]);
   if(fail){ sc-=Math.min(20,fail*10); why.push(["b","70% 기준을 못 채워 다시 푼 일이 "+fail+"번 있어요"]) }
-  if(tracked&&sec){ if(sec>=3600) why.push(["g","공부 시간 "+mins(sec)]);
-    else if(!isToday&&sec<900){ sc-=10; why.push(["b","공부 시간이 "+mins(sec)+"으로 짧아요"]) } }
+  if(tracked&&sec){ if(sec>=1500) why.push(["g","공부 시간 "+mins(sec)]);
+    else if(!isToday&&need&&sec<(d<"2026-12-25"?900:300)){ sc-=10; why.push(["b","공부 시간이 "+mins(sec)+"으로 짧아요"]) } }
   let face,grade,col;
   if(sc>=85){ face="😀"; grade="성실하게 했어요"; col="var(--good)" }
   else if(sc>=65){ face="🙂"; grade="괜찮았어요"; col="var(--mid)" }
   else { face="😕"; grade="대충한 느낌이에요"; col="var(--bad)" }
-  return {d,S,sec,q,ok,fast,fail,done,act,sc,face,grade,col,why};
+  return {d,S,need,PL,sec,q,ok,fast,fail,done,act,sc,face,grade,col,why};
 }
 
 /* ---------- 그리기 ---------- */
@@ -217,20 +218,20 @@ function render(){
   const infos=days.map(dayInfo), mx=Math.max(3600,...infos.map(x=>x.sec));
   const strip=infos.map(x=>{ const dt=new Date(x.d+"T12:00:00Z");
     return '<button data-d="'+x.d+'" class="'+(x.d===d?"on":"")+'"><span class="w">'+wd(x.d)+'</span><span class="n">'+dt.getUTCDate()+'</span><span class="f">'+(x.act?x.face:"·")+'</span>'+
-      '<span class="bar"><i style="height:'+Math.round(x.sec/mx*100)+'%"></i></span><span class="m">'+(x.act?x.done+"/6":"")+'</span></button>' }).join("");
+      '<span class="bar"><i style="height:'+Math.round(x.sec/mx*100)+'%"></i></span><span class="m">'+(x.act?(x.need?x.done+"/"+x.need:"쉼"):"")+'</span></button>' }).join("");
   let h='<div class="top2"><h1>👨‍👩‍👧 수아 학습 리포트</h1><button class="out" id="out">잠그기</button></div>'+
     '<p class="lead">날짜를 눌러 그날 무엇을, 얼마나, 어떻게 했는지 볼 수 있어요.</p>'+
     '<div class="strip" id="strip">'+strip+'</div>'+
     '<div class="dnav"><button id="pv">◀</button><div class="dt">'+title+'</div><button id="nx"'+(d>=T?" disabled":"")+'>▶</button>'+(d!==T?'<button class="td" id="td">오늘</button>':'')+'</div>';
   h+='<div class="card"><div class="sum"><div class="face">'+I.face+'</div><div class="grade" style="color:'+I.col+'">'+I.grade+'<small>'+(I.act?"태도 점수 "+Math.max(0,I.sc)+"점":"이날은 앱에 남은 기록이 없어요")+'</small></div></div>';
   if(I.act){
-    h+='<div class="kpi"><div><b>'+(d>=PLOG_START?mins(I.sec):"—")+'</b><span>공부 시간</span></div><div><b>'+I.done+'/6</b><span>미션 완료</span></div>'+
+    h+='<div class="kpi"><div><b>'+(d>=PLOG_START?mins(I.sec):"—")+'</b><span>공부 시간</span></div><div><b>'+I.done+(I.need?'/'+I.need:'')+'</b><span>미션 완료</span></div>'+
       '<div><b>'+(I.q?pct(I.ok,I.q)+"%":"—")+'</b><span>정답률</span></div><div><b>'+I.q+'</b><span>푼 문제</span></div></div>';
     h+='<ul class="why">'+I.why.map(w=>'<li class="'+w[0]+'">'+w[1]+'</li>').join("")+'</ul>';
   }
   h+='</div>';
-  I.S.forEach(x=>{ const m=SUB.find(s=>s[0]===x.s); if(!x.act&&!MIS.includes(x.s)) return;
-    const mis=MIS.includes(x.s)?(x.done?'<span class="ms ok">✓ 미션 완료'+(hm(x.done)?" · "+hm(x.done):"")+'</span>':'<span class="ms no">미션 안 함</span>'):'';
+  I.S.forEach(x=>{ const m=SUB.find(s=>s[0]===x.s); if(!x.act&&!I.PL.includes(x.s)) return;
+    const mis=MIS.includes(x.s)?(x.done?'<span class="ms ok">✓ 미션 완료'+(hm(x.done)?" · "+hm(x.done):"")+'</span>':I.PL.includes(x.s)?'<span class="ms no">미션 안 함</span>':''):'';
     h+='<div class="card subj" style="--c:'+m[2]+'"><div class="sh"><span style="font-size:20px">'+m[3]+'</span><span class="nm">'+m[1]+'</span>'+mis+'</div>'+
       (x.chips.length?'<div class="chips">'+x.chips.map(c=>'<span class="'+c[1]+'">'+c[0]+'</span>').join("")+'</div>':'')+
       (x.det?'<div class="det">'+x.det+'</div>':(x.act?'':'<div class="det" style="color:var(--sub)">이날 기록 없음</div>'))+'</div>' });
