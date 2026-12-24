@@ -132,7 +132,7 @@ export default async function handler(req, res) {
     if (b.op === "off") {
       const id = String(b.id || ""), d = isDay(b.d) ? b.d : kday(Date.now());
       if (!OFF[id]) return res.status(400).json({ error: "bad-id", ...view(o) });
-      if (d !== kday(Date.now())) return res.status(409).json({ error: "past-day", ...view(o) });   // 체크는 그날만
+      if (d !== kday(Date.now()) && !(parentOk(b.pin) && d < kday(Date.now()))) return res.status(409).json({ error: "past-day", ...view(o) });   // 체크는 그날만 (지난 날은 학부모 탭에서만)
       if (o.ledger.some((x) => x.k === "o" && x.oid === id && x.d === d)) return res.status(200).json(view(o));
       if (OFF_WEEK[id]) { const m = monday(d), cnt = o.ledger.filter((x) => x.k === "o" && x.oid === id && monday(x.d) === m).length;
         if (cnt >= OFF_WEEK[id]) return res.status(409).json({ error: "week-max", ...view(o) }); }
@@ -142,7 +142,7 @@ export default async function handler(req, res) {
     }
     if (b.op === "offun") {   // 종이 공부 체크 취소 (잘못 눌렀을 때) — 그 체크로 받은 사탕 1개도 같이 빠진다
       const id = String(b.id || ""), d = isDay(b.d) ? b.d : kday(Date.now());
-      if (d !== kday(Date.now())) return res.status(409).json({ error: "past-day", ...view(o) });   // 지난 날은 바꿀 수 없다
+      if (d !== kday(Date.now()) && !parentOk(b.pin)) return res.status(409).json({ error: "past-day", ...view(o) });   // 지난 날은 학부모 탭에서만 바꾼다
       const i = o.ledger.findIndex((x) => x.k === "o" && x.oid === id && x.d === d);
       if (i >= 0) { o.ledger.splice(i, 1); await save(o); }
       return res.status(200).json(view(o));

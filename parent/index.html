@@ -108,7 +108,7 @@ const MIS=["math","eng","zh","hj","eo","tg"];
 const PLOG_START="2026-12-19";   // 공부 시간·빨리 찍은 답 기록을 시작한 날
 const WD="일월화수목금토";
 const app=$("app");
-let PIN=null, DATA=null, SEL=null, RW=null, ADJ=-10, ADJMSG="";
+let PIN=null, DATA=null, SEL=null, RW=null, ADJ=-10, ADJMSG="", OFFMSG="";
 try{ PIN=sessionStorage.getItem("parent-pin") }catch(e){}
 
 /* 탐구 카드 제목 */
@@ -236,8 +236,9 @@ function render(){
       (x.det?'<div class="det">'+x.det+'</div>':(x.act?'':'<div class="det" style="color:var(--sub)">이날 기록 없음</div>'))+'</div>' });
   { const OFFN=[["mathbook","📘 수학 문제집 4장"],["piano","🎹 피아노 10분"],["elihigh","💻 엘리하이"],["ilearn","🎧 아이러닝 2개"],["book","📚 책 읽기 30분"],["read","📗 독해 문제집"],["academy","🏫 영어학원 복습"]];
     const got=(((DATA.days||{})[d]||{}).off)||[], has=id=>got.some(x=>x.id===id);
-    h+='<div class="card subj" style="--c:#ff922b"><div class="sh"><span style="font-size:20px">📒</span><span class="nm">종이·밖 공부 (스스로 체크)</span><span class="ms '+(got.length?"ok":"no")+'">'+got.length+'개 체크</span></div><div class="chips">'+
-      OFFN.map(o=>'<span class="'+(has(o[0])?"g":"")+'">'+(has(o[0])?"✓ ":"")+o[1]+'</span>').join("")+'</div></div>'; }
+    h+='<div class="card subj" style="--c:#ff922b"><div class="sh"><span style="font-size:20px">📒</span><span class="nm">종이·밖 공부 (스스로 체크)</span><span class="ms '+(got.length?"ok":"no")+'">'+got.length+'개 체크</span></div><div class="chips" id="offChips" data-d="'+d+'">'+
+      OFFN.map(o=>'<span data-off="'+o[0]+'" data-has="'+(has(o[0])?1:0)+'" style="cursor:pointer" class="'+(has(o[0])?"g":"")+'">'+(has(o[0])?"✓ ":"")+o[1]+'</span>').join("")+'</div>'+
+      '<div class="det" style="color:var(--sub)">'+(OFFMSG||"눌러서 체크하거나 취소할 수 있어요 (지난 날도 가능 · 🍬1개 함께 반영)")+'</div></div>'; }
   h+='<p class="note">· 공부 시간은 화면을 켜 두고 2분 안에 만진 시간만 세요. 공부 시간·빨리 찍은 답·70% 미달 횟수는 '+PLOG_START.slice(5).replace("-","월 ")+'일부터 기록돼요.<br>· 빨리 찍은 답: 앞 문제에 답한 뒤 2초 안에 다음 답을 고른 경우예요.<br>· 정답률은 힌트 없이 처음에 맞힌 문제 기준이에요. 탐구 카드처럼 같은 카드를 다시 풀면 마지막으로 푼 날에만 보여요.</p>';
   h+=candyCard();
   app.innerHTML=h;
@@ -261,6 +262,12 @@ function candyCard(){
     (L.length?'<div class="det" style="margin-top:8px">최근 조정<ul>'+L.map(x=>'<li>'+x.d.slice(5).replace("-","/")+' · <b style="color:'+(x.n<0?'#e03131':'#2b8a3e')+'">'+(x.n>0?"+":"")+x.n+'</b>'+(x.memo?' · '+esc(x.memo):'')+'</li>').join("")+'</ul></div>':'')+'</div>';
 }
 function bindCandy(){
+  if($("offChips")) $("offChips").onclick=async e=>{ const b=e.target.closest("[data-off]"); if(!b||b.dataset.busy) return; b.dataset.busy=1;
+    const un=b.dataset.has==="1", d=$("offChips").dataset.d;
+    try{ const r=await fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:un?"offun":"off",id:b.dataset.off,d,pin:PIN})});
+      const j=await r.json().catch(()=>({}));
+      OFFMSG=r.ok?(un?"체크를 취소했어요":"체크했어요 🍬+1"):(j.error==="week-max"?"이번 주 횟수를 다 채웠어요":j.error==="past-day"?"앞으로 올 날은 체크할 수 없어요":"저장하지 못했어요");
+    }catch(err){ OFFMSG="저장하지 못했어요" } load() };
   $("adjBtns").onclick=e=>{ const b=e.target.closest("[data-n]"); if(b){ ADJ=+b.dataset.n; ADJMSG=""; render() } };
   $("adjGo").onclick=async()=>{
     const memo=$("adjMemo").value.trim();
