@@ -12,6 +12,7 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
+<script src="/drill.js?v=1"></script>
 <script src="/eohwi/data.js?v=2"></script>
 <script src="/eohwi/data30.js?v=1"></script>
 <script src="/eohwi/data30b.js?v=1"></script>
@@ -232,10 +233,10 @@ const LS="eohwi-suah-v1";
    wr:  {"주-날-단계-번호": {w 낱말, q 물음, txt 쓴 글, t}}
    sk:  {days:[미션 한 날]} */
 let S=(()=>{ try{ return JSON.parse(localStorage.getItem(LS))||{} }catch(e){ return {} } })();
-function norm(){ S.dn=S.dn||{}; S.miss=S.miss||{}; S.wr=S.wr||{}; S.pc=S.pc||{}; S.sk=S.sk||{days:[]}; S.sk.days=S.sk.days||[] }
+function norm(){ S.dn=S.dn||{}; S.miss=S.miss||{}; S.wr=S.wr||{}; S.pc=S.pc||{}; S.sv=S.sv||{}; S.sk=S.sk||{days:[]}; S.sk.days=S.sk.days||[] }
 norm();
 function byT(a={},b={}){ const o={...a}; for(const k in b){ const x=b[k], y=o[k]; if(!y||((x&&Math.max(x.t||0,x.c||0))>Math.max(y.t||0,y.c||0))) o[k]=x } return o }
-function merge(j){ if(!j) return; S.wq=byT(S.wq||{},j.wq||{}); S.dn=byT(S.dn,j.dn); S.miss=byT(S.miss,j.miss); S.wr=byT(S.wr,j.wr); S.pc=byT(S.pc,j.pc);
+function merge(j){ if(!j) return; S.wq=byT(S.wq||{},j.wq||{}); S.sv=byT(S.sv||{},j.sv||{}); S.dn=byT(S.dn,j.dn); S.miss=byT(S.miss,j.miss); S.wr=byT(S.wr,j.wr); S.pc=byT(S.pc,j.pc);
   S.sk.days=[...new Set([...(S.sk.days||[]),...((j.sk||{}).days||[])])].sort().slice(-400) }
 let pushT=null;
 function save(push=true){ try{ localStorage.setItem(LS,JSON.stringify(S)) }catch(e){} if(push){ clearTimeout(pushT); pushT=setTimeout(sync,600) } }
@@ -268,18 +269,31 @@ const setOf=(wk,di)=>wk.setSize?Math.floor(di/wk.setSize):0;
 const dkey=(wn,di)=>wn+"-"+(di+1);
 function missList(){ return Object.keys(S.miss).filter(w=>{ const m=S.miss[w]; return m&&m.n>0&&!((m.c||0)>=(m.t||0)) && GL[w] }) }
 function todayDone(){ const t=ymd(); return Object.values(S.dn).some(x=>x&&x.d===t) || !!(S.wq&&S.wq[t]) }
-/* 평일(2026-12-23~): Day를 가볍게(뜻 익히기·읽기·쓰기만) + 확인 2문제, 사탕 없음
-   주말: 이번 주에 한 Day 낱말로 복습 퀴즈 12문제(70%), 처음에 80% 이상이면 사탕 2개 */
+/* 평일(2026-12-25~): Day의 뜻 익히기·읽기·쓰기 + 예전 낱말 4개 따라 읽기 + 내 문장 1개. 퀴즈·점수 없음
+   일요일: 이번 주에 배우고 읽은 낱말로 퀴즈 10문제(70% 통과).
+   낱말별 복습 단계 S.sv[낱말]={n:단계, t:마지막으로 본 때, q:채점한 날} — 일요일에 맞히면 3→7→21→60일로 길어지고 틀리면 처음으로 */
 const WKS=()=>window.STUDY||null;
 const QTY=["fill","match","choose"];
 function weekWords(t){ const SW=WKS(); if(!SW) return []; const days=new Set(SW.weekDays(t));
   const keys=new Set(Object.keys(S.dn).filter(k=>S.dn[k]&&days.has(S.dn[k].d)));
-  return Object.keys(GL).filter(w=>keys.has(dkey(GL[w].c,GL[w].di))) }
+  return Object.keys(GL).filter(w=>!GL[w].blank&&(S.sv[w]||GL[w].hz||GL[w].k==="글 속 낱말")&&keys.has(dkey(GL[w].c,GL[w].di))) }   // 평일에 실제로 읽고 익힌 낱말만
 function chooseQ(ws){ const pool=Object.keys(GL);
   return ws.map(w=>{ const g=GL[w], same=pool.filter(x=>x!==w&&GL[x].k===g.k), other=pool.filter(x=>x!==w);
     return [g.m,w].concat(shuffle(same.length>=3?same:other).slice(0,3)) }) }
+const SVG_=[3,7,21,60];
+function svOf(w){ const v=S.sv[w]; if(v) return v; const d=S.dn[dkey(GL[w].c,GL[w].di)]; return {n:0,t:d?d.t||0:0} }
+function svSee(w){ const v=svOf(w); S.sv[w]={...v,t:Date.now()} }
+function svMark(w,ok){ if(!GL[w]) return; const v=svOf(w), t=ymd(); if(ok&&v.q===t) return; S.sv[w]={n:ok?Math.min(4,(v.n||0)+1):0,t:Date.now(),q:t} }
+/* 평일에 따라 읽을 예전 낱말: 틀렸던 낱말 → 지난번에 배운 낱말 2개 → 복습할 때가 된 낱말 */
+function pracWords(n){ const t=ymd(), lw=w=>{ const d=S.dn[dkey(GL[w].c,GL[w].di)]; return d&&d.d };
+  const L=Object.keys(GL).filter(w=>!GL[w].blank&&lw(w)&&lw(w)<t&&ymd(svOf(w).t)<t), ld=L.map(lw).sort().pop();
+  const late=w=>(Date.now()-svOf(w).t)/864e5-(SVG_[svOf(w).n]||9999);
+  const mw=missList().filter(w=>L.includes(w)&&(Date.now()-svOf(w).t)/864e5>=2).slice(0,2);
+  return [...new Set([...mw,...shuffle(L.filter(w=>lw(w)===ld)).slice(0,2),...L.filter(w=>late(w)>=0).sort((a,b)=>late(b)-late(a))])].slice(0,n) }
+function quizWords(){ const days=new Set(WKS()?WKS().weekDays(ymd()):[]), a=shuffle(weekWords(ymd())), b=shuffle(Object.keys(S.sv).filter(w=>GL[w]&&!a.includes(w)&&days.has(ymd(S.sv[w].t))));
+  return [...a.slice(0,7),...b.slice(0,3),...a.slice(7),...b.slice(3)].slice(0,10) }
 function startWeekQuiz(){
-  const ws=shuffle(weekWords(ymd())).slice(0,8); if(!ws.length) return;
+  const ws=shuffle(quizWords()); if(!ws.length) return;
   R={wk:curWk(),di:-1,d:{t:"일요일 복습"},steps:[{ty:"choose",t:"일요일 복습 퀴즈",rev:1,tip:"이번 주에 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(ws)}],si:0,ok:0,tot:0,missed:new Set(),fixed:new Set(),wkq:1};
   $("ms").hidden=false; document.body.style.overflow="hidden"; step();
 }
@@ -349,11 +363,11 @@ function render(){
   else{ $("hDots").className="dots"; $("hDots").innerHTML=wk.days.map((d,i)=>'<span class="'+(doneN(i)?'ok':'')+'">Day '+(i+1)+(doneN(i)?' ✓':'')+'</span>').join("") }
   // 오늘의 미션
   let h="";
-  const SW=WKS(), wkw=SW&&SW.weekend()?weekWords(ymd()):[];
+  const SW=WKS(), wkw=SW&&SW.weekend()?weekWords(ymd()):[], qn_=wkw.length?quizWords().length:0;
   if(wkw.length){   // 일요일 복습 퀴즈
     const r=S.wq&&S.wq[ymd()];
-    h='<h3>📝 일요일 복습 퀴즈'+(r?'<span class="stamp">완료 ✓</span>':'<small>'+Math.min(8,wkw.length)+'문제</small>')+'</h3>'+
-      UI.steps([{t:'이번 주 낱말 복습 퀴즈 '+Math.min(8,wkw.length)+'문제',s:'이번 주에 배운 낱말 '+wkw.length+'개에서 나와요',ok:!!r}])+
+    h='<h3>📝 일요일 복습 퀴즈'+(r?'<span class="stamp">완료 ✓</span>':'<small>'+qn_+'문제</small>')+'</h3>'+
+      UI.steps([{t:'이번 주 낱말 복습 퀴즈 '+qn_+'문제',s:'이번 주에 배운 낱말 '+wkw.length+'개에서 나와요',ok:!!r}])+
       UI.note('처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1'+(r?' · 처음에 '+r.pct+'% 맞혔어요':''))+
       '<button class="go'+(r?' sub':'')+'" data-act="wkq">'+(r?'한 번 더 풀기':'복습 퀴즈 시작 ▶')+'</button>';
   }
@@ -364,7 +378,7 @@ function render(){
     const d=wk.days[nd];
     h='<h3>🎯 오늘의 미션'+(done?'<span class="stamp">완료 ✓</span>':'<small>'+(wk.setSize?(setOf(wk,nd)+1)+'세트 · ':'')+'Day '+(nd+1)+' / '+wk.days.length+'</small>')+'</h3>'+
       UI.steps([{t:d.icon+' Day '+(nd+1)+' · '+esc(d.t),s:esc(d.sub)+' — '+esc(d.goal),ok:done}])+
-      UI.bar(done?100:0)+UI.note(SW&&SW.weekday()&&!done?'평일은 뜻 익히기·읽기만 가볍게! 퀴즈와 사탕은 일요일 복습 때 🍬':'')+
+      UI.bar(done?100:0)+UI.note(SW&&SW.weekday()&&!done?'평일은 읽고 쓰기! 퀴즈와 사탕은 일요일에 🍬':'')+
       (done?'<p class="tip"><b>오늘 몫은 끝났어요!</b> 다음 Day는 내일 해도 되고, 지금 미리 해도 돼요.</p><button class="go sub" data-day="'+nd+'">Day '+(nd+1)+' 미리 하기</button>'
            :'<button class="go" data-day="'+nd+'">Day '+(nd+1)+' 시작하기 ▶</button>');
   }
@@ -430,16 +444,18 @@ function startDay(di){
   const wk=curWk(), d=wk.days[di];
   let steps=d.steps.slice(), wdLight=false;
   const SW=WKS();
-  if(SW&&SW.weekday()&&!todayDone()){   // 평일: 퀴즈 단계는 주말로 미루고, 확인 2문제만
+  if(SW&&SW.weekday()){   // 평일: 퀴즈 단계는 일요일로 미루고, 읽고 쓰는 연습만
     const mine=[]; steps.forEach(st=>{ if(st.ty==="learn") st.cards.forEach(c=>mine.push(c.w)); if(st.ty==="match") st.pairs.forEach(pr=>mine.push(pr[0])) });
-    const pk=Object.keys(S.dn).filter(k=>S.dn[k]&&S.dn[k].d&&S.dn[k].d<ymd()), y=pk.map(k=>S.dn[k].d).sort().pop(), ykeys=new Set(pk.filter(k=>S.dn[k].d===y));
-    const okeys=new Set(SW.old(pk.filter(k=>!ykeys.has(k)).map(k=>({id:k,d:S.dn[k].d})),2)), ow=shuffle(Object.keys(GL).filter(w=>okeys.has(dkey(GL[w].c,GL[w].di)))).slice(0,2);
-    let qw=Object.keys(GL).filter(w=>ykeys.has(dkey(GL[w].c,GL[w].di))); if(!qw.length) qw=mine.filter(w=>GL[w]);
-    steps=steps.filter(st=>!QTY.includes(st.ty));
-    if(qw.length) steps.push({ty:"choose",t:"확인 "+(Math.min(2,qw.length)+ow.length)+"문제",rev:1,tip:ykeys.size?"지난번에 배운 낱말이에요. 뜻에 맞는 낱말을 골라요":"오늘 배운 낱말이에요. 뜻에 맞는 낱말을 골라요",q:chooseQ(shuffle(qw).slice(0,2).concat(ow))});
+    const hasLearn=steps.some(st=>st.ty==="learn"); steps=steps.filter(st=>!QTY.includes(st.ty));
+    const rd=hasLearn?[]:mine.filter(w=>GL[w]).slice(0,4);   // 짝 맞추기만 있던 날은 오늘 낱말을 따라 읽으며 익힌다
+    if(rd.length) steps.unshift({ty:"sayw",t:"오늘 낱말 따라 읽기",tip:"듣고 소리 내어 읽으며 뜻을 익혀요",words:rd});
+    const old=pracWords(4);
+    if(old.length) steps.push({ty:"sayw",t:"예전 낱말 따라 읽기",tip:"뜻을 떠올리면서 소리 내어 읽어요",words:old,old:1});
+    const cand=[...new Set(mine)].filter(w=>GL[w]&&!GL[w].blank).slice(0,6);
+    if(cand.length&&!steps.some(st=>["write","explain","ask","prompt"].includes(st.ty))) steps.push({ty:"write",t:"내 문장 1개 쓰기",tip:"오늘 낱말 하나로 내 문장을 만들어요",n:1,words:cand});
     wdLight=true;
   }
-  const ml=missList().filter(w=>{ const m=S.miss[w]; return ymd(m.t)<ymd() });
+  const ml=wdLight?[]:missList().filter(w=>{ const m=S.miss[w]; return ymd(m.t)<ymd() });
   if(ml.length) steps=[{ty:"warm",t:"시작 전에 30초 복습",tip:"어제까지 틀린 낱말을 소리 내어 읽어 봐요",words:ml.slice(0,8)}].concat(steps);
   R={wk,di,d,steps,si:0,ok:0,tot:0,missed:new Set(),fixed:new Set(),wd:wdLight};
   $("ms").hidden=false; document.body.style.overflow="hidden"; step();
@@ -453,11 +469,11 @@ function startReview(){
   $("ms").hidden=false; document.body.style.overflow="hidden"; step();
 }
 $("mX").onclick=()=>{ if(R&&R.si>0&&R.si<R.steps.length&&!confirm("그만할까요? 지금까지 한 것은 저장되지 않아요.")) return; closeMs() };
-function closeMs(){ try{ AU.pause() }catch(e){} $("ms").hidden=true; document.body.style.overflow=""; R=null; render() }
+function closeMs(){ DRILL.stop(); try{ AU.pause() }catch(e){} $("ms").hidden=true; document.body.style.overflow=""; R=null; render() }
 function prog(){ $("mProg").innerHTML=R.steps.map((s,i)=>'<i class="'+(i<R.si?'on':(i===R.si?'now':''))+'"></i>').join("") }
 function head(s,extra){ return '<div class="cnt">'+(R.review?'다시 보기':(R.wk.setSize?esc(R.wk.short)+' · ':'')+'Day '+(R.di+1)+' · '+esc(R.d.t))+'</div><div class="stepT">'+esc(s.t)+'</div><div class="stepTip">'+esc(s.tip||"")+(extra||"")+'</div>' }
 function next(){ R.si++; if(R.si>=R.steps.length) finish(); else step() }
-function step(){ prog(); $("ms").scrollTop=0; const s=R.steps[R.si]; ({warm,learn,fill,match,choose,write,explain,prompt,read,ask,family})[s.ty](s) }
+function step(){ prog(); $("ms").scrollTop=0; const s=R.steps[R.si]; ({warm,sayw,learn,fill,match,choose,write,explain,prompt,read,ask,family})[s.ty](s) }
 function miss(w){ if(!w) return; R.missed.add(w); const m=S.miss[w]||{n:0}; S.miss[w]={n:(m.n||0)+1,t:Date.now(),c:m.c||0} }
 function hit(w){ const m=S.miss[w]; if(m&&m.n) { m.c=Date.now(); } }
 
@@ -466,6 +482,19 @@ function warm(s){
   $("mb").innerHTML=head(s)+'<div class="box">'+s.words.map(w=>'<div class="wrow" style="display:flex;gap:10px;align-items:center"><span style="flex:1"><b style="font-size:19px">'+esc(w)+'</b><small style="font-size:14px;margin-top:2px">'+esc(GL[w].m)+'</small></span><button class="say" data-s="'+esc(w)+'">🔊</button></div>').join("")+
     '</div><button class="go" id="nx">다 읽었어요 ▶</button>';
   bindSay(); $("nx").onclick=next;
+}
+/* 따라 읽기: 낱말 → 예문. 예전 낱말은 뜻을 먼저 떠올려 보고 눌러서 확인 */
+const sayP=t=>new Promise(res=>{ let d=0; const fin=()=>{ if(d) return; d=1; AU.onended=null; res() }; say(t); AU.onended=fin; setTimeout(fin,2500+t.length*260) });
+function sayw(s){
+  let i=0; const my=R;
+  const draw=()=>{ const w=s.words[i], g=GL[w], e=EXD(w), ex=(e&&e[1])||g.ex||"";
+    $("mb").innerHTML=head(s,' · <span class="cnt">'+(i+1)+' / '+s.words.length+'</span>')+'<div class="box wc"><div class="w">'+esc(w)+'</div>'+
+      (s.old?'<button class="hidebtn" id="rv">뜻을 떠올렸어요 · 확인하기 👀</button>':'')+'<div id="mn"'+(s.old?' hidden':'')+'><div class="m">'+esc(g.m)+'</div>'+(ex?'<div class="ex">'+hlx(ex,w)+'</div>':'')+'</div><div id="dr"></div></div><button class="go" id="nx" hidden>'+(i<s.words.length-1?"다음 낱말 ▶":"다음 ▶")+'</button>';
+    const go=()=>DRILL.read($("dr"),{items:[w].concat(ex?[ex]:[]).map(t=>({t,play:()=>sayP(t)})),alive:()=>R===my&&!$("ms").hidden,done:()=>{ $("nx").hidden=false; $("nx").scrollIntoView({block:"nearest"}) }});
+    if(s.old) $("rv").onclick=()=>{ $("rv").remove(); $("mn").hidden=false; go() }; else go();
+    $("nx").onclick=()=>{ DRILL.stop(); try{ AU.pause() }catch(e){} svSee(w); save(); window.XTRA&&(XTRA.q("eo",true),XTRA.q("eo",true)); $("ms").scrollTop=0; if(i<s.words.length-1){ i++; draw() } else next() };
+  };
+  draw();
 }
 function bindSay(){ Array.prototype.forEach.call($("mb").querySelectorAll("[data-s]"),b=>b.onclick=()=>say(b.dataset.s)) }
 
@@ -550,11 +579,11 @@ function choose(s){
     Array.prototype.forEach.call($("op").querySelectorAll("button"),b=>b.onclick=()=>{
       if(over) return;
       if(b.dataset.o===ans){ over=true; b.classList.add("ok"); if($("bk")) $("bk").classList.add("fill");
-        if(first){ R.ok++; hit(key); if(s.rt) R.fixed.add(key) } if(!s.rt) R.tot++; window.PLOG&&PLOG.q(first);
+        if(first){ R.ok++; hit(key); if(R.wkq) svMark(key,true); if(s.rt) R.fixed.add(key) } if(!s.rt) R.tot++; window.PLOG&&PLOG.q(first);
         $("fb").className="fb ok"; $("fb").textContent=first?"딩동댕! 👏":"맞았어요!";
         if(!s.def&&!s.rev) say(q[0].replace("___",ans)); else say(s.rev?ans:q[0]+". "+ans);
         setTimeout(()=>{ if(i<s.q.length-1&&!(s.rt&&R.ok>=Math.ceil(R.tot*0.7))){ i++; draw() } else next() },1500);
-      }else{ b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); if(first){ first=false; miss(key) }
+      }else{ b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); if(first){ first=false; miss(key); if(R.wkq) svMark(key,false) }
         $("fb").className="fb no"; $("fb").textContent="다시 골라 봐요!" }
     });
   };
@@ -606,7 +635,7 @@ function write(s){
   const one=()=>{ const cnt=' · <span class="cnt">'+(i+1)+' / '+s.n+'</span>';
     selfCheck(s,{key:dkey(R.wk.n,R.di)+"-"+R.si+"-"+i, cnt, model:null,
       words:v=>[v.w], rec:v=>({w:v.w,q:"내 문장 · "+v.w,txt:v.txt}),
-      done:()=>{ i<s.n-1?(i++,one()):next() },
+      done:()=>{ window.XTRA&&(XTRA.q("eo",true),XTRA.q("eo",true)); i<s.n-1?(i++,one()):next() },
       form:(prev,submit)=>{ let w=prev?prev.w:null;
         $("mb").innerHTML=head(s,cnt)+
           '<div class="box"><div class="tip" style="margin:0 0 6px"><b>① 낱말 고르기</b></div><div class="opts" id="op">'+s.words.map(x=>'<button data-w="'+esc(x)+'" class="'+(x===w?'ok':picked.includes(x)?'used':'')+'">'+esc(x)+'</button>').join("")+'</div>'+
@@ -757,8 +786,8 @@ function finish(){
   save();
   $("mb").innerHTML='<div class="fin"><div class="big">'+(sc>=90?'🏆':(sc>=70?'🌟':'💪'))+'</div><h2>'+msg+'</h2>'+
     (R.tot?'<div class="sc">맞힌 문제 '+Math.min(R.ok,R.tot)+' / '+R.tot+'</div>':'')+
-    (missed.length?'<div class="box" style="text-align:left"><b>다시 볼 낱말</b><div class="chips">'+missed.map(w=>'<span class="miss">'+esc(w)+'</span>').join("")+'</div><p class="tip">틀린 낱말은 내일 시작할 때 30초만 다시 읽어요. 홈의 ‘다시 보기 퀴즈’로 맞히면 사라져요.</p></div>'
-      :'<p class="tip" style="font-size:16px">틀린 낱말 없이 다 맞혔어요! 정말 멋져요 👏</p>')+
+    (missed.length?'<div class="box" style="text-align:left"><b>다시 볼 낱말</b><div class="chips">'+missed.map(w=>'<span class="miss">'+esc(w)+'</span>').join("")+'</div><p class="tip">틀린 낱말은 다음 어휘 공부 때 먼저 다시 읽어요. 홈의 ‘다시 보기 퀴즈’로 맞히면 사라져요.</p></div>'
+      :'<p class="tip" style="font-size:16px">'+(R.tot?'틀린 낱말 없이 다 맞혔어요! 정말 멋져요 👏':'오늘 낱말을 소리 내어 읽고 문장도 썼어요 👏')+'</p>')+
     '<button class="go" id="nx">홈으로</button></div>';
   $("nx").onclick=closeMs;
 }

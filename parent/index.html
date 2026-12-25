@@ -159,7 +159,7 @@ function subjDay(s,X,d){
   else if(s==="eo"&&x.dn){ x.dn.forEach(a=>{ o.q+=a.tot||0; o.ok+=Math.min(a.ok||0,a.tot||0) }) }
   const L=[];
   if(s==="math"&&x.log) L.push("푼 문제 <b>"+x.log.s+"</b>개 · 힌트 없이 한 번에 맞힘 <b>"+x.log.r+"</b>개"+(x.log.c?" · ⭐ 정복 "+x.log.c+"개":""));
-  if(s==="eng"){ if(x.dy) L.push("오늘의 미션: 새 단어 "+x.dy.nw+" · 퀴즈 "+(x.dy.qn?x.dy.qok+"/"+x.dy.qn+" 맞힘":x.dy.qz+"개")+" · 철자 "+x.dy.sp+(x.dy.rv?" · 복습 "+x.dy.rv:""));
+  if(s==="eng"){ if(x.dy) L.push("오늘의 미션: 새 단어 "+x.dy.nw+(x.dy.qn?" · 퀴즈 "+x.dy.qok+"/"+x.dy.qn+" 맞힘":" · 예전 단어 써 보기·따라 읽기 "+x.dy.qz+"개")+" · 철자 "+x.dy.sp+(x.dy.rv?" · 복습 "+x.dy.rv:""));
     if(x.rv) L.push("퀴즈로 다시 본 단어 <b>"+x.rv+"</b>개") }
   if(s==="zh"&&x.st){ if(x.st.n) L.push("따라 읽은 문장 <b>"+x.st.n+"</b>개"+(d>="2026-12-19"?" (문장마다 3번씩)":"")+(x.st.rated?" · 수아 별점 평균 "+(x.st.sum/x.st.rated).toFixed(1)+"점":""));
     if(x.st.mom&&x.st.mom.length) L.push("엄마 평가 "+x.st.mom.length+"문장 · 평균 "+(x.st.mom.reduce((a,b)=>a+b,0)/x.st.mom.length).toFixed(1)+"점") }

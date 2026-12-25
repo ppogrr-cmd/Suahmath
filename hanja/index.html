@@ -267,15 +267,31 @@ const inLv=(h,g)=>h[6]>=(g||S.goal);                 // g급까지의 한자 (8�
 const lvChars=g=>H.filter(h=>inLv(h,g));
 const lvOf=c=>(HM[c]||[])[6];
 const lv=c=>{ const k=S.kn[c]; return !k?0:(k.s>=3?2:1) };
-function touch(c,ok){ const k=S.kn[c]||{s:0}; k.s=ok?Math.min(5,(k.s||0)+1):Math.max(1,(k.s||0)-2); k.t=Date.now(); S.kn[c]=k; }
+/* 단계(s)는 퀴즈 결과로만, 하루에 한 번만 올린다 (q: 마지막으로 채점한 날). 평일 써 보기는 본 날짜(t)만 새로 적는다 */
+function touch(c,ok){ const k=S.kn[c]||{s:0}; k.s=ok?(k.q===ymd()?k.s||1:Math.min(5,(k.s||0)+1)):Math.max(1,(k.s||0)-2); k.q=ymd(); k.t=Date.now(); S.kn[c]=k; }
 const wordsFor=set=>W.filter(w=>[...w[0]].every(ch=>set.has(ch)));
 
 /* ===== 오늘의 미션 ===== */
-/* 평일(2026-12-23~): 새 한자 3자 + 어제 한자 2문제(통과 기준 없음, 사탕 없음)
-   주말: 이번 주에 배운 한자로 복습 퀴즈 10문제(70%), 처음에 80% 이상이면 사탕 2개 */
+/* 평일(2026-12-25~): 새 한자 3자 + 예전 한자 4자를 뜻·소리만 보고 써 보기. 퀴즈·점수 없음
+   일요일: 이번 주에 배우고 써 본 한자로 퀴즈 10문제(3문제는 직접 쓰기, 70% 통과).
+   맞히면 단계가 올라 더 나중에 다시 나오고, 틀리면 내려가 다음 평일 써 보기에 먼저 나온다 */
 const WK=()=>window.STUDY||null;
 function weekChars(t){ const W=WK(); if(!W) return []; const days=new Set(W.weekDays(t)); return Object.keys(S.kn).filter(c=>HM[c]&&S.kn[c].t&&days.has(ymd(new Date(S.kn[c].t)))) }
 /* rc: 가장 최근에 공부한 날의 한자 · ol: 마지막으로 본 지 단계별 간격(1·3·7·21·60일)이 지난 한자(오래 밀린 것 먼저) */
+const canW=c=>HM[c]&&(window.HJS||{})[c];
+function pracItems(n,skip){ const t=ymd(), {rc}=recentOld(skip), G=[1,1,3,7,21,60], L=Object.keys(S.kn).filter(c=>canW(c)&&S.kn[c].t&&!(skip||[]).includes(c)&&ymd(new Date(S.kn[c].t))<t&&!rc.includes(c));
+  const late=c=>(Date.now()-S.kn[c].t)/864e5-(G[S.kn[c].s||0]||60);
+  const cs=[...rc.filter(canW),...L.sort((a,b)=>late(b)-late(a))].slice(0,n);
+  if(!cs.length) cs.push(...(skip||[]).filter(canW).slice(0,n));   // 처음 하는 날은 오늘 배운 한자
+  return cs.map(c=>({k:"q",pr:1,q:qWrite(HM[c])})) }
+/* 일요일 퀴즈 10문제: 쓰기 3 · 훈음 3 · 한자어 읽기 2 · 한자 찾기 2 */
+function weekQuiz(focus){ const L=learned(), set=new Set(L.map(h=>h[0])), ws=shuffle(wordsFor(set));
+  const weak=[...L].sort((a,b)=>((S.kn[a[0]].s||0)-(S.kn[b[0]].s||0))||Math.random()-.5).map(h=>h[0]);
+  const cs=[...new Set([...focus,...weak])].filter(c=>HM[c]).slice(0,10); if(!cs.length) return [];
+  const P=["h","w","c","r","w","h","r","w","c","h"];
+  return P.map((p,i)=>{ const c=cs[i%cs.length], h=HM[c];
+    if(p==="w"&&canW(c)) return qWrite(h); if(p==="c") return qChar(h);
+    if(p==="r"){ const w=ws.find(w=>w[0].includes(c)); if(w) return qWord(w) } return qHun(h) }) }
 function recentOld(skip){ const t=ymd(), D=c=>ymd(new Date(S.kn[c].t)), ks=Object.keys(S.kn).filter(c=>HM[c]&&S.kn[c].t&&D(c)<t&&!(skip||[]).includes(c));
   const ld=ks.map(D).sort().pop(), rc=shuffle(ks.filter(c=>D(c)===ld)).slice(0,2), G=[1,1,3,7,21,60];
   const late=c=>(Date.now()-S.kn[c].t)/864e5-(G[S.kn[c].s||0]||60);
@@ -283,7 +299,7 @@ function recentOld(skip){ const t=ymd(), D=c=>ymd(new Date(S.kn[c].t)), ks=Objec
 function rollDay(){
   const t=ymd(); if(S.dy&&S.dy.d===t) return S.dy;
   const W=WK(), wd=W&&W.weekday(t), we=W&&W.weekend(t);
-  if(we){ S.dy={d:t,news:[],step:0,stamp:false,wk:1,wkc:shuffle(weekChars(t)).slice(0,6)}; save(); return S.dy; }
+  if(we){ S.dy={d:t,news:[],step:0,stamp:false,wk:1,wkc:shuffle(weekChars(t)).slice(0,10)}; save(); return S.dy; }
   const fresh=H.filter(h=>inLv(h)&&!S.kn[h[0]]).slice(0,wd?3:5).map(h=>h[0]);
   S.dy={d:t,news:fresh,step:0,stamp:false,wd:wd?1:0}; save(); return S.dy;
 }
@@ -411,10 +427,10 @@ function qHTML(q,label){
   const o=(q.opts||[]).map(x=>{ let c=""; if(M.pick!=null){ if(x===q.ans) c="ok"; else if(x===M.pick) c="no"; }
     return `<button class="${c}" data-pick="${esc(x)}">${q.hz?`<span class="hz">${x}</span>`:esc(x)}</button>` }).join("");
   if(q.write) return `<span class="chip qz">${label} · ${q.t}</span>
-  <div class="mdo">뜻과 소리에 맞는 한자를 직접 써요</div>
+  <div class="mdo">${M.items[M.i].trace&&M.pick==null?"본을 보고 천천히 따라 써요":"뜻과 소리에 맞는 한자를 직접 써요"}</div>
   <div class="big"><div class="hun" style="font-size:34px">${esc(q.ask)}</div>${q.sub?`<div class="tip" style="margin-top:6px">${esc(q.sub)}</div>`:""}</div>
   <div class="wr" id="qwr"></div>
-  <div class="padbar"><span id="qwMsg">${M.pick!=null?"":"1획부터 써 보세요"}</span><span style="flex:1"></span>${M.pick==null?`<button data-giveup>모르겠어요</button>`:""}</div>
+  <div class="padbar"><span id="qwMsg">${M.pick!=null?"":"1획부터 써 보세요"}</span><span style="flex:1"></span>${M.pick==null&&!M.items[M.i].trace?`<button data-giveup>${M.items[M.i].pr?"본 보고 쓰기":"모르겠어요"}</button>`:""}</div>
   ${M.pick!=null?`<div class="fb">${M.pick===q.ans?"⭕ 잘 썼어요! ":"❌ 이렇게 써요! "}${q.fb}</div><button class="go" data-next>${M.i+1<M.items.length?"다음 →":"끝내기"}</button>`:""}`;
   const askHTML=q.svg?q.svg:q.big?`<div class="hz g" style="font-size:${q.word?(q.ask.length>2?64:84):120}px">${q.ask}</div>`:`<div class="hun" style="font-size:36px">${esc(q.ask)}</div>`;
   return `<span class="chip qz">${label} · ${q.t}</span>
@@ -429,7 +445,7 @@ function draw(){
   if(M.items[M.i].rt&&M.base!=null&&M.right>=Math.ceil(M.base*0.7)){ M.items=M.items.slice(0,M.i); return finish(); }   // 다시 풀기에서 기준을 채우면 바로 완료
   const it=M.items[M.i];
   if(it.k==="new") mb.innerHTML=cardHTML(HM[it.c],`${M.i+1} / ${M.nNew}`);
-  else mb.innerHTML=qHTML(it.q, M.exam?`${M.i+1} / ${M.items.length}`:it.rt?`다시 도전 · ${Math.max(0,Math.ceil(M.base*0.7)-M.right)}개 더 맞히면 완료`:`퀴즈 ${M.i-M.nNew+1} / ${M.base!=null?M.base:M.items.length-M.nNew}`);
+  else mb.innerHTML=qHTML(it.q, it.pr?`써 보기 ${M.i-M.nNew+1} / ${M.items.length-M.nNew}`:M.exam?`${M.i+1} / ${M.items.length}`:it.rt?`다시 도전 · ${Math.max(0,Math.ceil(M.base*0.7)-M.right)}개 더 맞히면 완료`:`퀴즈 ${M.i-M.nNew+1} / ${M.base!=null?M.base:M.items.length-M.nNew}`);
   if(it.k==="new"){ setupWriter(it.c); if(!M.heard){ M.heard=1; setTimeout(()=>sayKo(hunum(HM[it.c])),250) } }
   if(it.k==="q"&&it.q.write) setupQWrite(it.q);
   mb.scrollTop=0; ms.scrollTop=0;
@@ -448,17 +464,20 @@ mb.addEventListener("click",e=>{
       if(M.mission){ S.dy.step=Math.max(S.dy.step||0,M.i+1); save(); }
       // 새 한자를 다 배우면 퀴즈를 만든다
       if(M.i+1===M.nNew){ const nw=M.items.slice(0,M.nNew).map(x=>x.c), W=WK();
-        let qs;
-        if(M.mission&&S.dy.wd){ const {rc,ol}=recentOld(nw); qs=quizFor(2,rc.length?rc:nw).concat(ol.length?quizFor(2,ol):[]) }   // 평일: 지난번 한자 2문제 + 까먹을 때쯤 된 예전 한자 2문제
-        else qs=quizFor(10,nw);
-        M.items=M.items.slice(0,M.nNew).concat(qs.map(q=>({k:"q",q}))); }
+        M.items=M.items.slice(0,M.nNew).concat(M.mission&&S.dy.wd?pracItems(4,nw):quizFor(10,nw).map(q=>({k:"q",q}))); }
     }
     M.i++; M.pick=null; draw();
   }
 });
 function answer(v){
   {
-    const it=M.items[M.i], q=it.q; M.pick=v; const ok=M.pick===q.ans;
+    const it=M.items[M.i], q=it.q;
+    if(it.pr){   // 평일 써 보기: 못 쓰면 본을 보고 한 번 더. 채점하지 않고 본 날짜만 남긴다
+      if(v!==q.ans&&!it.trace){ it.trace=1; it.miss=1; return draw(); }
+      M.pick=q.ans; M.right++; if(S.kn[q.c]){ S.kn[q.c].t=Date.now(); save(); }
+      window.XTRA&&(XTRA.q("hj",true),XTRA.q("hj",true)); sayKo(hunum(HM[q.c])); return draw();
+    }
+    M.pick=v; const ok=M.pick===q.ans;
     if(ok) M.right++; else M.wrong.push(q); if(!M.exam) window.PLOG&&PLOG.q(ok);
     if(!M.exam){ (q.cs||[q.c]).forEach(c=>{ if(S.kn[c]) touch(c,ok) }); }
     if(q.t!=="한자어 읽기"&&!M.exam) sayKo(HM[q.c]?hunum(HM[q.c]):"");
@@ -496,7 +515,7 @@ function finish(){
     const all=learned().length;
     const wkc=M.mission&&S.dy&&S.dy.wk, wdc=M.mission&&S.dy&&S.dy.wd;
     mb.innerHTML=`<div class="end"><div class="em">🎉</div><h2>${wkc?"일요일 복습 완료!":"오늘 미션 완료!"}</h2>${M.mission&&S.dy&&S.dy.pct!=null?`<p style="color:#c2255c;font-weight:800">처음에 ${S.dy.pct}% 맞혔어요 · 사탕 +${S.dy.pct>=80?2:1} 🍬</p>`:wdc?`<p style="color:#868e96;font-weight:700">사탕은 일요일 복습 퀴즈 때 받아요 🍬</p>`:""}
-      <p>퀴즈 <b>${M.right} / ${M.base!=null?M.base:M.items.length-M.nNew}</b> 맞았어요.<br>${LVN[S.goal]} 한자 <b>${lvChars().filter(h=>S.kn[h[0]]).length} / ${lvChars().length}</b>자${lvChars().every(h=>S.kn[h[0]])?" — 다 배웠어요! 모의시험으로 실력을 확인해 봐요":""}</p>
+      <p>${M.items.some(x=>x.pr)?`예전 한자 <b>${M.items.filter(x=>x.pr).length}자</b>를 써 봤어요.`:`퀴즈 <b>${M.right} / ${M.base!=null?M.base:M.items.length-M.nNew}</b> 맞았어요.`}<br>${LVN[S.goal]} 한자 <b>${lvChars().filter(h=>S.kn[h[0]]).length} / ${lvChars().length}</b>자${lvChars().every(h=>S.kn[h[0]])?" — 다 배웠어요! 모의시험으로 실력을 확인해 봐요":""}</p>
       <button class="go" id="endOk">좋아요 👍</button></div>`;
   }
   document.getElementById("endOk").onclick=close;
@@ -508,8 +527,8 @@ let HW=null;
 let QW=null;
 function setupQWrite(q){
   const el=document.getElementById("qwr"); QW=null; if(!el||!window.HanziWriter||!(window.HJS||{})[q.c]) return;
-  const w=Math.round(el.getBoundingClientRect().width)||280, done=M.pick!=null;
-  QW=HanziWriter.create(el,q.c,{width:w,height:w,padding:Math.round(w*.08),showOutline:done,showCharacter:done,
+  const w=Math.round(el.getBoundingClientRect().width)||280, done=M.pick!=null, tr=!!M.items[M.i].trace;
+  QW=HanziWriter.create(el,q.c,{width:w,height:w,padding:Math.round(w*.08),showOutline:done||tr,showCharacter:done,
     strokeColor:"#1f2a4d",outlineColor:"#e3ddf7",drawingColor:"#5435b8",drawingWidth:Math.max(14,w/18),highlightColor:"#f59f00",
     strokeAnimationSpeed:1.2,delayBetweenStrokes:200,charDataLoader:(ch,ok)=>ok(HJS[ch])});
   if(done){ if(M.pick!==q.ans) QW.animateCharacter(); return; }
@@ -517,7 +536,7 @@ function setupQWrite(q){
   QW.quiz({showHintAfterMisses:3,leniency:1.2,
     onCorrectStroke:d=>{ if(msg) msg.textContent=`${d.strokeNum+1} / ${n}획 ✓` },
     onMistake:d=>{ if(msg) msg.textContent=d.totalMistakes>lim?"조금 어려웠지? 끝까지 써 보자":"다시 생각해 봐요 ✍️" },
-    onComplete:d=>{ if(QW!==me||M.pick!=null) return; setTimeout(()=>answer(d.totalMistakes<=lim?q.ans:"?"),500) }});
+    onComplete:d=>{ if(QW!==me||M.pick!=null) return; setTimeout(()=>{ if(QW===me) answer(tr||d.totalMistakes<=lim?q.ans:"?") },500) }});
 }
 const WR_N=3;   // 한 글자를 3번 써 본다
 let wrRound=0;
@@ -550,13 +569,14 @@ function startWQuiz(fresh){
 document.getElementById("goBtn").onclick=()=>{
   const d=rollDay();
   if(d.stamp){ // 오늘 미션을 끝냈으면 복습 퀴즈만 한 번 더
+    if(d.wd){ const it=pracItems(6,[]); if(it.length) return open({items:it,i:0,nNew:0,right:0,wrong:[],pick:null}); }
     const qs=quizFor(10); if(!qs.length) return;
     return open({items:qs.map(q=>({k:"q",q})),i:0,nNew:0,right:0,wrong:[],pick:null});
   }
   const startNew=d.news.slice(Math.min(d.step||0,d.news.length));
   const items=startNew.map(c=>({k:"new",c}));
   const m={items,i:0,nNew:items.length,right:0,wrong:[],pick:null,mission:true};
-  if(!items.length) m.items=quizFor(d.wk?8:d.wd?5:10,d.wkc||[]).map(q=>({k:"q",q}));
+  if(!items.length) m.items=d.wd?pracItems(4,d.news):(d.wk?weekQuiz(d.wkc||[]):quizFor(10)).map(q=>({k:"q",q}));
   open(m);
 };
 document.getElementById("goRe").onclick=()=>{
@@ -594,11 +614,11 @@ function render(){
   const nn=d?d.news.length:(weN?0:Math.min(wdN?3:5,left)), s1=d?Math.min(d.step||0,d.news.length):0;
   const qtypes=g<7?"쓰기 · 훈음 · 독음 · 상대어 · 필순":g<8?"훈음 · 독음 · 상대어 · 뜻풀이 · 필순":"훈음 · 한자 찾기 · 한자어 읽기 · 필순";
   const ST=!!(d&&d.stamp), N1=!!(d&&s1>=d.news.length);
-  const stp=weN?[{t:"이번 주 한자 복습 퀴즈 8문제",s:"이번 주에 배운 한자와 약한 한자가 나와요",ok:ST}]:
-    nn?[{t:`새 한자 ${nn}자`,s:d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기",ok:N1},{t:wdN?"지난 한자 확인":"복습 퀴즈 10문제",s:wdN?"가볍게 확인":qtypes,ok:ST}]:
+  const stp=weN?[{t:"이번 주 한자 복습 퀴즈 10문제",s:"이번 주에 배운 한자와 약한 한자가 나와요",ok:ST}]:
+    nn?[{t:`새 한자 ${nn}자`,s:d?d.news.join(" "):"보고 · 듣고 · 따라 쓰기",ok:N1},{t:wdN?"예전 한자 4자 써 보기":"복습 퀴즈 10문제",s:wdN?"뜻과 소리만 보고 직접 쓰기":qtypes,ok:ST}]:
     [{t:`${LVN[g]} ${cs.length}자 다 배웠어요!`,s:g>6?"위에서 다음 급수를 골라요":"복습 퀴즈로 다지기",ok:ST},{t:"복습 퀴즈 10문제",s:"약한 한자 먼저 나와요",ok:ST}];
   document.getElementById("steps").innerHTML=UI.steps(stp)+UI.bar(ST?100:N1?50:0)+
-    UI.note(weN?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":wdN&&!ST?"평일은 가볍게! 사탕은 일요일 복습 퀴즈 때 받아요 🍬":"");
+    UI.note(weN?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":wdN&&!ST?"평일은 쓰기 연습! 퀴즈와 사탕은 일요일에 🍬":"");
   const b=document.getElementById("goBtn");
   b.textContent=d&&d.stamp?"✓ 오늘 완료 — 한 번 더 복습하기":(d&&d.step?"이어서 하기":"오늘 미션 시작");
   b.className="go"+(d&&d.stamp?" done":"");

@@ -12,6 +12,7 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
+<script src="/drill.js?v=1"></script>
 <script src="/voca/sko.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -4417,6 +4418,7 @@ let srs = (()=>{ try{ return JSON.parse(store.get("srs")||"{}"); }catch(e){ retu
 const saveSrs = ()=> store.set("srs", JSON.stringify(srs));
 function schedule(id, ok){
   const cur = srs[id];
+  if(ok && cur && cur.t && ymd(new Date(cur.t))===ymd()) return;   // 간격은 하루에 한 번만 늘린다 (틀린 날 다시 맞혀도 그대로)
   const n = ok ? Math.min((cur ? cur.n : -1)+1, SRS.length-1) : 0;
   /* t = 고친 시각. 기기끼리 합칠 때 늘 '가장 최근에 푼 쪽'을 남긴다.
      (단계 숫자만 비교하면 틀려서 간격이 짧아진 기록이 밀려난다)
@@ -4540,20 +4542,40 @@ const saveSpoken = ()=> store.set("spoken", JSON.stringify(spoken));
 const FOCUS={from:"2026-12-01", to:"2026-12-02", pre:"cw-"};
 const focusOn=()=>{ const t=ymd(); return t>=FOCUS.from && t<=FOCUS.to; };
 const isFocus=d=>d.id.startsWith(FOCUS.pre);
-/* 평일(2026-12-23~): 새 단어 5개 + 어제 단어 퀴즈 3개, 통과 기준·사탕 없음
-   주말: 새 단어 없이 이번 주 단어 복습 퀴즈 12문제(70%), 처음에 80% 이상이면 사탕 2개 */
+/* 평일(2026-12-25~): 새 단어 5개(듣고 따라 읽기) + 예전 단어 5개 써 보기·따라 읽기. 퀴즈·점수 없음
+   일요일: 이번 주에 배우고 연습한 단어로 퀴즈 12문제(3문제는 직접 쓰기, 70% 통과).
+   복습 간격(srs)은 일요일 퀴즈 결과로만 바뀐다 — 맞히면 길어지고, 틀리면 다음 평일 연습에 먼저 나온다 */
 const WD=!!(window.STUDY&&STUDY.weekday()), WE=!!(window.STUDY&&STUDY.weekend());
-const QUIZ_N=5, G_NEW=focusOn()?20:WD?5:WE?0:10, G_QZ=WD?5:WE?8:7, G_SPK=0;   // 말하기는 검증이 어려워 미션에서 뺐다
+const QUIZ_N=5, G_NEW=focusOn()?20:WD?5:WE?0:10, G_QZ=WD?5:WE?12:7, G_SPK=0;   // 말하기는 검증이 어려워 미션에서 뺐다
 /* 그날그날 외운 새 단어 기록 — 평일 '어제 단어', 주말 '이번 주 단어' 퀴즈에 쓴다 */
 let wlog=(()=>{ try{ return JSON.parse(store.get("wlog")||"{}")||{}; }catch(e){ return {}; } })();
 function wlogAdd(id){ const t=ymd(); (wlog[t]=wlog[t]||[]).includes(id)||wlog[t].push(id);
   const keep=Object.keys(wlog).sort().slice(-21), o={}; keep.forEach(k=>o[k]=wlog[k]); wlog=o; store.set("wlog",JSON.stringify(wlog)); }
-function priWords(){   // 퀴즈에 먼저 낼 단어
-  if(!window.STUDY) return [];
-  if(WD){ const ld=Object.keys(wlog).filter(d=>d<ymd()&&(wlog[d]||[]).length).sort().pop();   // 지난번 공부한 날 단어 3개, 나머지 2개는 복습할 때가 된 단어
-    return shuffle((wlog[ld]||[]).map(id=>WORDS.find(x=>x.id===id)).filter(d=>d&&stageOf(d.id)>=2)).slice(0,Math.max(0,3-(daily.qz||0))); }
-  const days=WE?STUDY.weekDays(ymd()):[];
-  return [...new Set(days.flatMap(d=>wlog[d]||[]))].map(id=>WORDS.find(x=>x.id===id)).filter(d=>d&&stageOf(d.id)>=2);
+/* 평일에 써 보거나 따라 읽은 예전 단어 — 며칠은 다시 안 나오게, 일요일 퀴즈에는 나오게 */
+let wprac=(()=>{ try{ return JSON.parse(store.get("wprac")||"{}")||{}; }catch(e){ return {}; } })();
+function wpracAdd(id){ const t=ymd(); (wprac[t]=wprac[t]||[]).includes(id)||wprac[t].push(id);
+  const o={}; Object.keys(wprac).sort().slice(-21).forEach(k=>o[k]=wprac[k]); wprac=o; store.set("wprac",JSON.stringify(wprac)); }
+const wById=id=>WORDS.find(x=>x.id===id);
+function priWords(){   // 일요일 퀴즈에 먼저 낼 단어: 이번 주 새 단어 8 + 연습한 예전 단어 4, 모자라면 서로 채운다
+  if(!window.STUDY||!WE) return [];
+  const days=STUDY.weekDays(ymd()), get=L=>shuffle([...new Set(days.flatMap(d=>L[d]||[]))].map(wById).filter(d=>d&&stageOf(d.id)>=2));
+  const a=get(wlog), b=get(wprac).filter(d=>!a.includes(d));
+  return [...a.slice(0,8),...b.slice(0,4),...a.slice(8),...b.slice(4)];
+}
+/* 평일 연습 단어: 지난번에 배운 단어 2개 + 복습할 때가 된 단어(일요일에 틀린 것 먼저). 최근 3일 안에 연습한 단어는 뺀다 */
+function vPracWord(idx){
+  let o=null; try{ o=JSON.parse(store.get("vprac")||"null"); }catch(e){}
+  if(!o||o.d!==ymd()) o={d:ymd(),ids:[]};
+  if(o.ids.length<=idx){
+    const cut=ymd(new Date(Date.now()-3*DAY)), rec=new Set(Object.keys(wprac).filter(d=>d>cut).flatMap(d=>wprac[d]));
+    const today=new Set([...daily.ids,...(vx?vx.ids:[])]), ok=d=>d&&stageOf(d.id)>=2&&!today.has(d.id)&&!o.ids.includes(d.id);
+    const ld=Object.keys(wlog).filter(d=>d<ymd()&&(wlog[d]||[]).length).sort().pop();
+    const lastW=o.ids.length?[]:shuffle((wlog[ld]||[]).map(wById).filter(ok)).slice(0,2);
+    const cand=[...lastW,...reviewQueue().filter(d=>ok(d)&&!rec.has(d.id)),...shuffle(WORDS.filter(d=>ok(d)&&!rec.has(d.id))),...shuffle(WORDS.filter(ok))];
+    for(const d of cand){ if(o.ids.length>=idx+G_QZ) break; if(!o.ids.includes(d.id)) o.ids.push(d.id); }
+    store.set("vprac",JSON.stringify(o));
+  }
+  return wById(o.ids[idx]);
 }
 const freshDaily = ()=>({d:ymd(), nw:0, qz:0, sp:0, stamp:false, ids:[], sids:[], rv:0, rg:10, rids:[], qn:0, qok:0, qbad:[]});
 /* 미션 통과 기준: 미션 안의 퀴즈(복습 칸 + 퀴즈 칸)를 70% 이상 맞혀야 완료.
@@ -4621,14 +4643,15 @@ function vQuizWord(idx){
     const used=new Set(o.ids), today=new Set([...daily.ids, ...(vx?vx.ids:[])]);
     const known=WORDS.filter(d=>stageOf(d.id)>=2 && !used.has(d.id));
     const due=new Set(dueWords().map(d=>d.id)), rdone=new Set(daily.rids||[]);
-    const pri=shuffle(priWords().filter(d=>!used.has(d.id)&&(WE||!today.has(d.id))));
+    const pri=priWords().filter(d=>!used.has(d.id));
     const cand=[...pri, ...(focusOn()? shuffle(known.filter(d=>isFocus(d) && !today.has(d.id))) : []),
                 ...reviewQueue().filter(d=>!used.has(d.id) && !today.has(d.id) && !rdone.has(d.id)),   // 틀린 단어 → 지금 교재 → 오래 밀린 단어
                 ...shuffle(known.filter(d=>due.has(d.id) && !today.has(d.id))),
                 ...shuffle(known.filter(d=>!due.has(d.id) && !today.has(d.id))),
                 ...shuffle(known.filter(d=>today.has(d.id))),
                 ...quizPool(G_QZ*2).filter(d=>!used.has(d.id))];
-    for(const d of cand){ if(o.ids.length>idx) break; if(!o.ids.includes(d.id)) o.ids.push(d.id); }
+    for(const d of cand){ if(o.ids.length>=(WE?Math.max(idx+1,G_QZ):idx+1)) break; if(!o.ids.includes(d.id)) o.ids.push(d.id); }
+    if(WE&&idx<G_QZ) o.ids=shuffle(o.ids.slice(0,G_QZ)).concat(o.ids.slice(G_QZ));
     store.set("vqids", JSON.stringify(o));
   }
   return WORDS.find(d=>d.id===o.ids[idx]);
@@ -4664,15 +4687,17 @@ async function azWarm(){
     }
   } finally { azWarming=false }
 }
-function closeVMis(){ vcTok++; rdTok++; stopVoice(); document.getElementById("vMis").hidden=true; document.body.style.overflow=""; vq=null; vx=null; vc=null; setMode("today"); }
+function closeVMis(){ DRILL.stop(); vcTok++; rdTok++; stopVoice(); document.getElementById("vMis").hidden=true; document.body.style.overflow=""; vq=null; vx=null; vc=null; setMode("today"); }
 function vQHTML(q, chip, last){
     const opts=q.opts.map(o=>{
       let c=q.en?"en":""; if(q.pick!=null){ if(o===q.ans) c+=" ok"; else if(o===q.pick) c+=" no"; }
       return `<button class="${c}" data-vm="pick" data-o="${esc(o)}">${esc(o)}</button>`; }).join("");
-    const TT={meaning:"뜻 고르기",word:"영어 고르기",listen:"듣고 고르기",blank:"빈칸 채우기"}[q.t];
+    const TT={meaning:"뜻 고르기",word:"영어 고르기",listen:"듣고 고르기",blank:"빈칸 채우기",spell:"직접 쓰기"}[q.t];
     const DO={meaning:"이 단어의 뜻을 골라 보세요",word:"이 뜻에 맞는 영어 단어를 골라 보세요",
-              listen:"소리를 듣고 뜻을 골라 보세요",blank:"빈칸에 들어갈 단어를 골라 보세요"}[q.t];
-    const card = q.t==="listen"
+              listen:"소리를 듣고 뜻을 골라 보세요",blank:"빈칸에 들어갈 단어를 골라 보세요",spell:"뜻을 보고 영어로 써 보세요"}[q.t];
+    const card = q.t==="spell"
+      ? `<div class="vm-card"><div class="vm-m big">${esc(q.d.m)}</div>${q.pick==null?`<div id="vcDrill"></div>`:`<div class="vm-tip">내가 쓴 단어: <b>${esc(q.pick)}</b></div>`}</div>`
+      : q.t==="listen"
       ? `<div class="vm-card"><button class="vm-play" data-vm="say" data-w="${esc(q.d.w)}">🔊</button><div class="vm-tip">눌러서 다시 듣기</div></div>`
       : q.t==="blank"
       ? `<div class="vm-card"><div class="vm-sent">${esc(q.ask).replace("____","<u>　　　　</u>")}</div>${q.sko?`<div class="vm-ko">${esc(q.sko)}</div>`:""}
@@ -4759,6 +4784,29 @@ async function karaoke(mk, rate, tok){
   timers.forEach(clearTimeout);
   if(tok===vcTok){ upto(ws.length-1); ws[ws.length-1].classList.remove("now"); }
 }
+/* 단어 → 예문 순서로 따라 읽기 */
+function vRead(host, d, alive, done){
+  const ts=[d.w]; if(d.s) ts.push(marksOf(d.s).plain);
+  DRILL.read(host,{items:ts.map(t=>({t,play:()=>speakP(t,1)})),alive,done});
+}
+/* 평일 예전 단어 연습: 써 보기와 따라 읽기를 번갈아 */
+function renderPrac(el, top){
+  const C=VC();
+  if(!vq){ const idx=(vx?vx.round*G_QZ:0)+C.qz, d=vPracWord(idx);
+    if(!d){ C.qz=G_QZ; if(!vx){ saveDaily(); checkStamp(); } return renderVMis(); }
+    vq={d,prac:1,w:C.qz%2===0&&d.w.length<=12,fin:0}; }
+  const q=vq, d=q.d, tok=++vcTok;
+  el.innerHTML=top+`<span class="vm-chip qz">예전 단어 ${C.qz+1} / ${G_QZ} · ${q.w?"✏️ 써 보기":"🎙️ 따라 읽기"}</span>
+    <div class="vm-do">${q.w?"뜻을 보고 영어로 써 봐요":"듣고 소리 내어 따라 읽어요"}</div>
+    <div class="vm-card">${q.w?`<div class="vm-m big">${esc(d.m)}</div>`:`<div class="vm-w">${esc(d.w)}</div><div class="vm-m">${esc(d.m)}</div>${d.s?`<div class="vm-s">${mark(d.s)}</div>`:""}`}
+      <div id="vcDrill"></div></div>
+    <div class="vm-btns" id="vcBtns" hidden><button class="main" data-vm="pracNext">다음 ▶</button></div>`;
+  const host=document.getElementById("vcDrill"), open=()=>{ const b=document.getElementById("vcBtns"); if(b){ b.hidden=false; b.scrollIntoView({block:"nearest"}); } };
+  if(q.w) DRILL.type(host,{word:d.w,say:()=>say(d.w),done:ok=>{
+    host.className="dr"; host.innerHTML=`<div class="vm-w" style="margin-top:6px">${esc(d.w)}</div><div class="dt" style="margin-top:8px">${ok?"한 번에 썼어요! 🌟":"끝까지 잘 썼어요! 👏"}</div>${d.s?`<div class="vm-s">${mark(d.s)}</div>`:""}`;
+    say(d.w); open(); }});
+  else vRead(host, d, ()=>tok===vcTok && !document.getElementById("vMis").hidden, open);
+}
 async function runCard(d, mk){
   const tok=++vcTok, alive=()=>tok===vcTok && !document.getElementById("vMis").hidden;
   const $=id=>document.getElementById(id);
@@ -4766,9 +4814,10 @@ async function runCard(d, mk){
   const lts=[...document.querySelectorAll(".vm-w.spell .lt")];
   const step=Math.max(70, Math.min(160, 1000/lts.length));
   const fill=async()=>{ for(const l of lts){ if(!alive()) return; l.classList.add("on"); await wait(step); } };
-  for(let r=0;r<3;r++){
+  const N1=WD?2:3, N2=WD?1:2;
+  for(let r=0;r<N1;r++){
     if(!alive()) return;
-    $("vcDo").textContent=`글자를 눈으로 따라 써 보세요 (${r+1}/3)`;
+    $("vcDo").textContent=`글자를 눈으로 따라 써 보세요 (${r+1}/${N1})`;
     lts.forEach(l=>l.classList.remove("on"));
     await Promise.all([speakP(d.w, 1), fill()]);   // 소리와 글자가 동시에 시작
     if(!alive()) return;
@@ -4777,13 +4826,16 @@ async function runCard(d, mk){
   // 2박: 예문 두 번, 노래방 자막
   if(mk){
     $("vcSent").classList.add("show");
-    for(let r=0;r<2;r++){
+    for(let r=0;r<N2;r++){
       if(!alive()) return;
-      $("vcDo").textContent=`예문을 눈으로 따라 읽어 보세요 (${r+1}/2)`;
+      $("vcDo").textContent=`예문을 눈으로 따라 읽어 보세요 (${r+1}/${N2})`;
       await karaoke(mk, 1, tok); if(!alive()) return;
       await wait(500);
     }
   }
+  // 평일: 단어와 예문을 소리 내어 따라 읽고 녹음해 본다
+  if(WD){ $("vcDo").textContent="이제 소리 내어 따라 읽어요";
+    await new Promise(res=>vRead($("vcDrill"), d, alive, res)); if(!alive()) return; }
   // 3박: 버튼 열기
   $("vcDo").textContent="외웠나요?";
   $("vcBtns").classList.remove("lock"); $("vcTools").classList.add("show");
@@ -4813,21 +4865,24 @@ function renderVMis(){
         <div class="vm-w spell">${[...d.w].map(ch=>`<span class="lt">${ch===" "?"&nbsp;":esc(ch)}</span>`).join("")}</div>
         <div class="vm-m">${esc(d.m)}</div>
         ${mk?`<div class="vm-s kara" id="vcSent">${karaHTML(mk)}</div>`:""}
+        <div id="vcDrill"></div>
         <div class="vm-tools" id="vcTools"><button data-vm="replay">🔁 처음부터</button>${mk?`<button data-vm="slow">🐢 예문 천천히</button>`:""}</div>
       </div>
       <div class="vm-btns lock" id="vcBtns"><button class="sub" data-vm="later" data-id="${d.id}">아직 헷갈려요</button><button class="main" data-vm="know" data-id="${d.id}">외웠어요 ✓</button></div>`;
     runCard(d, mk);
     return;
   }
+  if(WD && C.qz<G_QZ) return renderPrac(el, top);
   if(C.qz<G_QZ || (vq && vq.pick!=null)){
     if(!vq){
       const d=vQuizWord((vx?vx.round*G_QZ:0)+C.qz);
       if(!d){ C.qz=G_QZ; if(!vx) saveDaily(); return renderVMis(); }
-      vq=makeQ(d); vq.pick=null;
+      vq=WE&&C.qz%4===3&&/^[a-z]{3,9}$/i.test(d.w)?{d,t:"spell",opts:[],ans:d.w}:makeQ(d); vq.pick=null;
       if(vq.t==="listen") setTimeout(()=>say(d.w),300);
     }
     const q=vq;
     el.innerHTML=top+vQHTML(q, `퀴즈 ${Math.min(C.qz+(q.pick==null?1:0),G_QZ)} / ${G_QZ}`, C.qz>=G_QZ);
+    if(q.t==="spell"&&q.pick==null) DRILL.type(document.getElementById("vcDrill"),{word:q.d.w,one:1,done:(ok,v)=>vAnswer(ok?q.ans:(v||"—"))});
     return;
   }
   if(!vx && !daily.stamp && !vPassed()){            // 퀴즈 70%를 못 채웠다 → 틀린 단어 다시 풀기
@@ -4847,33 +4902,17 @@ function renderVMis(){
   }
   vRt=false;
   if(vx){ el.innerHTML=top+`<div class="vm-done"><div class="big">⭐</div><h2>한 번 더 연습 끝!</h2>
-    <p>단어 ${G_NEW}개, 퀴즈 ${G_QZ}문제를 더 했어요.</p>
+    <p>단어 ${G_NEW}개, ${WD?`예전 단어 ${G_QZ}개`:`퀴즈 ${G_QZ}문제`}를 더 했어요.</p>
     <div class="vm-btns"><button class="sub" data-vm="close">홈으로</button><button class="main" data-vm="again">한 번 더 ▶</button></div></div>`; return; }
   el.innerHTML=top+`<div class="vm-done"><div class="big">🎉</div><h2>${WE?"일요일 복습 퀴즈 끝!":"오늘 영어 미션 끝!"}</h2>
-    <p>${G_NEW?`단어 ${G_NEW}개, `:""}퀴즈 ${G_QZ}문제를 마쳤어요.</p>
+    <p>${G_NEW?`단어 ${G_NEW}개, `:""}${WD?`예전 단어 ${G_QZ}개 연습`:`퀴즈 ${G_QZ}문제`}${WD?"을":"를"} 마쳤어요.</p>
     ${WE&&daily.pct!=null?`<p style="color:#c2255c;font-weight:800">처음에 ${daily.pct}% 맞혔어요 · 사탕 +${daily.pct>=80?2:1} 🍬</p>`:WD?`<p style="color:#868e96;font-weight:700">사탕은 일요일 복습 퀴즈 때 받아요 🍬</p>`:""}
     <div class="vm-btns"><button class="sub" data-vm="close">홈으로</button><button class="main" data-vm="again">한 번 더 ▶</button></div></div>`;
 }
-document.getElementById("vMis").addEventListener("click",e=>{
-  const b=e.target.closest("[data-vm]"); if(!b) return;
-  const a=b.dataset.vm;
-  if(a==="close") return closeVMis();
-  if(a==="say") return say(b.dataset.w);
-  if(a==="replay") return renderVMis();
-  if(a==="slow"){ const w=VC(), id=document.querySelector("#vcBtns [data-id]").dataset.id, d=WORDS.find(x=>x.id===id);
-    const tok=++vcTok; return karaoke(marksOf(d.s), 1, tok); }
-  if(a==="chapAgain"){ return openChap(vc.b, vc.l); }
-  if(a==="rtgo"){ vRt=true; vq=null; return renderVMis(); }
-  if(a==="again"){ vq=null; vx={nw:0,qz:0,ids:[],round:(vx?vx.round:0)+1}; return renderVMis(); }
-  if((a==="know"||a==="later") && b.closest(".lock")) return;
-  if(a==="know"||a==="later"){ vcTok++;
-    const id=b.dataset.id;
-    if(a==="know"){ setStage(id,2); schedule(id,true); } else touch(id);
-    vCur=null; if(vx){ vx.ids.push(id); vx.nw++; } else bump("nw", id);   // 어느 쪽이든 한 칸
-    syncPush(); return renderVMis();
-  }
-  if(a==="pick" && vq && vq.pick==null){
-    const o=b.dataset.o; vq.pick=o; const ok=(o===vq.ans); window.PLOG&&PLOG.q(ok);
+function vAnswer(o){
+  if(!vq || vq.pick!=null) return;
+  {
+    vq.pick=o; const ok=(o===vq.ans); window.PLOG&&PLOG.q(ok);
     touch(vq.d.id);
     if(stageOf(vq.d.id)>=2) schedule(vq.d.id, ok);
     if(!vc && !vx && vq.slot!=="rt" && !daily.stamp){ rollDay(); daily.qn=(daily.qn||0)+1;
@@ -4891,6 +4930,31 @@ document.getElementById("vMis").addEventListener("click",e=>{
     else if(vx) vx.qz++; else bump("qz");       // 맞든 틀리든 한 칸
     syncPush(); return renderVMis();
   }
+}
+document.getElementById("vMis").addEventListener("click",e=>{
+  const b=e.target.closest("[data-vm]"); if(!b) return;
+  const a=b.dataset.vm;
+  if(a==="close") return closeVMis();
+  if(a==="say") return say(b.dataset.w);
+  if(a==="replay"){ DRILL.stop(); return renderVMis(); }
+  if(a==="slow"){ const w=VC(), id=document.querySelector("#vcBtns [data-id]").dataset.id, d=WORDS.find(x=>x.id===id);
+    const tok=++vcTok; return karaoke(marksOf(d.s), 1, tok); }
+  if(a==="chapAgain"){ return openChap(vc.b, vc.l); }
+  if(a==="rtgo"){ vRt=true; vq=null; return renderVMis(); }
+  if(a==="again"){ vq=null; vx={nw:0,qz:0,ids:[],round:(vx?vx.round:0)+1}; return renderVMis(); }
+  if((a==="know"||a==="later") && b.closest(".lock")) return;
+  if(a==="know"||a==="later"){ vcTok++;
+    const id=b.dataset.id;
+    if(a==="know"){ setStage(id,2); schedule(id,true); } else touch(id);
+    DRILL.stop(); if(WD&&window.XTRA) XTRA.q("eng",true);
+    vCur=null; if(vx){ vx.ids.push(id); vx.nw++; } else bump("nw", id);   // 어느 쪽이든 한 칸
+    syncPush(); return renderVMis();
+  }
+  if(a==="pick") return vAnswer(b.dataset.o);
+  if(a==="pracNext" && vq && vq.prac){ const id=vq.d.id; DRILL.stop(); vcTok++; vq=null;
+    wpracAdd(id); window.XTRA&&(XTRA.q("eng",true),XTRA.q("eng",true));   // 써 보기·따라 읽기는 고르기 두 문제만큼 쳐 준다
+    if(vx){ vx.ids.push(id); vx.qz++; } else { rollDay(); if(!daily.rids.includes(id)){ daily.rids.push(id); daily.rv=(daily.rv||0)+1; } bump("qz"); }
+    syncPush(); return renderVMis(); }
   if(a==="next"){ if(vc) vc.i++; vq=null; return renderVMis(); }
 });
 /* ===== 오늘의 미션: 진행 칸 계산 ===== */
@@ -4942,7 +5006,7 @@ function restartMission(){
   if(!confirm("오늘 미션을 처음부터 다시 할까요?")) return;
   const keep={rv:daily.rv||0, rg:daily.rg||10, rids:(daily.rids||[]).slice()};
   daily=Object.assign(freshDaily(), keep, {rs:Date.now()}); saveDaily();
-  try{ store.set("vqids",""); }catch(e){}
+  try{ store.set("vqids",""); store.set("vprac",""); }catch(e){}
   vCur=null; vRt=false; vx=null; syncPush(); openVMis();
 }
 function bump(k, id){
@@ -5065,9 +5129,9 @@ function renderToday(){
     <div class="hero"><h1>수아의 영어</h1><p>${esc(helloText())}<br>${d0.getMonth()+1}월 ${d0.getDate()}일 ${"일월화수목금토"[d0.getDay()]}요일</p></div>
     <div class="tcard card mis">
       <h3>🎯 오늘의 미션${daily.stamp?` <em class="stamp">완료 ✓</em>`:""}</h3>
-      ${UI.steps(WE?[{t:"이번 주 단어 복습 퀴즈",s:"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1",n:daily.qz,of:G_QZ}]:
-        [...(G_NEW?[{t:`새 단어 ${G_NEW}개`,s:"카드를 보고 듣고 따라 말하기",n:daily.nw,of:G_NEW}]:[]),{t:WD?"지난 단어 퀴즈":"단어 퀴즈",s:WD?"지난번 단어 + 예전 단어 확인":"오늘 단어로 퀴즈",n:daily.qz,of:G_QZ}])}
-      ${UI.bar(STEP_N?stepsDone()/STEP_N*100:0)}${UI.note(WD&&!daily.stamp?"평일은 가볍게! 사탕은 일요일 복습 퀴즈 때 받아요 🍬":"")}
+      ${UI.steps(WE?[{t:`이번 주 단어 복습 퀴즈 ${G_QZ}문제`,s:"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1",n:daily.qz,of:G_QZ}]:
+        [...(G_NEW?[{t:`새 단어 ${G_NEW}개`,s:"듣고 소리 내어 따라 읽기",n:daily.nw,of:G_NEW}]:[]),{t:WD?`예전 단어 ${G_QZ}개`:"단어 퀴즈",s:WD?"써 보기 · 따라 읽기":"오늘 단어로 퀴즈",n:daily.qz,of:G_QZ}])}
+      ${UI.bar(STEP_N?stepsDone()/STEP_N*100:0)}${UI.note(WD&&!daily.stamp?"평일은 읽고 쓰기! 퀴즈와 사탕은 일요일에 🍬":"")}
       <div class="streak"><b><em>${curStreak()}</em>일 연속</b><span>최고 ${streak.best||0}일</span><span class="wk">${wk}</span></div>
       <div class="go1"><button data-go="mission">${daily.stamp?"한 번 더 연습하기":(stepsDone()>=STEP_N&&!vPassed())?`틀린 단어 다시 풀기 ▶ (${vNeed()-(daily.qok||0)}개 더)`:stepsDone()?`이어서 하기 ▶ (${stepsDone()}/${STEP_N})`:"시작하기 ▶"}</button>${!daily.stamp&&stepsDone()?`<button class="restart" data-go="restart">↺ 다시 처음부터 하기</button>`:""}</div>
     </div>
