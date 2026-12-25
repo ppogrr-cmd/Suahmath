@@ -138,7 +138,7 @@ function render(){
       ${pinMsg?`<div class="pm">${esc(pinMsg)}</div>`:""}
       <div class="pad">${[1,2,3,4,5,6,7,8,9,"✕",0,"⌫"].map(k=>`<button data-a="key" data-k="${k}">${k}</button>`).join("")}</div></div>`:""}`).join("");
   const lg=(V.ledger||[]).filter(x=>x.k!=="a").slice(0,60).map(x=>{ const [nm,c]=x.k==="o"?["종이 공부","#ff922b"]:SUBJ[x.s]||[x.s,"#adb5bd"];
-    return `<div class="lg ${x.k==="b"?"b":""}"><i style="background:${c}"></i><div class="t">${x.k==="b"?`${nm} ${x.run}일 연속 보너스 🔥`:x.k==="g"?`🎁 말랑 선물 상자 보너스`:x.k==="o"?`📒 ${esc(x.name||"종이 공부")} 했어요`:x.k==="m"&&x.wk?`${nm} 주말 복습${x.pct!=null?` · 처음에 ${x.pct}%`:""}`:x.k==="m"&&!x.n?`${nm} 미션 완료 · 사탕은 주말에`:x.k==="a"?(x.n<0?`😤 엄마·아빠가 뺐어요`:`🎉 엄마·아빠 선물`)+(x.memo?` · ${esc(x.memo)}`:""):`${nm} 미션 완료`}<small>${md(x.d)}</small></div><b${x.n<0?' style="color:#e03131"':''}>${x.n<0?x.n:x.n?"+"+x.n:"✓"}</b></div>`; }).join("");
+    return `<div class="lg ${x.k==="b"?"b":""}"><i style="background:${c}"></i><div class="t">${x.k==="b"?`${nm} ${x.run}일 연속 보너스 🔥`:x.k==="g"?`🎁 말랑 선물 상자 보너스`:x.k==="o"?`📒 ${esc(x.name||"종이 공부")} 했어요`:x.k==="x"?`🌟 ${nm} 스스로 더 공부`:x.k==="m"&&x.wk?`${nm} 주말 복습${x.pct!=null?` · 처음에 ${x.pct}%`:""}`:x.k==="m"&&!x.n?`${nm} 미션 완료 · 사탕은 일요일에`:x.k==="a"?(x.n<0?`😤 엄마·아빠가 뺐어요`:`🎉 엄마·아빠 선물`)+(x.memo?` · ${esc(x.memo)}`:""):`${nm} 미션 완료`}<small>${md(x.d)}</small></div><b${x.n<0?' style="color:#e03131"':''}>${x.n<0?x.n:x.n?"+"+x.n:"✓"}</b></div>`; }).join("");
   el.innerHTML=hero+`
     ${msg?`<div class="note">${esc(msg)}</div>`:""}
     ${req?`<div class="card"><h3>📨 바꾸기 신청</h3>${req}</div>`:""}
@@ -146,6 +146,7 @@ function render(){
       📘 패드 미션은 <b>요일마다 정해진 과목만</b> 가볍게! 패드 사탕은 일요일에 받아요<br>
       📒 <b>종이·밖 공부</b>(문제집·피아노·엘리하이 등)는 평일에도 하나에 <b>🍬1개</b><br>
       📝 <b>일요일 복습 퀴즈</b>를 과목마다 풀면 — 처음에 <b>80% 이상</b> 맞히면 <b>🍬2개</b>, 다시 풀어서 통과하면 <b>🍬1개</b><br>
+      🌟 오늘 패드 미션을 다 하고 <b>스스로 더 공부</b>하면 <b>🍬1개</b> (하루 2개까지) — 다른 과목 미션을 하거나, 문제를 더 풀어서 70% 이상 맞히면 돼요<br>
       🍭 캔디샵에서 ${SHOP.map(x=>`<b>🍬${x.n}개 → ${esc(x.name)}</b>${x.bonus?"(+"+esc(x.bonus)+")":""}`).join(", ")}로 바꿔 달라고 신청해요</div></div>
     <div class="card"><h3>🍬 받은 사탕</h3>${lg||`<div class="empty">아직 받은 사탕이 없어요. 오늘의 미션을 끝내 볼까요?</div>`}</div>`;
 }

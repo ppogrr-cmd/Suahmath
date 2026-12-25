@@ -29,7 +29,8 @@
   },TICK);
   function q(ok,o){
     var r=row(), now=Date.now(); r.q++; if(ok) r.ok++;
-    if(!(o&&o.nofast)&&lastQ&&now-lastQ<FAST) r.fast++;
+    var fs=!(o&&o.nofast)&&lastQ&&now-lastQ<FAST; if(fs) r.fast++;
+    window.XTRA&&XTRA.q(S,ok,fs);
     lastQ=now; lastAct=now; if(!r.f) r.f=now; r.l=now; keep();
   }
   function fail(){ var now=Date.now(); if(now-lastFail<60e3) return; lastFail=now; row().fail++; keep() }

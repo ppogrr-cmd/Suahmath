@@ -77,12 +77,13 @@
      s: "math" | "eng" | "zh" | "hj" | "eo" | "tg", d: 그날 날짜, hist: 예전에 미션을 한 날들(연속 계산용) */
   var sent={};
   window.rewardEarn=function(s,d,hist,pct){
+    XTRA.mission(s,d);
     var key=s+":"+d; if(sent[key]) return; sent[key]=1;
     var done=lsGet("coinSent")||{}; var first=!done[key];
     fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"earn",s:s,d:d,hist:hist||[],pct:pct})})
       .then(function(r){ return r.ok?r.json():null }).then(function(j){
         if(!j){ sent[key]=0; return }
-        done[key]=1; lsSet("coinSent",done); lsSet("coinBal",j.bal); showCoin(j.bal, first);
+        done[key]=1; lsSet("coinSent",done); lsSet("coinBal",j.bal); showCoin(j.bal, first); XTRA.claim();
         if(first){
           var got=(j.ledger||[]).filter(function(x){ return x.s===s && x.d===d });
           var n=got.reduce(function(a,x){ return a+(x.n||0) },0), bon=got.filter(function(x){ return x.k==="b" })[0];
@@ -90,6 +91,32 @@
         }
       }).catch(function(){ sent[key]=0 });
   };
+  /* ===== 스스로 더 공부하기 사탕 =====
+     · 오늘 계획에 없는 과목의 미션을 끝내거나, 미션을 끝낸 과목을 더 풀면(수학·중국어·탐구 5개, 영어·한자·어휘 10개, 그중 70% 이상 맞기) 사탕 1개
+     · 오늘 계획한 패드 과목을 다 끝내야 받는다(먼저 더 했으면 기다렸다가 준다) · 같은 과목은 하루 1번, 하루 2개까지(서버가 센다)
+     · 2초 안에 찍은 답은 세지 않는다 */
+  window.XTRA=(function(){
+    var K="xtra-day", N={math:5,zh:5,tg:5,eng:10,hj:10,eo:10}, busy=false;
+    function get(){ var d=STUDY.ymd(), o=lsGet(K); return o&&o.d===d?o:{d:d,q:{},ok:{},base:{},pend:{},got:{}} }
+    function put(o){ lsSet(K,o) }
+    function check(o,s){ var b=o.base[s]; if(!b||o.got[s]||o.pend[s]) return; var q=(o.q[s]||0)-b[0], ok=(o.ok[s]||0)-b[1]; if(q>=N[s]&&ok/q>=0.7) o.pend[s]=1 }
+    function q(s,ok,fast){ if(!N[s]||fast) return; var o=get(); o.q[s]=(o.q[s]||0)+1; if(ok) o.ok[s]=(o.ok[s]||0)+1; check(o,s); put(o); if(o.pend[s]) claim() }
+    /* 그 과목의 오늘 미션이 끝났을 때 */
+    function mission(s,d){ var o=get(); if(o.d!==d||!N[s]) return; if(!o.base[s]){ o.base[s]=[o.q[s]||0,o.ok[s]||0]; if(STUDY.plan(d).indexOf(s)<0&&!o.got[s]) o.pend[s]=1; put(o) } }
+    function claim(){
+      var o=get(), s=Object.keys(o.pend).filter(function(k){ return !o.got[k] })[0]; if(!s||busy) return; busy=true;
+      fetch("/api/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"extra",s:s,d:o.d,need:STUDY.plan(o.d)})})
+        .then(function(r){ return r.json().then(function(j){ return [r.status,j] }) }).then(function(a){
+          busy=false; var j=a[1]||{}, n=get(); if(a[0]===409&&j.error==="mission-first"){ if(!n.told){ n.told=1; put(n); say("🌟 더 공부했구나! 오늘 미션을 다 하면 🍬를 받아요") } return }
+          if(a[0]===200||(a[0]===409&&j.error==="day-max")){ n.got[s]=1; delete n.pend[s]; put(n);
+            if(a[0]===200&&j.gave){ lsSet("coinBal",j.bal); showCoin(j.bal,true); say("🌟 스스로 더 공부했어! 🍬 +1") }
+            if(Object.keys(n.pend).length) claim() } }).catch(function(){ busy=false });
+    }
+    function say(t){ var e=document.createElement("div"); e.textContent=t; e.setAttribute("role","status");
+      e.style.cssText='position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translateX(-50%);z-index:10000;background:#5b49bd;color:#fff;border-radius:99px;padding:14px 24px;font:400 19px "Jua","Pretendard Variable",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.25);max-width:92vw;text-align:center;pointer-events:none';
+      document.body.appendChild(e); setTimeout(function(){ if(e.parentNode) e.parentNode.removeChild(e) },4500) }
+    return {q:q,mission:mission,claim:claim};
+  })();
   /* 미션을 끝내면 사탕이 쏟아지고, 받은 개수를 크게 보여 준다 */
   var PARTY_CSS='.cp{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(243,240,255,.85);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:cpIn .25s ease}'+
     '@keyframes cpIn{from{opacity:0}}'+

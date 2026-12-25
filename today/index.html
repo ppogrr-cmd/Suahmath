@@ -173,7 +173,8 @@ function render(){
   h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 오늘 안에 다시 눌러서 취소":"이날 체크한 것 · 지난 날은 바꿀 수 없어요"}</small></h2><div class="og">`+
     OFF.filter(o=>paper(o)||offDone(o[0],t)).map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];
       return `<button class="off ${dn?"done":""} ${full?"full":""} ${!isT?"past":""}" data-off="${o[0]}"><span class="oi">${IMG(o[0])}</span><span class="ot"><b>${esc(o[2])}</b><small>${esc(o[3])}${o[5]?` · 그 주 ${wk}/${o[5]}`.replace("그 주",isT?"이번 주":"그 주"):""}</small></span><span class="ck">✓</span></button>` }).join("")+`</div>`;
-  h+=`<h2>✨ 더 하고 싶을 때</h2><div class="more">
+  const xn=((RW&&RW.ledger)||[]).filter(x=>x.k==="x"&&x.d===t).length;
+  h+=`<h2>✨ 더 하고 싶을 때 <small>${!isT?(xn?`스스로 더 공부해서 🍬 ${xn}개 받았어요`:""):xn>=2?"오늘 더 공부 사탕 2개를 다 받았어요! 이제 쉬어도 좋아요":`오늘 패드 미션을 다 하고 스스로 더 공부하면 🍬1 · 오늘 ${xn} / 2`}</small></h2><div class="more">
       <a class="fun" href="/malang/">${IMG("malang")}말랑이</a><a class="fun" href="/archive/">${IMG("archive")}아카이브</a><a href="/reward/">${IMG("candy")}캔디샵</a>
       ${APPS.map(a=>`<a href="${a[5]}">${IMG(a[0])}${a[1]}</a>`).join("")}</div>`;
   $("app").innerHTML=h;

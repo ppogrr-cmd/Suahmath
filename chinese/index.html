@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Study">
 <title>Study</title>
 <script src="/nav.js"></script>
-<script src="/plog.js?v=2"></script>
+<script src="/plog.js?v=3"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+SC:wght@500;700&display=swap">
@@ -1267,7 +1267,7 @@ async function run(s, rate=0.75, from){
 function doneRead(s){
   if(!R) return;
   const cur=stars[s.id]||{}; stars[s.id]={...cur, s:0, t:Date.now(), d:ymd(), c:READS};
-  rd[s.id]=(rd[s.id]||0)+1;
+  rd[s.id]=(rd[s.id]||0)+1; window.XTRA&&XTRA.q("zh",true);
   if(R.kind==="daily"||R.kind==="zrt"){ daily.n=zhRead(); if(daily.n>=daily.ids.length){ stampDay(); setTimeout(zhEarn,0); } }
   save(); push(); setRec(R.rec?"done":"nomic3");
   doTxt(`${READS}번 다 읽었어요! 👏`);

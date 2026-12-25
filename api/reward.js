@@ -57,6 +57,7 @@ const weekRule = (d) => d >= WK_FROM;
 const OFF = { mathbook: "수학 문제집 4장", piano: "피아노 10분 연습", elihigh: "엘리하이 오늘 수업", book: "책 읽기 30분", read: "독해 문제집", ilearn: "아이러닝 2개", academy: "영어학원 복습" };
 /* 쉬는 날 [시작, 끝, 이름] — 학부모 탭에서 넣고 뺀다. 그날은 패드·종이 할 일이 모두 없다 */
 const REST0 = [["2026-12-31", "2027-01-04", "나고야 여행"]];
+const EXTRA_MAX = 2;   // 스스로 더 공부 사탕: 하루에 몇 개까지
 const OFF_WEEK = { read: 2 };
 const kday = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 const monday = (d) => { const t = new Date(d + "T12:00:00Z"), w = (t.getUTCDay() + 6) % 7; return new Date(t.getTime() - w * 864e5).toISOString().slice(0, 10); };
@@ -149,6 +150,18 @@ export default async function handler(req, res) {
       const i = o.ledger.findIndex((x) => x.k === "o" && x.oid === id && x.d === d);
       if (i >= 0) { o.ledger.splice(i, 1); await save(o); }
       return res.status(200).json(view(o));
+    }
+    /* 스스로 더 공부하기: 그날 계획한 패드 과목(need)을 다 끝낸 뒤 더 한 공부에 사탕 1개. 같은 과목은 하루 한 번, 하루에 모두 2개까지 */
+    if (b.op === "extra") {
+      const s = String(b.s || ""), d = kday(Date.now()), need = Array.isArray(b.need) ? b.need.filter((x) => SUBJ[x]) : [];
+      if (!SUBJ[s] || (b.d && b.d !== d)) return res.status(400).json({ error: "bad-request", ...view(o) });
+      const X = o.ledger.filter((x) => x.k === "x" && x.d === d);
+      if (X.some((x) => x.s === s)) return res.status(200).json({ ...view(o), gave: false });
+      if (X.length >= EXTRA_MAX) return res.status(409).json({ error: "day-max", ...view(o) });
+      if (!need.every((k) => o.ledger.some((x) => x.k === "m" && x.s === k && x.d === d))) return res.status(409).json({ error: "mission-first", ...view(o) });
+      o.ledger.push({ d, s, k: "x", n: 1, at: Date.now() });
+      await save(o);
+      return res.status(200).json({ ...view(o), gave: true });
     }
     if (b.op === "rest") {   // {pin, a, b, name} 넣기 · {pin, del:1, a, b} 빼기
       if (!parentOk(b.pin)) return res.status(403).json({ error: "bad-pin", ...view(o) });
