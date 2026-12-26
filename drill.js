@@ -87,7 +87,7 @@
       var s=host.querySelector("[data-d=say]"); if(s) s.onclick=function(e){ e.stopPropagation(); o.say() };
       var n=host.querySelector("[data-d=no]"); if(n) n.onclick=function(e){ e.stopPropagation(); o.done(false,"") };
     };
-    form(false,null,"첫 글자를 보고 써 봐요");
+    form(!!o.copy,null,o.copy?"보면서 그대로 써 봐요":"첫 글자를 보고 써 봐요");
   }
   window.DRILL={read:read,type:type,stop:stop,norm:norm};
 })();

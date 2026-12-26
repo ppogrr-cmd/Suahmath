@@ -189,6 +189,8 @@
     old:function(list,n){ var t=STUDY.ymd(), age=function(d){ return Math.round((new Date(t+"T12:00:00Z")-new Date(d+"T12:00:00Z"))/864e5) };
       var a=list.map(function(x){ var g=age(x.d); return {id:x.id,g:g,p:(g>=5&&g<=9)||(g>=18&&g<=25)||(g>=53&&g<=67)?0:1,r:Math.random()} }).filter(function(x){ return x.g>=5 });
       a.sort(function(x,y){ return x.p-y.p||x.r-y.r }); return a.slice(0,n).map(function(x){ return x.id }) },
+    /* 말하지 않는 날: 토요일은 밖에서 공부해서 소리 내어 말하기가 쑥스럽다 → 듣고 쓰기·순서 맞추기로 바꾼다 */
+    quiet:function(d){ d=d||STUDY.ymd(); return d>=STUDY.PLAN_FROM&&STUDY.dow(d)===6 },
     on:function(d){ return (d||STUDY.ymd())>=STUDY.FROM },
     weekend:function(d){ return STUDY.on(d)&&STUDY.isWeekend(d) },
     weekday:function(d){ return STUDY.on(d)&&!STUDY.isWeekend(d) },

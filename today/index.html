@@ -99,6 +99,8 @@ const IMG=n=>`<img src="/img/ui/${n}.webp?v=1" alt="" draggable="false">`;
 const T=()=>STUDY.ymd(), WE=()=>STUDY.isWeekend(T());
 const WD="일월화수목금토";
 /* 패드로 하는 오늘 미션 — [키, 이름, 아이콘, 색, 그림자, 주소, 평일 할 일, 평일 분, 일요일 할 일, 일요일 분] */
+/* 토요일(말하지 않는 날) 안내 글 */
+const QT=window.STUDY&&STUDY.quiet&&STUDY.quiet()?{eng:"새 단어 5개 + 예전 단어 5개 듣고 써 보기",zh:"5문장 듣고 낱말 순서 맞추기"}:{};
 const APPS=[
   ["math","수학","🔢","#3b5bdb","#2b44a8","/math","오답 5문제",8,"이번 주 틀린 문제 다시 풀기",8],
   ["eng","영어","🔤","#0ca678","#087f5b","/voca/","새 단어 5개 따라 읽기 + 예전 단어 5개 읽고 쓰기",8,"이번 주 단어 복습 퀴즈",5],
@@ -168,7 +170,7 @@ function render(){
     apps.concat(extra).sort((x,y)=>isT?x.done-y.done:0).map(({a,done,p})=>{ const tag=isT?"a":"div", go=isT?(done?"✓ 끝":p?`이어서 ${esc(p)} ▶`:"시작 ▶"):(done?"✓ 했어요":fut?"":"안 했어요");
       return `<${tag} class="card ${done?"done":""} ${!isT&&!done?"miss":""}" style="background:linear-gradient(160deg,${a[3]},${a[4]});--c:${a[4]};--sh:${a[4]}"${isT?` href="${a[5]}?go=mission"`:""}>
       ${isT&&we&&!done?`<span class="badge">🍬 최대 2</span>`:""}
-      <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:a[6])}</div><div class="tm">${isT?(done?"오늘 끝!":`약 ${we?a[9]:a[7]}분`):""}</div>
+      <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:QT[a[0]]||a[6])}</div><div class="tm">${isT?(done?"오늘 끝!":`약 ${we?a[9]:a[7]}분`):""}</div>
       ${go?`<span class="go">${go}</span>`:""}</${tag}>` }).join("")+`</div>`;
   h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 오늘 안에 다시 눌러서 취소":"이날 체크한 것 · 지난 날은 바꿀 수 없어요"}</small></h2><div class="og">`+
     OFF.filter(o=>paper(o)||offDone(o[0],t)).map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];

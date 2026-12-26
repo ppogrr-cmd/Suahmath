@@ -156,6 +156,10 @@ button{font-family:inherit;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#1f2a4d;color:#fff;padding:12px 18px;border-radius:14px;z-index:99;font-size:14px;max-width:90%}
 .fin{text-align:center;padding-top:40px}
 .fin .big2{font-size:70px}.fin h2{font-family:"Jua";font-weight:400;font-size:30px;margin:10px 0}
+.qts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 10px}
+.qts button{border:0;border-radius:16px;padding:14px 18px;font-size:26px;font-weight:700;background:#fff0f0;color:#1f2a4d;box-shadow:0 3px 0 #ffc9c9}
+.qts .ok{opacity:.25}.qts .no{animation:qtn .35s;background:#ffd8d8}@keyframes qtn{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.qtb{border-bottom:3px dashed #ffc9c9;padding:0 14px;min-width:120px;display:inline-block}
 </style>
 </head>
 <body>
@@ -1178,7 +1182,7 @@ function renderRead(){
   if(R.i>=n){
     const daily1=R.kind==="daily"||R.kind==="zrt";
     el.innerHTML=top+`<div class="fin"><div class="big2">🎉</div><h2>${daily1?"오늘 중국어 끝!":"다 읽었어요!"}</h2>
-      <p>${n}문장을 소리 내어 읽었어요.</p>
+      <p>${n}문장을 ${QT?"듣고 순서를 맞췄어요":"소리 내어 읽었어요"}.</p>
       <div class="btns"><button class="sub" data-a="close">홈으로</button><button class="main" data-a="again">한 번 더 ▶</button></div></div>`;
     return;
   }
@@ -1221,6 +1225,34 @@ let recTimer=null;
 /* 한 문장: 듣기 → 🎙️ 따라 읽으며 녹음 → 선생님(엄마)과 내 목소리 비교 → 버튼 열림 */
 const doTxt=t=>{ const d=document.getElementById("do"); if(d) d.textContent=t; };
 const READS=3;
+/* 말하지 않는 날(토요일): 두 번 듣고 → 뜻을 보며 낱말을 순서대로 눌러 문장 만들기 → 한 번 더 듣기. 마이크를 켜지 않는다 */
+const QT=!!(window.STUDY&&STUDY.quiet&&STUDY.quiet());
+function zhParts(zh){
+  let a=null; try{ a=[...new Intl.Segmenter("zh",{granularity:"word"}).segment(zh)].map(x=>x.segment); }catch(e){}
+  if(!a||a.filter(isHanS).length<3) a=[...zh];
+  const o=[]; a.forEach(x=>{ isHanS(x)?o.push(x):o.length?o[o.length-1]+=x:o.push(x); });   // 문장 부호는 앞 낱말에 붙인다
+  if(o.length>1&&!isHanS(o[0])) o.splice(0,2,o[0]+o[1]);
+  while(o.length>8){ let k=0; for(let i=1;i<o.length-1;i++) if((o[i]+o[i+1]).length<(o[k]+o[k+1]).length) k=i; o.splice(k,2,o[k]+o[k+1]); }
+  return o;
+}
+const isHanS=x=>[...x].some(isHan);
+async function runQuiet(s, my, alive){
+  const P=zhParts(s.zh), z=document.getElementById("zh"), box=document.getElementById("recBox");
+  document.getElementById("ko").classList.remove("hide");
+  if(P.length>1){
+    let sh=P.map((t,i)=>({t,i})), n=0; do{ shuffleA(sh) }while(sh.every((x,i)=>x.t===P[i]));
+    const full=z.innerHTML; z.innerHTML='<span class="qtb">&nbsp;</span>';
+    doTxt("들은 문장을 순서대로 눌러 만들어요");
+    box.innerHTML=`<div class="qts">${sh.map(x=>`<button data-qt="${esc(x.t)}">${esc(x.t)}</button>`).join("")}</div><div class="rl">헷갈리면 🔁 다시 듣기를 눌러요</div>`;
+    await new Promise(res=>{ box.querySelectorAll("[data-qt]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(!alive()) return;
+      if(b.dataset.qt===P[n]){ n++; b.disabled=true; b.classList.add("ok"); z.querySelector(".qtb").textContent=P.slice(0,n).join(""); if(n===P.length) res(); }
+      else { b.classList.remove("no"); void b.offsetWidth; b.classList.add("no"); } }); });
+    if(!alive()) return; z.innerHTML=full; box.innerHTML="";
+  }
+  tok=my; stopSound(); doTxt("맞았어요! 한 번 더 들어 봐요"); await wait(400); if(!alive()) return;
+  await karaoke(s, 0.75, my); if(!alive()) return;
+  doneRead(s); setRec(""); doTxt("잘했어요! 👏");
+}
 async function run(s, rate=0.75, from){
   const my=++tok, alive=()=>my===tok && R && !document.getElementById("rd").hidden;
   if(!momIdx[s.id]) await loadMomIdx();
@@ -1233,6 +1265,7 @@ async function run(s, rate=0.75, from){
       await wait(600); if(!alive()) return;
     }
   }
+  if(QT) return runQuiet(s, my, alive);
   if(R.rc>=READS) R.rc=READS-1;   // 다 읽은 뒤 '다시'를 누르면 한 번 더
   if(!canRec()){ setRec("nomic"); doTxt(`소리 내어 따라 읽어 보세요 (${R.rc+1}/${READS})`); return; }
   let last=null;
@@ -1279,6 +1312,7 @@ document.getElementById("rd").addEventListener("click",e=>{
   if(a==="close") return closeRead();
   if(a==="zrt") return openRead(zhWeak(),"zrt","다시 읽기");
   if(a==="again"){ const ids=R.kind==="daily" ? R.ids : R.ids; R={...R, i:0, kind: R.kind==="daily"?"more":R.kind}; return renderRead(); }
+  if(QT && (a==="replay"||a==="slow") && s && document.querySelector("[data-qt]")){ stopSound(); return momUrl(s.id).then(u=>u?playUrl(u,a==="slow"?0.73:1):speakP(s.zh,a==="slow"?0.55:0.75)); }
   if(a==="replay" && s){ const my=++tok; stopSound(); return karaoke(s,0.75,my); }
   if(a==="slow" && s){ const my=++tok; stopSound(); return karaoke(s,0.55,my); }
   if(a==="redo" && s){ return run(s, 0.75, "rec"); }
@@ -1352,7 +1386,7 @@ function renderHome(){
   el.innerHTML=hero+`
     <div class="card mis">
       <h3>🎯 오늘의 미션${daily.stamp?'<span class="stamp">완료 ✓</span>':""}</h3>
-      ${UI.steps([{t:`문장 ${n}개 따라 읽기`,s:"한 문장을 3번씩 소리 내어 읽어요",n:daily.stamp?n:done,of:n}])}
+      ${UI.steps([{t:QT?`문장 ${n}개 듣고 순서 맞추기`:`문장 ${n}개 따라 읽기`,s:QT?"말하지 않고 귀로 듣고 손으로 맞춰요":"한 문장을 3번씩 소리 내어 읽어요",n:daily.stamp?n:done,of:n}])}
       ${UI.bar(daily.stamp?100:n?done/n*100:0)}${UI.note(window.STUDY&&STUDY.weekday()&&!daily.stamp?"평일은 가볍게! 사탕은 일요일 복습 퀴즈 때 받아요 🍬":"")}
       <div class="streak"><b>${curStreak()}일 연속</b> 최고 ${streak.best||0}일<div class="week">${wk}</div></div>
       <button class="go ${daily.stamp?"done":""}" data-go="daily">${label}</button>${!daily.stamp&&done?`<button class="go2" data-go="restart">↺ 다시 처음부터 하기</button>`:""}

@@ -12,7 +12,7 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
-<script src="/drill.js?v=1"></script>
+<script src="/drill.js?v=2"></script>
 <script src="/eohwi/data.js?v=2"></script>
 <script src="/eohwi/data30.js?v=1"></script>
 <script src="/eohwi/data30b.js?v=1"></script>
@@ -490,7 +490,7 @@ function sayw(s){
   const draw=()=>{ const w=s.words[i], g=GL[w], e=EXD(w), ex=(e&&e[1])||g.ex||"";
     $("mb").innerHTML=head(s,' · <span class="cnt">'+(i+1)+' / '+s.words.length+'</span>')+'<div class="box wc"><div class="w">'+esc(w)+'</div>'+
       (s.old?'<button class="hidebtn" id="rv">뜻을 떠올렸어요 · 확인하기 👀</button>':'')+'<div id="mn"'+(s.old?' hidden':'')+'><div class="m">'+esc(g.m)+'</div>'+(ex?'<div class="ex">'+hlx(ex,w)+'</div>':'')+'</div><div id="dr"></div></div><button class="go" id="nx" hidden>'+(i<s.words.length-1?"다음 낱말 ▶":"다음 ▶")+'</button>';
-    const go=()=>DRILL.read($("dr"),{items:[w].concat(ex?[ex]:[]).map(t=>({t,play:()=>sayP(t)})),alive:()=>R===my&&!$("ms").hidden,done:()=>{ $("nx").hidden=false; $("nx").scrollIntoView({block:"nearest"}) }});
+    const go=()=>SW&&SW.quiet&&SW.quiet()?sayP(w).then(()=>{ if(R===my&&$("nx")) $("nx").hidden=false }):DRILL.read($("dr"),{items:[w].concat(ex?[ex]:[]).map(t=>({t,play:()=>sayP(t)})),alive:()=>R===my&&!$("ms").hidden,done:()=>{ $("nx").hidden=false; $("nx").scrollIntoView({block:"nearest"}) }});
     if(s.old) $("rv").onclick=()=>{ $("rv").remove(); $("mn").hidden=false; go() }; else go();
     $("nx").onclick=()=>{ DRILL.stop(); try{ AU.pause() }catch(e){} svSee(w); save(); window.XTRA&&(XTRA.q("eo",true),XTRA.q("eo",true)); $("ms").scrollTop=0; if(i<s.words.length-1){ i++; draw() } else next() };
   };
