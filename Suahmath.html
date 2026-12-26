@@ -542,6 +542,7 @@ html.ui #kidRec .k-card{break-inside:avoid;margin:0 0 18px;border-radius:26px;bo
 html.ui .k-nav{background:#fff}
 html.ui .k-nav button em{filter:none}
 @media (max-width:600px){html.ui .kid{padding-left:14px;padding-right:14px}}
+  .cm-u.ac{outline:3px solid #e8590c;outline-offset:1px}
 </style>
 </head>
 <body class="kidmode">
@@ -2704,7 +2705,7 @@ function conColor(code,st){ var l=conLevel(code,st); return l<0?"#e5ebe8":HEATC[
 function renderCMap(){
   if(!$("kCMap")) return;
   var st=conStats();
-  var byU={}; CONCEPTS.forEach(function(u){ byU[u[0]]=u });
+  var byU={}, AC=acadCodes(), ACU={}; CONCEPTS.forEach(function(u){ byU[u[0]]=u }); Object.keys(AC).forEach(function(c){ ACU[c.split(":")[0]]=1 });
   if(!CSEL){ var bestU=null,bw=-1; CONCEPTS.forEach(function(u){ var w=0; u[2].forEach(function(c){ var o=st[u[0]+":"+c[0]]; if(o) w+=conLeft(o) }); if(w>bw){ bw=w; bestU=u[0] } }); CSEL=bestU||"4-1-2" }
   var h='<span></span>';
   for(var g=1;g<=6;g++) h+='<div class="gh'+(g===4?' now':'')+'">'+g+'학년</div>';
@@ -2715,13 +2716,13 @@ function renderCMap(){
       var uid=gg+"-"+ss+"-"+r, u=byU[uid];
       if(!u){ h+='<div></div>'; continue }
       var has=false, cells=u[2].map(function(c){ var code=uid+":"+c[0]; if(st[code]) has=true; return '<i style="background:'+conColor(code,st)+'"></i>' }).join("");
-      h+='<div class="cm-u'+(has?' has':'')+(CSEL===uid?' sel':'')+'" data-u="'+uid+'" title="'+esc(u[1])+'">'+cells+'</div>';
+      h+='<div class="cm-u'+(has?' has':'')+(CSEL===uid?' sel':'')+(ACU[uid]?' ac':'')+'" data-u="'+uid+'" title="'+esc(u[1])+'">'+cells+'</div>';
     }
   }
   $("kCMap").innerHTML=h;
   Array.prototype.forEach.call($("kCMap").querySelectorAll(".cm-u"),function(el){ el.onclick=function(){ CSEL=el.dataset.u; COPEN=null; renderCMap(); $("kCDet").scrollIntoView({behavior:"smooth",block:"nearest"}) } });
   $("kCLeg").innerHTML=HEATN.map(function(n,i){ return '<span><i style="background:'+HEATC[i]+'"></i>'+n+'</span>' }).join("")+'<span><i style="background:#e5ebe8"></i>기록 없음</span>'+
-    '<div class="cm-note" style="width:100%">3학년 2학기까지는 오답이 없는 개념을 정복으로 봐요. 4학년 1학기부터는 틀린 문제와 맞힌 문제 기록으로 칠해요.</div>';
+    '<span><b style="color:#e8590c">▣</b> 🏫 학원에서 더 연습하는 단원</span><div class="cm-note" style="width:100%">3학년 2학기까지는 오답이 없는 개념을 정복으로 봐요. 4학년 1학기부터는 틀린 문제와 맞힌 문제 기록으로 칠해요.</div>';
   var u=byU[CSEL]; if(!u){ $("kCDet").innerHTML=""; return }
   var pr=CSEL.split("-");
   var dh='<h3>'+esc(u[1])+'<small>'+pr[0]+'학년 '+pr[1]+'학기 '+pr[2]+'단원</small></h3>';
@@ -2729,7 +2730,7 @@ function renderCMap(){
     var code=CSEL+":"+c[0], o=st[code], col=conColor(code,st), sub;
     if(!o||(!o.t&&!o.ok)) sub=st._studied[CSEL]?"오답 없음 · 다 맞힘":"기록 없음";
     else { var bits=[]; if(o.red+o.again) bits.push('남은 오답 '+(o.red+o.again)); if(o.green+o.done) bits.push('알아요 '+(o.green+o.done)); if(o.ok) bits.push('맞힘 '+o.ok); sub=bits.join(' · ') }
-    dh+='<div class="cm-c"><button data-c="'+code+'"><i style="background:'+col+'"></i><span>'+esc(c[1])+'</span><em>'+sub+'</em></button>';
+    dh+='<div class="cm-c"><button data-c="'+code+'"><i style="background:'+col+'"></i><span>'+(AC[code]?'🏫 ':'')+esc(c[1])+'</span><em>'+sub+'</em></button>';
     if(COPEN===code){
       dh+='<div class="cm-x">';
       if(c[2]) dh+='<div>먼저 알아야 할 개념: '+esc(c[2])+'</div>';
@@ -2846,6 +2847,24 @@ function focusIds(n){
 function oldDone(){ var n=Date.now(), a=items().filter(function(it){ if(it.lamp!=="done"||!it.last) return false; var rv=(prog[it.id]||{}).rv||0, d=(n-it.last)/864e5; return rv===0?d>=7:rv===1?d>=30:false });
   return a.length?a[Math.floor(Math.random()*a.length)].id:null }
 function focusOn(){ return focusIds(1).length>0 }
+/* 🏫 학원 피드백: 선생님이 더 연습하자고 한 개념을 4주 동안 미션에 섞고, 개념 지도에 🏫로 표시한다.
+   새 피드백을 받으면 맨 앞에 한 줄 추가. g=[{c:개념 코드 앞부분들, k:미션 한 번에 넣을 문제 수}], test=시험 범위(until까지만 추가로 섞음).
+   이 파일은 누구나 볼 수 있으니 선생님이 쓴 평가 글은 적지 않는다 */
+var ACAD=[
+  {d:"2026-12-26",g:[{c:["4-1-3:MD2","4-1-3:MD5","4-1-3:MD4"],k:2},{c:["4-1-4:MV3","4-1-4:MV4"],k:1}],
+   test:{until:"2027-01-09",g:[{c:["4-1-1"],k:1},{c:["4-1-2"],k:1}]}}
+];
+function acadOn(){ var t=isoDay(0); return ACAD.filter(function(a){ return t>=a.d&&(new Date(t)-new Date(a.d))/864e5<28 }) }
+function acadCodes(){ var o={}; acadOn().forEach(function(a){ a.g.forEach(function(x){ x.c.forEach(function(c){ o[c]=1 }) }) }); return o }
+function acadIds(n,avoid){
+  var out=[], used={}, t=isoDay(0), all=items().filter(function(it){ return it.lamp!=="done"&&CMAP[it.n]&&!(avoid&&avoid[it.id]) }), R={again:0,red:1,green:2};
+  acadOn().forEach(function(a){ a.g.concat(a.test&&t<=a.test.until?a.test.g:[]).forEach(function(x){
+    all.filter(function(it){ return !used[it.id]&&x.c.some(function(c){ return CMAP[it.n].indexOf(c)===0 }) })
+      .map(function(it){ return {i:it.id,r:R[it.lamp]+Math.random()*.9} }).sort(function(p,q){ return p.r-q.r })
+      .slice(0,x.k).forEach(function(p){ used[p.i]=1; out.push(p.i) }) }) });
+  return out.slice(0,n);
+}
+function withAcad(n,avoid){ var a=acadIds(n,avoid), v={}; Object.keys(avoid||{}).forEach(function(k){ v[k]=1 }); a.forEach(function(x){ v[x]=1 }); return a.concat(pickSet(n,null,v)).slice(0,n) }
 function ensureMission(){
   var g=G();
   /* 오늘 미션을 아직 시작 안 했는데 집중 단원이 아닌 문제로 뽑혀 있으면 다시 뽑는다 */
@@ -2856,8 +2875,8 @@ function ensureMission(){
     if(ids.length){ /* 집중 단원 */ }
     else if(M_WE){   // 주말: 이번 주 평일에 틀린 문제부터
       var seen={}; (STUDY.weekDays(isoDay(0))).forEach(function(d){ ((g.wkw||{})[d.replace(/-0/g,"-")]||[]).forEach(function(x){ if(!seen[x]&&byId(x)){ seen[x]=1; ids.push(x) } }) });
-      ids=ids.slice(0,MIS_N); if(ids.length<MIS_N) ids=ids.concat(pickSet(MIS_N,null,seen).slice(0,MIS_N-ids.length));
-    } else ids=pickSet(MIS_N);
+      ids=ids.slice(0,MIS_N); if(ids.length<MIS_N) ids=ids.concat(withAcad(MIS_N,seen).slice(0,MIS_N-ids.length));
+    } else ids=withAcad(MIS_N);
     if(!focusOn()){ var od=oldDone(); if(od&&ids.indexOf(od)<0) ids=ids.slice(0,MIS_N-1).concat([od]) }   // ⭐정복한 문제도 1주·1달 뒤에 한 번씩 확인
     g.mDay=dayStr(0); g.mIds=ids; g.mI=0; g.mDone=false; g.mOk=[]; delete g.mPct; saveProg();
   }
