@@ -11,6 +11,7 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
+<script src="/lesson.js?v=1"></script>
 <script src="/video/qb.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -2137,6 +2138,8 @@ function mergeG(a,b){
   if(a.log||b.log){ o.log={}; [a.log||{},b.log||{}].forEach(function(L){ for(var d in L){ var x=o.log[d]||(o.log[d]={}); for(var f in L[d]) x[f]=Math.max(x[f]||0,L[d][f]||0) } }) }
   if(a.bseen||b.bseen){ var s={}; (a.bseen||[]).concat(b.bseen||[]).forEach(function(x){ s[x]=1 }); o.bseen=Object.keys(s) }
   // 이번 주 틀린 문제(일요일 복습용): 날짜별로 합친다 · 주말 첫 정답률은 같은 미션 날이면 남긴다
+  if(a.lsn||b.lsn){ o.lsn={}; [a.lsn||{},b.lsn||{}].forEach(function(W){ for(var k in W) if(!o.lsn[k]||(W[k].t||0)>(o.lsn[k].t||0)) o.lsn[k]=W[k] }) }   // 1분 개념 교실
+  if(a.ch||b.ch){ o.ch={}; [a.ch||{},b.ch||{}].forEach(function(W){ for(var k in W) if(!o.ch[k]||(W[k].t||0)>(o.ch[k].t||0)) o.ch[k]=W[k] }) }   // 개념별 최근 3번
   if(a.wkw||b.wkw){ o.wkw={}; [a.wkw||{},b.wkw||{}].forEach(function(W){ for(var d in W){ var L=o.wkw[d]||(o.wkw[d]=[]); (W[d]||[]).forEach(function(x){ if(L.indexOf(x)<0) L.push(x) }) } }) }
   if(ma===mb){ var pc=[a.mPct,b.mPct].filter(function(x){ return x!=null }); if(pc.length) o.mPct=Math.max.apply(null,pc); else delete o.mPct } else if(win.mPct!=null) o.mPct=win.mPct; else delete o.mPct;
   o.last=Math.max(a.last||0,b.last||0);
@@ -2742,7 +2745,8 @@ function renderCMap(){
       var cvs=vidsOf(code);
       if(cvs.length) dh+='<div class="cm-v">'+cvs.map(function(v){ var p=vPct(v); return '<button data-v="'+v.id+'">📺 <span>'+esc(v.t)+'</span><em>'+(p>=100?'✓ 다 봄':p?p+'%':vDur(v.d))+'</em></button>' }).join("")+'</div>';
       var todo=o?o.list.filter(function(it){ return it.lamp!=="done" }):[];
-      if(todo.length) dh+='<button class="go" data-go="'+code+'">이 개념 문제 풀기 ('+Math.min(todo.length,MIS_N)+'문제) ▶</button>';
+      if(window.LESSON&&LESSON.keyOf(code)) dh+='<button class="go" data-ls="'+LESSON.keyOf(code)+'" style="background:#7048e8">🎓 1분 개념 교실</button> ';
+      if(todo.length) dh+='<button class="go" data-go="'+code+'">이 개념 문제 풀기 ('+Math.min(todo.length,SET_N)+'문제) ▶</button>';
       else if(!o||!o.t) dh+='<div style="margin-top:6px">'+(st._studied[CSEL]?'이 개념은 틀린 문제가 없어요. 다 맞혔어요! 👏':'아직 이 개념을 푼 기록이 없어요.')+'</div>';
       dh+='</div>';
     }
@@ -2752,9 +2756,10 @@ function renderCMap(){
   Array.prototype.forEach.call($("kCDet").querySelectorAll(".cm-c>button"),function(b){ b.onclick=function(){ COPEN=COPEN===b.dataset.c?null:b.dataset.c; renderCMap() } });
   Array.prototype.forEach.call($("kCDet").querySelectorAll(".cm-v button"),function(b){ b.onclick=function(){ vOpen(b.dataset.v) } });
   Array.prototype.forEach.call($("kCDet").querySelectorAll("button.go"),function(b){ b.onclick=function(){
+    if(b.dataset.ls) return openLesson(b.dataset.ls,false,function(){ renderCMap() });
     var o2=conStats()[b.dataset.go]; var t=o2.list.filter(function(it){ return it.lamp!=="done" });
     t.sort(function(a,c){ return (a.lamp==="red"?0:a.lamp==="again"?1:2)-(c.lamp==="red"?0:c.lamp==="again"?1:2) });
-    startSet(t.slice(0,MIS_N).map(function(it){ return it.id }),"extra");
+    startSet(t.slice(0,SET_N).map(function(it){ return it.id }),"extra");
   } });
 }
 function newBadges(){ var g=G(); if(!g.bseen) g.bseen=[]; var out=[]; badgeList().forEach(function(b){ if(b[4]&&g.bseen.indexOf(b[0])<0){ g.bseen.push(b[0]); out.push(b) } }); return out }
@@ -2764,9 +2769,10 @@ var UNITLOOK={"곱셈":["×","#5c7cfa","#4263eb"],"나눗셈":["÷","#4f9dff","#
   "규칙 찾기":["⋯","#66d9e8","#1098ad"],"분수의 덧셈과 뺄셈":["+½","#da77f2","#ae3ec9"],
   "삼각형":["△","#ff922b","#e8590c"],"소수의 덧셈과 뺄셈":["0.1","#4dabf7","#1c7ed6"],"사각형":["▱","#94d82d","#5c940d"],
   "꺾은선그래프":["📈","#f783ac","#d6336c"],"다각형":["⬠","#9775fa","#6741d9"]};
-/* 평일(2026-12-23~): 미션 5문제, 통과 기준·사탕 없음 · 주말: 이번 주에 틀린 문제 다시 풀기 10문제(70%), 처음에 80% 이상이면 사탕 2개 */
+/* 평일(2026-12-23~): 미션 3문제, 통과 기준·사탕 없음 · 주말: 이번 주에 틀린 문제 다시 풀기 3문제(2문제 이상), 처음에 80% 이상이면 사탕 2개 */
 var M_WD=!!(window.STUDY&&STUDY.weekday()), M_WE=!!(window.STUDY&&STUDY.weekend());
-var MIS_N=(M_WD||(window.STUDY&&STUDY.ymd()>"2026-12-28"))?5:10, MIS_PASS=0.7, REWARD=10, kTab="home", kClosetTab="all", S=null;
+/* 2026-12-26부터 매일 3문제 (학원 과제가 늘어서). 스스로 더 푸는 세트는 5문제씩 */
+var SET_N=5, MIS_N=3, MIS_PASS=0.7, REWARD=10, kTab="home", kClosetTab="all", S=null;
 
 function G(){
   if(!prog._g) prog._g={coins:20,inv:[],v:2,streak:0,lastDay:"",mDay:"",mIds:[],mI:0,mDone:false,last:0};
@@ -2785,7 +2791,7 @@ function stars(list){ var n=0; (list||items()).forEach(function(it){ if(it.lamp=
    일요일은 사탕이 걸려 있어서 처음에 맞힌 문제가 70% 이상이어야 하고, 정답률은 오늘 푼 문제 전체로 센다. */
 function freeMission(){
   var g=G(), t=dayStr(0), L=(g.log||{})[t]; if(!L||(g.mDone&&g.mDay===t)||(L.s||0)<MIS_N) return false;
-  if(!M_WD&&(L.r||0)<Math.ceil(MIS_N*MIS_PASS)) return false;
+  if(!M_WD&&(L.r||0)<Math.round(MIS_N*MIS_PASS)) return false;
   ensureMission(); g=G(); g.mDone=true; if(M_WE) g.mPct=Math.min(100,Math.round((L.r||0)/L.s*100));
   if(g.lastDay!==t){ g.streak=g.lastDay===dayStr(-1)?(g.streak||0)+1:1; g.lastDay=t; g.best=Math.max(g.best||0,g.streak) }
   g.mCount=(g.mCount||0)+1; saveG(); return true;
@@ -2815,7 +2821,9 @@ function renderShort(){
   }
   var u=shortUnit(), wn=u?items().filter(function(it){ return it.sem===SHORT_SEM&&it.unit===u&&(it.lamp==="again"||it.lamp==="red") }).length:0;
   if(u&&wn) h+='<button id="kShortU" class="u">📘 4-1 3단원 오답 5문제<small>'+esc(u)+'</small></button>';
+  var ld=lsDue()[0]; if(ld) h='<button id="kLsn" class="u">🎓 1분 개념 교실'+(ld.r?' · 다시 확인':'')+'<small>'+esc(LESSON.L[ld.k].t)+'</small></button>'+h;
   $("kShort").innerHTML=h;
+  if($("kLsn")) $("kLsn").onclick=function(){ openLesson(ld.k,ld.r) };
   if($("kSpark")) $("kSpark").onclick=function(){ var ids=pickSet(1); if(!ids.length) return toast("풀 문제가 없어요!"); startSet(ids,"spark") };
   if($("kShortU")) $("kShortU").onclick=function(){ var ids=shortIds(u,5); if(!ids.length) return toast("이 단원은 오답이 없어요!"); startSet(ids,"unit",u) };
 }
@@ -2851,8 +2859,8 @@ function focusOn(){ return focusIds(1).length>0 }
    새 피드백을 받으면 맨 앞에 한 줄 추가. g=[{c:개념 코드 앞부분들, k:미션 한 번에 넣을 문제 수}], test=시험 범위(until까지만 추가로 섞음).
    이 파일은 누구나 볼 수 있으니 선생님이 쓴 평가 글은 적지 않는다 */
 var ACAD=[
-  {d:"2026-12-26",g:[{c:["4-1-3:MD2","4-1-3:MD5","4-1-3:MD4"],k:2},{c:["4-1-4:MV3","4-1-4:MV4"],k:1}],
-   test:{until:"2027-01-09",g:[{c:["4-1-1"],k:1},{c:["4-1-2"],k:1}]}}
+  {d:"2026-12-26",g:[{c:["4-1-3:MD2","4-1-3:MD5","4-1-3:MD4"],k:1},{c:["4-1-4:MV3","4-1-4:MV4"],k:1}],
+   test:{until:"2027-01-09",g:[{c:["4-1-1","4-1-2"],k:1}]}}
 ];
 function acadOn(){ var t=isoDay(0); return ACAD.filter(function(a){ return t>=a.d&&(new Date(t)-new Date(a.d))/864e5<28 }) }
 function acadCodes(){ var o={}; acadOn().forEach(function(a){ a.g.forEach(function(x){ x.c.forEach(function(c){ o[c]=1 }) }) }); return o }
@@ -2870,6 +2878,7 @@ function ensureMission(){
   /* 오늘 미션을 아직 시작 안 했는데 집중 단원이 아닌 문제로 뽑혀 있으면 다시 뽑는다 */
   if(g.mDay===dayStr(0)&&!g.mDone&&!g.mI&&(g.mIds||[]).some(function(id){ return !byId(id) })) g.mIds=[];
   if(g.mDay===dayStr(0)&&!g.mDone&&!g.mI&&focusOn()&&(g.mIds||[]).some(function(id){ var it=byId(id); return !it||it.unit!==FOCUS.unit })) g.mIds=[];
+  if(g.mDay===dayStr(0)&&!g.mDone&&(g.mIds||[]).length>MIS_N&&(g.mI||0)<=MIS_N) g.mIds=g.mIds.slice(0,MIS_N);   // 문제 수를 줄인 날
   if(g.mDay!==dayStr(0)||!g.mIds||!g.mIds.length){
     var ids=focusIds(MIS_N);
     if(ids.length){ /* 집중 단원 */ }
@@ -2877,14 +2886,14 @@ function ensureMission(){
       var seen={}; (STUDY.weekDays(isoDay(0))).forEach(function(d){ ((g.wkw||{})[d.replace(/-0/g,"-")]||[]).forEach(function(x){ if(!seen[x]&&byId(x)){ seen[x]=1; ids.push(x) } }) });
       ids=ids.slice(0,MIS_N); if(ids.length<MIS_N) ids=ids.concat(withAcad(MIS_N,seen).slice(0,MIS_N-ids.length));
     } else ids=withAcad(MIS_N);
-    if(!focusOn()){ var od=oldDone(); if(od&&ids.indexOf(od)<0) ids=ids.slice(0,MIS_N-1).concat([od]) }   // ⭐정복한 문제도 1주·1달 뒤에 한 번씩 확인
+    if(!focusOn()&&window.STUDY&&STUDY.dow()===6){ var od=oldDone(); if(od&&ids.indexOf(od)<0) ids=ids.slice(0,MIS_N-1).concat([od]) }   // ⭐정복한 문제도 1주·1달 뒤에 한 번씩 확인
     g.mDay=dayStr(0); g.mIds=ids; g.mI=0; g.mDone=false; g.mOk=[]; delete g.mPct; saveProg();
   }
 }
 
 /* 미션 통과 기준: 오늘 미션 문제 중 70% 이상을 '힌트 없이 첫 시도에' 맞혀야 완료.
    모자라면 틀린 문제만 다시 풀어(재도전) 맞힐 때마다 채워 간다. */
-function misNeed(){ var g=G(); if(M_WD) return 0; return Math.ceil((g.mIds||[]).length*MIS_PASS) }
+function misNeed(){ var g=G(); if(M_WD) return 0; return Math.round((g.mIds||[]).length*MIS_PASS) }
 function misOk(){ var g=G(), ids=g.mIds||[]; return (g.mOk||[]).filter(function(x){ return ids.indexOf(x)>=0 }).length }
 function misLeft(){ var g=G(), ok=g.mOk||[]; return (g.mIds||[]).filter(function(x){ return ok.indexOf(x)<0 && byId(x) }) }
 function misRetry(){ return !G().mDone && (G().mI||0)>=(G().mIds||[]).length && (G().mIds||[]).length>0 }
@@ -2899,13 +2908,13 @@ function renderKid(){
   var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, td=logRange(0,0), md=g.mDone?tot:Math.max(done,Math.min(td.s,tot));
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
   var rt=misRetry(), need=misNeed(), okn=misOk();
-  $("kBubble").textContent=(M_WE&&!g.mDone)?"일요일 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"평일은 5문제만! 사탕은 일요일 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
+  $("kBubble").textContent=(M_WE&&!g.mDone)?"일요일 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"오늘은 "+MIS_N+"문제만! 사탕은 일요일 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
     (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":"수아야, 오늘도 해볼까?");
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
   function ms(lb,v,gl){ return '<div class="ms '+(v>=gl?"ok":"")+'"><div class="n">'+Math.min(v,gl)+'<span>/'+gl+'</span></div><div class="lb">'+lb+'</div></div>' }
   var stp=[{t:M_WE?"이번 주 틀린 문제 다시 풀기":"오답 문제 풀기",s:M_WE?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":"다른 단원을 골라 풀어도 미션으로 세요",n:md,of:tot||MIS_N}];
-  if(need) stp.push({t:"70% 맞히기",s:"처음에 맞힌 문제 · 모자라면 틀린 것만 다시",n:g.mDone?Math.max(okn,need):okn,of:need});
+  if(need) stp.push({t:need+"문제 이상 맞히기",s:"처음에 맞힌 문제 · 모자라면 틀린 것만 다시",n:g.mDone?Math.max(okn,need):okn,of:need});
   $("kMiss").innerHTML=UI.steps(stp)+UI.bar((tot?md/tot:0)*100)+UI.note(M_WD&&!g.mDone?"평일은 가볍게! 사탕은 일요일 복습 때 받아요 🍬":"");
   var wk=""; for(var i=-6;i<=0;i++){ var L=(g.log||{})[dayStr(i)]; wk+='<i class="'+(L&&L.s?"on":"")+'"></i>' }
   $("kStk").innerHTML='<b><em>'+sn+'</em>일 연속</b><span>최고 '+Math.max(g.best||0,sn)+'일</span><span class="wk">'+wk+'</span>';
@@ -2930,7 +2939,7 @@ function renderKid(){
     if(!uc[u]) return; var L=UNITLOOK[u]||["?","#adb5bd","#868e96"], pc=Math.round(uc[u].s/uc[u].t*100), pk=Math.round((uc[u].s+uc[u].k)/uc[u].t*100);
     var b=document.createElement("button"); b.className="k-unit"; b.style.background="linear-gradient(135deg,"+L[1]+","+L[2]+")";
     b.innerHTML='<span class="ic">'+L[0]+'</span><b>'+esc(u)+'</b><span>⭐ '+uc[u].s+' / '+uc[u].t+(uc[u].k?' &nbsp;·&nbsp; 알아요 '+uc[u].k:'')+'</span><div class="k-bar">'+(uc[u].k?'<i class="kn" style="width:'+pk+'%"></i>':'')+'<i style="width:'+Math.max(pc,2)+'%"></i></div>';
-    b.onclick=function(){ var ids=pickSet(MIS_N,u); if(!ids.length) return toast("이 단원은 모두 정복했어요! ⭐ 정복 다시 풀기에서 복습해요"); startSet(ids,"unit",u) };
+    b.onclick=function(){ var ids=pickSet(SET_N,u); if(!ids.length) return toast("이 단원은 모두 정복했어요! ⭐ 정복 다시 풀기에서 복습해요"); startSet(ids,"unit",u) };
     ue.appendChild(b);
   });
 }
@@ -3045,10 +3054,10 @@ function vEnd(ended){
   if(!r.done&&(r.w>=(r.d||v.d)*(ended?0.5:0.8))){ r.done=1; r.at=Date.now(); vSave(v.id,r); vMeta(r) }
   if(!r.done) return;
   var st=conStats(), o=v.c?st[v.c]:null, todo=o?o.list.filter(function(it){ return it.lamp!=="done" }):[];
-  $("vAfter").innerHTML='<div class="ok">다 봤어요! 🎉'+(todo.length?'<br>이제 이 개념 문제를 다시 풀어 볼까요?<button class="go" id="vRetry">'+esc(conName(v.c))+' 문제 풀기 ('+Math.min(todo.length,MIS_N)+'문제) ▶</button>':'')+'</div>';
+  $("vAfter").innerHTML='<div class="ok">다 봤어요! 🎉'+(todo.length?'<br>이제 이 개념 문제를 다시 풀어 볼까요?<button class="go" id="vRetry">'+esc(conName(v.c))+' 문제 풀기 ('+Math.min(todo.length,SET_N)+'문제) ▶</button>':'')+'</div>';
   if($("vRetry")) $("vRetry").onclick=function(){
     todo.sort(function(a,c){ return (a.lamp==="red"?0:a.lamp==="again"?1:2)-(c.lamp==="red"?0:c.lamp==="again"?1:2) });
-    vClose(); startSet(todo.slice(0,MIS_N).map(function(it){ return it.id }),"extra") };
+    vClose(); startSet(todo.slice(0,SET_N).map(function(it){ return it.id }),"extra") };
 }
 function vClose(){
   if(YTP&&YTP.pauseVideo) try{ YTP.pauseVideo() }catch(e){}
@@ -3197,7 +3206,7 @@ $("backKid").onclick=function(){ kGoTab("home") };
 /* 미션 풀기 */
 $("kGo").onclick=function(){
   ensureMission(); var g=G();
-  if(g.mDone) return startSet(pickSet(MIS_N),"extra");
+  if(g.mDone) return startSet(pickSet(SET_N),"extra");
   if(!g.mIds.length) return toast("풀 문제가 없어요!");
   if(misRetry()) return startSet(misLeft(),"mretry");
   startSet(g.mIds,"daily");
@@ -3207,13 +3216,13 @@ $("kAgain").onclick=function(){
   if(!a.length) a=items().filter(function(it){ return (!kSem()||it.sem===kSem()) && it.lamp==="red" });
   for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t }
   if(!a.length) return toast("다시 도전할 문제가 없어요! 👏");
-  startSet(a.slice(0,MIS_N).map(function(it){ return it.id }),"extra");
+  startSet(a.slice(0,SET_N).map(function(it){ return it.id }),"extra");
 };
 $("kRev").onclick=function(){
   var a=items().filter(function(it){ return (!kSem()||it.sem===kSem()) && it.lamp==="done" });
   for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t }
   if(!a.length) return toast("아직 정복한 문제가 없어요. 두 번 맞히면 ⭐ 정복!");
-  startSet(a.slice(0,MIS_N).map(function(it){ return it.id }),"review");
+  startSet(a.slice(0,SET_N).map(function(it){ return it.id }),"review");
 };
 $("kPick").onclick=function(){ $("kSec").scrollIntoView({behavior:"smooth",block:"start"}) };
 function startSet(ids,kind,unit){
@@ -3427,7 +3436,7 @@ function grFb(r,sp){   // 틀렸을 때 어디가 틀렸는지 한 줄
   var w=sp.wv&&!r.wOk, n=r.bad&&!sp.fix?r.bad:0;
   return (w&&n?"물결선 자리(세로 시작 눈금)와 빨간 동그라미 친 점 "+n+"개를":(w?"물결선 자리(세로 시작 눈금)를":"빨간 동그라미 친 점 "+n+"개를"))+" 다시 확인해 봐요." }
 
-window.__kq={ansMatch:function(a,b){ return ansMatch(a,b) },startSet:function(a,k){ startSet(a,k) },G:function(){ return G() },commit:function(k){ commit(k) },ensureMission:function(){ ensureMission() },GW:function(){ return GW },grGeo:function(sp,lo){ return grGeo(sp,lo) },byId:function(i){ return byId(i) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
+window.__kq={lsDue:function(){ return lsDue() },openLesson:function(a,b){ openLesson(a,b) },ansMatch:function(a,b){ return ansMatch(a,b) },startSet:function(a,k){ startSet(a,k) },G:function(){ return G() },commit:function(k){ commit(k) },ensureMission:function(){ ensureMission() },GW:function(){ return GW },grGeo:function(sp,lo){ return grGeo(sp,lo) },byId:function(i){ return byId(i) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
 var QS=null;   // 지금 문제의 풀이 상태 {try:1|2, hint:힌트를 먼저 봤는지}
 function renderQ(){
   var it=byId(S.ids[S.i]); if(!it){ return nextQ() }
@@ -3525,7 +3534,36 @@ function commit(kind){
     if(kind!=="first"&&S.kind==="daily"){ var g2=G(), t2=dayStr(0); g2.wkw=g2.wkw||{}; (g2.wkw[t2]=g2.wkw[t2]||[]).indexOf(it.id)<0&&g2.wkw[t2].push(it.id);
       var ks=Object.keys(g2.wkw).sort(); while(ks.length>21) delete g2.wkw[ks.shift()]; }   // 일요일 복습에 쓸 '이번 주 틀린 문제'
   }
+  if(it&&lsTrack(it,kind==="first")) return;
   nextQ();
+}
+/* 🎓 1분 개념 교실: 같은 개념을 최근 3번 중 2번 틀리면 그 자리에서 연다.
+   g.ch[개념]={a:[최근 3번 1/0],t,n:이름}   g.lsn[교실]={t,d:배운 날,st:"ok" 3일 뒤 확인|"re" 내일 다시|"done",f:그래도 틀린 횟수} — f가 2 이상이면 학부모 탭에 '같이 봐 주세요' */
+function lsDays(d){ return Math.round((new Date(isoDay(0))-new Date(d))/864e5) }
+function lsTrack(it,ok){
+  var c=CMAP[it.n]; if(!c) return false;
+  var g=G(), k=(window.LESSON&&LESSON.keyOf(c))||c, cn=conceptOf(it.n); g.ch=g.ch||{};
+  var h=g.ch[k]=g.ch[k]||{a:[]}; h.a=h.a.concat([ok?1:0]).slice(-3); h.t=Date.now(); h.n=(window.LESSON&&LESSON.L[k])?LESSON.L[k].t:(cn?cn.name:it.unit); saveG();
+  if(ok||h.a.filter(function(x){ return !x }).length<2) return false;
+  if(window.LESSON&&LESSON.L[k]){
+    var l=(g.lsn||{})[k]; if(l&&l.d===isoDay(0)) return false;   // 하루에 한 번만
+    if(l&&lsDays(l.d)<=21) l.f=(l.f||0)+1;                       // 배우고도 또 틀렸다
+    h.a=[]; saveG(); openLesson(k,false,nextQ); return true;
+  }
+  var uc=unitCodeOf(it); cfg.ccDay=cfg.ccDay||{}; if(cfg.ccDay[uc]===dayStr(0)) return false;
+  openCC(it,"B",nextQ); return true;
+}
+function openLesson(k,review,after){
+  LESSON.open(k,{review:review,done:function(n){ var g=G(), l=(g.lsn=g.lsn||{})[k]||{f:0};
+    if(n<2) l.f=(l.f||0)+1; else if(review) l.f=0;
+    l.st=n===2?(review?"done":"ok"):"re"; l.ok=n; l.d=isoDay(0); l.t=Date.now(); g.lsn[k]=l; saveG() },close:function(){ after?after():renderKid() }});
+}
+function lsDue(){   // 첫 화면에 띄울 교실(하루 하나): 다시 확인(3일 뒤) → 다시 배우기(다음 날) → 학원에서 연습하라고 한 개념 중 아직 안 배운 것
+  if(!window.LESSON) return []; var L=G().lsn||{}, o=[];
+  if(Object.keys(L).some(function(k){ return L[k].d===isoDay(0) })) return [];
+  Object.keys(L).forEach(function(k){ if(!LESSON.L[k]) return; if(L[k].st==="ok"&&lsDays(L[k].d)>=3) o.unshift({k:k,r:1}); else if(L[k].st==="re"&&lsDays(L[k].d)>=1) o.push({k:k}) });
+  var ac={}; Object.keys(acadCodes()).forEach(function(c){ var k=LESSON.keyOf(c); if(k&&!L[k]) ac[k]=1 }); ["rot","mul","div"].forEach(function(k){ if(ac[k]) o.push({k:k}) });
+  return o.slice(0,1);
 }
 function nextQ(){
   S.i++;

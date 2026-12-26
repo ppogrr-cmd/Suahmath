@@ -241,7 +241,7 @@ function render(){
       OFFN.map(o=>'<span data-off="'+o[0]+'" data-has="'+(has(o[0])?1:0)+'" style="cursor:pointer" class="'+(has(o[0])?"g":"")+'">'+(has(o[0])?"✓ ":"")+o[1]+'</span>').join("")+'</div>'+
       '<div class="det" style="color:var(--sub)">'+(OFFMSG||"눌러서 체크하거나 취소할 수 있어요 (지난 날도 가능 · 🍬1개 함께 반영)")+'</div></div>'; }
   h+='<p class="note">· 공부 시간은 화면을 켜 두고 2분 안에 만진 시간만 세요. 공부 시간·빨리 찍은 답·70% 미달 횟수는 '+PLOG_START.slice(5).replace("-","월 ")+'일부터 기록돼요.<br>· 빨리 찍은 답: 앞 문제에 답한 뒤 2초 안에 다음 답을 고른 경우예요.<br>· 정답률은 힌트 없이 처음에 맞힌 문제 기준이에요. 탐구 카드처럼 같은 카드를 다시 풀면 마지막으로 푼 날에만 보여요.</p>';
-  h+=restCard()+candyCard();
+  h+=mathCard()+restCard()+candyCard();
   app.innerHTML=h;
   bindCandy();
   $("strip").onclick=e=>{ const b=e.target.closest("[data-d]"); if(b){ SEL=b.dataset.d; render() } };
@@ -252,6 +252,15 @@ function render(){
   const on=$("strip").querySelector(".on"); if(on) $("strip").scrollLeft=on.offsetLeft-$("strip").clientWidth+on.offsetWidth+8;
 }
 /* ---------- 쉬는 날 (공휴일·여행) ---------- */
+/* 🎓 수학 개념 교실: 배운 것·다시 볼 것, 배우고도 두 번 넘게 틀리면 같이 봐 달라고 알린다 */
+const LSN={rot:["도형 돌리기","종이에 도형을 그려 위쪽에 점을 찍고, 종이를 직접 돌리며 “점이 지금 어느 쪽이야?” 하고 물어봐 줘."],mul:["곱셈 세로셈","곱셈보다 마지막 더하기를 봐 줘. 올라온 1을 작게 써 두는지 확인하면 돼."],div:["나눗셈 세로셈","빼기에서 10을 빌려준 자리를 1 줄였는지, 끝나고 나누는 수 × 몫 + 나머지로 검산하는지 봐 줘."]};
+function mathCard(){
+  const m=DATA.math||{}, L=(m.lsn||[]).filter(x=>LSN[x.k]), H=m.hard||[]; if(!L.length&&!H.length) return "";
+  const S={ok:"배웠음 · 3일 뒤 확인",re:"다시 배우는 중",done:"확실히 앎 ✓"};
+  return '<div class="card"><div class="sh"><span style="font-size:20px">🎓</span><span class="nm">수학 개념 교실</span></div>'+
+    L.map(x=>'<div style="padding:10px 0;border-top:1px solid #f1f3f5"><b>'+LSN[x.k][0]+'</b> <span style="color:#868e96;font-size:14px">'+(S[x.st]||"")+' · '+esc((x.d||"").slice(5).replace("-","/"))+'</span>'+(x.f>=2?'<div style="margin-top:6px;background:#fff4e6;border-radius:12px;padding:10px;font-size:15px;line-height:1.5"><b style="color:#d9480f">🙋 이 개념은 같이 봐 주세요</b><br>'+LSN[x.k][1]+'</div>':"")+'</div>').join("")+
+    (H.length?'<div style="padding:10px 0;border-top:1px solid #f1f3f5;font-size:15px;line-height:1.6"><b>요즘 자주 틀리는 개념</b><br>'+H.map(x=>esc(x.n)).join(" · ")+'</div>':"")+'</div>';
+}
 function restCard(){
   const T=DATA.today, L=STUDY.REST.filter(x=>x[1]>=T), md=x=>(+x.slice(5,7))+"월 "+(+x.slice(8))+"일("+wd(x)+")", I='style="flex:1;min-width:130px;border:2px solid #e9ecef;border-radius:12px;padding:10px;font:inherit;font-size:15px;background:#fff"';
   return '<div class="card" id="restC"><div class="sh"><span style="font-size:20px">🏖</span><span class="nm">쉬는 날 정하기</span></div>'+
