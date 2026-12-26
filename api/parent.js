@@ -34,7 +34,7 @@ async function readLog() {
 /* 수학: 1분 개념 교실 결과와 요즘 자주 틀리는 개념 */
 function mathHelp(v) {
   const g = (parse(v) || {})._g || {};
-  const lsn = Object.entries(g.lsn || {}).map(([k, x]) => ({ k, d: x.d, st: x.st, f: x.f || 0 }));
+  const lsn = Object.entries(g.lsn || {}).map(([k, x]) => ({ k, d: x.d, st: x.st, f: x.f || 0, n: x.n || "" }));
   const hard = Object.entries(g.ch || {}).filter(([k, x]) => (x.a || []).filter((y) => !y).length >= 2 && !(g.lsn || {})[k]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 5).map(([k, x]) => ({ k, n: x.n || k }));
   return { lsn, hard };
 }

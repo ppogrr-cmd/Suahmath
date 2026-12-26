@@ -11,7 +11,7 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
-<script src="/lesson.js?v=1"></script>
+<script src="/lesson.js?v=2"></script>
 <script src="/video/qb.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -2126,6 +2126,7 @@ function mergeG(a,b){
   if(ma!==mb) win=ma>mb?a:b;
   else if(!!a.mDone!==!!b.mDone) win=a.mDone?a:b;
   else win=(a.mI||0)>=(b.mI||0)?a:b;
+  o.mQ=(a.mQ===win.mDay||b.mQ===win.mDay)?win.mDay:"";   // 오늘 문제 3개를 끝낸 날
   o.mDay=win.mDay; o.mIds=win.mIds; o.mI=win.mI; o.mDone=win.mDone;
   // 미션에서 맞힌 문제: 같은 날이면 두 기기 것을 합친다 (통과 기준 70%에 쓰임)
   if(ma===mb){ var ok={}; (a.mOk||[]).concat(b.mOk||[]).forEach(function(x){ ok[x]=1 }); o.mOk=(win.mIds||[]).filter(function(x){ return ok[x] }) } else o.mOk=win.mOk||[];
@@ -2789,12 +2790,19 @@ function dayStr(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); return 
 function stars(list){ var n=0; (list||items()).forEach(function(it){ if(it.lamp==="done") n++ }); return n }
 /* 미션은 가이드: 정해 준 문제가 아니어도(단원 고르기·시험준비·개념 문제 등) 오늘 푼 문제가 미션 개수만큼 되면 미션 완료로 본다.
    일요일은 사탕이 걸려 있어서 처음에 맞힌 문제가 70% 이상이어야 하고, 정답률은 오늘 푼 문제 전체로 센다. */
+/* 하루치 수학 = 문제 3개(g.mQ=오늘) + 1분 개념 1개(오늘 끝낸 lsn). 둘 다 끝나야 g.mDone */
+function lsToday(){ var L=G().lsn||{}, t=isoDay(0); return Object.keys(L).some(function(k){ return L[k].d===t }) }
+function misClose(){
+  var g=G(), t=dayStr(0); if(g.mDone||g.mDay!==t||g.mQ!==t||!lsToday()) return false;
+  g.mDone=true;
+  if(g.lastDay!==t){ g.streak=g.lastDay===dayStr(-1)?(g.streak||0)+1:1; g.lastDay=t; g.best=Math.max(g.best||0,g.streak) }
+  g.mCount=(g.mCount||0)+1; saveG(); setTimeout(mathEarn,0); return true;
+}
 function freeMission(){
   var g=G(), t=dayStr(0), L=(g.log||{})[t]; if(!L||(g.mDone&&g.mDay===t)||(L.s||0)<MIS_N) return false;
   if(!M_WD&&(L.r||0)<Math.round(MIS_N*MIS_PASS)) return false;
-  ensureMission(); g=G(); g.mDone=true; if(M_WE) g.mPct=Math.min(100,Math.round((L.r||0)/L.s*100));
-  if(g.lastDay!==t){ g.streak=g.lastDay===dayStr(-1)?(g.streak||0)+1:1; g.lastDay=t; g.best=Math.max(g.best||0,g.streak) }
-  g.mCount=(g.mCount||0)+1; saveG(); return true;
+  ensureMission(); g=G(); if(g.mQ!==t){ g.mQ=t; if(M_WE&&g.mPct==null) g.mPct=Math.min(100,Math.round((L.r||0)/L.s*100)); saveG() }
+  return misClose();
 }
 /* 보상: 오늘 미션을 끝냈으면 코인 받기 (같은 날은 한 번만) */
 function isoDay(off){ var d=new Date(); d.setDate(d.getDate()+(off||0)); var z=function(n){ return (n<10?"0":"")+n }; return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()) }
@@ -2821,15 +2829,28 @@ function renderShort(){
   }
   var u=shortUnit(), wn=u?items().filter(function(it){ return it.sem===SHORT_SEM&&it.unit===u&&(it.lamp==="again"||it.lamp==="red") }).length:0;
   if(u&&wn) h+='<button id="kShortU" class="u">📘 4-1 3단원 오답 5문제<small>'+esc(u)+'</small></button>';
-  var ld=lsDue()[0]; if(ld) h='<button id="kLsn" class="u">🎓 1분 개념 교실'+(ld.r?' · 다시 확인':'')+'<small>'+esc(LESSON.L[ld.k].t)+'</small></button>'+h;
   $("kShort").innerHTML=h;
-  if($("kLsn")) $("kLsn").onclick=function(){ openLesson(ld.k,ld.r) };
   if($("kSpark")) $("kSpark").onclick=function(){ var ids=pickSet(1); if(!ids.length) return toast("풀 문제가 없어요!"); startSet(ids,"spark") };
   if($("kShortU")) $("kShortU").onclick=function(){ var ids=shortIds(u,5); if(!ids.length) return toast("이 단원은 오답이 없어요!"); startSet(ids,"unit",u) };
 }
 function streakNow(){ var g=G(); return (g.lastDay===dayStr(0)||g.lastDay===dayStr(-1))?(g.streak||0):0 }
 function kSem(){ return cfg.kSem||"" }
 
+/* 쉬운 기초 문제인지: 숫자가 작을수록 쉽다. 서술형·심화·응용은 뒤로 */
+function hardness(it){
+  var h=0, t=it.src+" "+it.title;
+  if(/서술형|MASTER|심화|응용|융합|창의|발전|실력|최상위|대표문제|코딩|점검|Level/i.test(t)) h+=3;
+  if(!ansCheckable(it)) h+=1; h+=String(it.q).replace(/<svg[\s\S]*?<\/svg>/g,"").replace(/<[^>]*>/g,"").length/60; h+=Math.min(1.5,(it.wrongCount||0)*.3);
+  return h;
+}
+var EASY_L={green:0,again:2,red:2.4};   // 🟢'알아요'는 한 번만 더 맞히면 ⭐정복이라 먼저
+function easyScore(it){ return EASY_L[it.lamp]+hardness(it)+Math.random()*.8 }
+/* ⭐ 기초 정복: 쉬운 문제부터. pre=먼저 볼 단원 */
+function easyIds(n,avoid,pre){
+  return items().filter(function(it){ return it.lamp!=="done"&&(!kSem()||it.sem===kSem())&&!(avoid&&avoid[it.id]) })
+    .map(function(it){ var c=CMAP[it.n]||""; return {i:it.id,r:easyScore(it)-(pre&&pre.some(function(x){ return c.indexOf(x)===0 })?1:0)} }).sort(function(a,b){ return a.r-b.r }).slice(0,n).map(function(x){ return x.i });
+}
+function awayDay(){ return !!(window.STUDY&&STUDY.away&&STUDY.away()) }
 function pickSet(n,unit,avoid){
   var a=items().filter(function(it){ return (!kSem()||it.sem===kSem()) && (!unit||it.unit===unit) && !(avoid&&avoid[it.id]) });
   function shuf(x){ for(var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t } return x }
@@ -2841,7 +2862,7 @@ function pickSet(n,unit,avoid){
 }
 /* 시험 대비 집중 단원: 이 단원에 아직 ⭐정복 못 한 문제(알아요·틀렸어요·안 푼 문제)가 있으면 오늘의 미션은 이 단원에서만 나온다.
    다 정복하거나 시험이 끝나면(until 다음 날부터) 원래대로 돌아간다. */
-var FOCUS={unit:"들이와 무게", until:"2026-12-28"};
+var FOCUS=null;   // 예: {unit:"들이와 무게", until:"2026-12-28"} — 들이와 무게는 숙련도가 괜찮아 2026-12-26에 뺐다
 function focusIds(n){
   if(!FOCUS||isoDay(0)>FOCUS.until) return [];
   function shuf(x){ for(var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t } return x }
@@ -2865,16 +2886,18 @@ var ACAD=[
 function acadOn(){ var t=isoDay(0); return ACAD.filter(function(a){ return t>=a.d&&(new Date(t)-new Date(a.d))/864e5<28 }) }
 function acadCodes(){ var o={}; acadOn().forEach(function(a){ a.g.forEach(function(x){ x.c.forEach(function(c){ o[c]=1 }) }) }); return o }
 function acadIds(n,avoid){
-  var out=[], used={}, t=isoDay(0), all=items().filter(function(it){ return it.lamp!=="done"&&CMAP[it.n]&&!(avoid&&avoid[it.id]) }), R={again:0,red:1,green:2};
+  var out=[], used={}, t=isoDay(0), all=items().filter(function(it){ return it.lamp!=="done"&&CMAP[it.n]&&!(avoid&&avoid[it.id]) });
   acadOn().forEach(function(a){ a.g.concat(a.test&&t<=a.test.until?a.test.g:[]).forEach(function(x){
     all.filter(function(it){ return !used[it.id]&&x.c.some(function(c){ return CMAP[it.n].indexOf(c)===0 }) })
-      .map(function(it){ return {i:it.id,r:R[it.lamp]+Math.random()*.9} }).sort(function(p,q){ return p.r-q.r })
+      .map(function(it){ return {i:it.id,r:easyScore(it)} }).sort(function(p,q){ return p.r-q.r })
       .slice(0,x.k).forEach(function(p){ used[p.i]=1; out.push(p.i) }) }) });
   return out.slice(0,n);
 }
-function withAcad(n,avoid){ var a=acadIds(n,avoid), v={}; Object.keys(avoid||{}).forEach(function(k){ v[k]=1 }); a.forEach(function(x){ v[x]=1 }); return a.concat(pickSet(n,null,v)).slice(0,n) }
+function withAcad(n,avoid){ if(awayDay()) return easyIds(n,avoid,["4-1-1","4-1-2","4-1-3"]);   // 여행 중: 쉬운 문제로 정복 (시험 범위 먼저)
+  var a=acadIds(n,avoid), v={}; Object.keys(avoid||{}).forEach(function(k){ v[k]=1 }); a.forEach(function(x){ v[x]=1 }); return a.concat(easyIds(n,v)).slice(0,n) }
 function ensureMission(){
   var g=G();
+  if(!FOCUS&&g.mDay===dayStr(0)&&isoDay(0)==="2026-12-26"&&!g.mDone&&!g.mI&&!g.nf){ g.mIds=[]; g.nf=1 }   // 들이와 무게로 뽑아 둔 오늘 문제를 새로 뽑는다
   /* 오늘 미션을 아직 시작 안 했는데 집중 단원이 아닌 문제로 뽑혀 있으면 다시 뽑는다 */
   if(g.mDay===dayStr(0)&&!g.mDone&&!g.mI&&(g.mIds||[]).some(function(id){ return !byId(id) })) g.mIds=[];
   if(g.mDay===dayStr(0)&&!g.mDone&&!g.mI&&focusOn()&&(g.mIds||[]).some(function(id){ var it=byId(id); return !it||it.unit!==FOCUS.unit })) g.mIds=[];
@@ -2896,7 +2919,7 @@ function ensureMission(){
 function misNeed(){ var g=G(); if(M_WD) return 0; return Math.round((g.mIds||[]).length*MIS_PASS) }
 function misOk(){ var g=G(), ids=g.mIds||[]; return (g.mOk||[]).filter(function(x){ return ids.indexOf(x)>=0 }).length }
 function misLeft(){ var g=G(), ok=g.mOk||[]; return (g.mIds||[]).filter(function(x){ return ok.indexOf(x)<0 && byId(x) }) }
-function misRetry(){ return !G().mDone && (G().mI||0)>=(G().mIds||[]).length && (G().mIds||[]).length>0 }
+function misRetry(){ return !G().mDone && G().mQ!==dayStr(0) && (G().mI||0)>=(G().mIds||[]).length && (G().mIds||[]).length>0 }
 function renderKid(){
   try{ vSeed() }catch(e){}
   if($("kidHome").classList.contains("hidden")) return;
@@ -2905,21 +2928,23 @@ function renderKid(){
   ensureMission();
   var g=G(), all=items(), st=stars(all);
   $("kStreak").textContent="🔥 "+streakNow()+"일";
-  var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, td=logRange(0,0), md=g.mDone?tot:Math.max(done,Math.min(td.s,tot));
+  var done=Math.min(g.mI,g.mIds.length), tot=g.mIds.length, td=logRange(0,0), qd=g.mDone||g.mQ===dayStr(0), ld=lsToday(), md=qd?tot:Math.max(done,Math.min(td.s,tot));
   var sn=streakNow(), wd=["일","월","화","수","목","금","토"], d0=new Date();
   var rt=misRetry(), need=misNeed(), okn=misOk();
-  $("kBubble").textContent=(M_WE&&!g.mDone)?"일요일 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"오늘은 "+MIS_N+"문제만! 사탕은 일요일 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
+  var dl=dueLesson();
+  $("kBubble").textContent=(qd&&!g.mDone)?"문제는 끝! 1분 개념만 하면 오늘 수학 완료야":(M_WE&&!g.mDone)?"일요일 복습! 이번 주에 틀린 문제를 다시 풀어요 · 처음에 80% 맞히면 🍬2":(M_WD&&!g.mDone&&!done)?"오늘은 "+MIS_N+"문제 + 1분 개념! 사탕은 일요일 복습 때 받아요 🍬":!tot?"풀 문제가 없어요! 대단해 ✨":g.mDone?"오늘 미션 끝! 멋지다":rt?"틀린 문제를 다시 풀어서 "+(need-okn)+"개만 더 맞히면 미션 완료!":
     (done===tot-1?"한 문제만 더 풀면 끝이야!":done?"조금만 더, "+(tot-done)+"문제 남았어":"수아야, 오늘도 해볼까?");
   $("kDate").textContent=(d0.getMonth()+1)+"월 "+d0.getDate()+"일 "+wd[d0.getDay()]+"요일";
   $("kStamp").hidden=!g.mDone;
   function ms(lb,v,gl){ return '<div class="ms '+(v>=gl?"ok":"")+'"><div class="n">'+Math.min(v,gl)+'<span>/'+gl+'</span></div><div class="lb">'+lb+'</div></div>' }
   var stp=[{t:M_WE?"이번 주 틀린 문제 다시 풀기":"오답 문제 풀기",s:M_WE?"처음에 80% 이상 맞히면 🍬2, 통과하면 🍬1":"다른 단원을 골라 풀어도 미션으로 세요",n:md,of:tot||MIS_N}];
   if(need) stp.push({t:need+"문제 이상 맞히기",s:"처음에 맞힌 문제 · 모자라면 틀린 것만 다시",n:g.mDone?Math.max(okn,need):okn,of:need});
-  $("kMiss").innerHTML=UI.steps(stp)+UI.bar((tot?md/tot:0)*100)+UI.note(M_WD&&!g.mDone?"평일은 가볍게! 사탕은 일요일 복습 때 받아요 🍬":"");
+  stp.push({t:"1분 개념 익히기",s:ld||g.mDone?"오늘 개념을 익혔어요":dl?LESSON.L[dl.k].t+(dl.r?" · 다시 확인":""):"",n:ld||g.mDone?1:0,of:1});
+  $("kMiss").innerHTML=UI.steps(stp)+UI.bar(((tot?md:0)+(ld||g.mDone?1:0))/((tot||0)+1)*100)+UI.note(M_WD&&!g.mDone?"평일은 가볍게! 사탕은 일요일 복습 때 받아요 🍬":"");
   var wk=""; for(var i=-6;i<=0;i++){ var L=(g.log||{})[dayStr(i)]; wk+='<i class="'+(L&&L.s?"on":"")+'"></i>' }
   $("kStk").innerHTML='<b><em>'+sn+'</em>일 연속</b><span>최고 '+Math.max(g.best||0,sn)+'일</span><span class="wk">'+wk+'</span>';
-  $("kGo").textContent=g.mDone?"한 세트 더":rt?"틀린 문제 다시 풀기 ("+(need-okn)+"개 더)":(done?"이어서 풀기":"미션 시작");
-  $("kGo").disabled=!tot;
+  $("kGo").textContent=g.mDone?"한 세트 더":qd?"🎓 1분 개념 익히기":rt?"틀린 문제 다시 풀기 ("+(need-okn)+"개 더)":(done?"이어서 풀기":"미션 시작");
+  $("kGo").disabled=!tot&&!qd;
   renderShort();
   var gr=all.filter(function(it){ return it.lamp==="green" }).length, totAll=all.length;
   $("kPtot").innerHTML='<b>'+st+'</b> / '+totAll+' 정복 &nbsp;·&nbsp; <b>'+gr+'</b>개는 이제 알아요';
@@ -3207,6 +3232,7 @@ $("backKid").onclick=function(){ kGoTab("home") };
 $("kGo").onclick=function(){
   ensureMission(); var g=G();
   if(g.mDone) return startSet(pickSet(SET_N),"extra");
+  if(g.mQ===dayStr(0)) return dayLesson();
   if(!g.mIds.length) return toast("풀 문제가 없어요!");
   if(misRetry()) return startSet(misLeft(),"mretry");
   startSet(g.mIds,"daily");
@@ -3251,8 +3277,11 @@ var CCARD={
 "4-2-1":{t:"분수의 덧셈과 뺄셈",p:["분모가 같으면 분모는 그대로, 분자끼리 더하거나 빼요.","대분수는 자연수끼리, 분수끼리 따로 계산해요.","분수끼리 뺄 수 없으면 자연수 1을 분모와 같은 가분수로 바꿔 빌려 와요."],ex:"4와 1/6 − 1과 5/6 = 3과 7/6 − 1과 5/6 = 2와 2/6",wn:"3 − 1과 2/5처럼 자연수에서 뺄 때는 3을 2와 5/5로 바꾸는 걸 잊지 마요.",tip:"분모는 그대로 두고, 분자끼리 계산해 봐요."},
 "4-2-2":{t:"삼각형",p:["이등변삼각형은 두 변의 길이가 같고, 두 각의 크기도 같아요.","정삼각형은 세 변이 같고 세 각이 모두 60°예요.","가장 큰 각이 예각이면 예각삼각형, 직각이면 직각삼각형, 둔각이면 둔각삼각형."],ex:"이등변삼각형 꼭짓각 40° → 나머지 두 각은 (180° − 40°) ÷ 2 = 70°",wn:"예각·둔각삼각형은 가장 큰 각 하나만 보면 돼요.",tip:"같은 변이면 같은 각, 세 각의 합은 180°를 이용해 봐요."},
 "4-2-3":{t:"소수의 덧셈과 뺄셈",p:["0.1이 10개면 1, 0.01이 10개면 0.1이에요.","소수의 덧셈·뺄셈은 소수점을 맞춰 세로로 써요.","자릿수가 다르면 빈자리에 0을 채워요(8.2 = 8.20)."],ex:"3.2 − 1.75 = 3.20 − 1.75 = 1.45",wn:"0.4와 0.38은 0.40과 0.38로 바꿔 비교해요. 자릿수가 많다고 큰 게 아니에요!",tip:"소수점을 맞춰 쓰고 빈자리에 0을 채워 봐요."},
-"4-2-4":{t:"사각형",p:["두 직선이 직각으로 만나면 수직이에요.","아무리 늘여도 만나지 않는 두 직선은 평행해요.","평행사변형은 마주 보는 변과 각이 같고, 마름모는 네 변이 모두 같아요."],ex:"평행사변형의 한 각이 70° → 이웃한 각은 180° − 70° = 110°",wn:"평행선 사이의 거리는 수선의 길이예요. 비스듬한 선분이 아니에요.",tip:"직각 표시와 평행 표시를 찾아 성질을 써 봐요."}
+"4-2-4":{t:"사각형",p:["두 직선이 직각으로 만나면 수직이에요.","아무리 늘여도 만나지 않는 두 직선은 평행해요.","평행사변형은 마주 보는 변과 각이 같고, 마름모는 네 변이 모두 같아요."],ex:"평행사변형의 한 각이 70° → 이웃한 각은 180° − 70° = 110°",wn:"평행선 사이의 거리는 수선의 길이예요. 비스듬한 선분이 아니에요.",tip:"직각 표시와 평행 표시를 찾아 성질을 써 봐요."},
+"4-2-5":{t:"꺾은선그래프",p:["시간에 따라 변하는 모습은 점을 선으로 이은 꺾은선그래프로 나타내요.","선이 많이 기울어질수록 많이 변한 거예요.","필요 없는 부분은 물결선(≈)으로 줄여서 그려요."],ex:"10시 12°C, 12시 16°C → 11시는 가운데쯤인 약 14°C",wn:"세로 눈금 한 칸이 얼마인지, 물결선이 있는지 먼저 봐요.",tip:"눈금 한 칸의 크기부터 확인해요."},
+"4-2-6":{t:"다각형",p:["선분으로만 둘러싸인 도형이 다각형이고, 변의 수로 이름을 지어요.","정다각형은 변의 길이가 모두 같고 각의 크기도 모두 같아요.","대각선은 서로 이웃하지 않는 두 꼭짓점을 이은 선분이에요."],ex:"한 변이 6 cm인 정오각형의 둘레 = 6 × 5 = 30 cm",wn:"변의 길이만 같다고 정다각형이 아니에요. 각도 모두 같아야 해요.",tip:"변의 수와 각의 수를 먼저 세요."}
 };
+if(window.LESSON) LESSON.C=CCARD;
 var CC_B=5;   // 이 단원에 '다시 틀린'(again) 문제가 이만큼 쌓이면 자주 틀리는 포인트 카드
 function unitCodeOf(it){ var c=CMAP[it.n]; return c?c.split(":")[0]:"u:"+it.unit }
 function ccData(uc,it){
@@ -3436,7 +3465,7 @@ function grFb(r,sp){   // 틀렸을 때 어디가 틀렸는지 한 줄
   var w=sp.wv&&!r.wOk, n=r.bad&&!sp.fix?r.bad:0;
   return (w&&n?"물결선 자리(세로 시작 눈금)와 빨간 동그라미 친 점 "+n+"개를":(w?"물결선 자리(세로 시작 눈금)를":"빨간 동그라미 친 점 "+n+"개를"))+" 다시 확인해 봐요." }
 
-window.__kq={lsDue:function(){ return lsDue() },openLesson:function(a,b){ openLesson(a,b) },ansMatch:function(a,b){ return ansMatch(a,b) },startSet:function(a,k){ startSet(a,k) },G:function(){ return G() },commit:function(k){ commit(k) },ensureMission:function(){ ensureMission() },GW:function(){ return GW },grGeo:function(sp,lo){ return grGeo(sp,lo) },byId:function(i){ return byId(i) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
+window.__kq={dueLesson:function(){ return dueLesson() },hardness:function(x){ return hardness(x) },openLesson:function(a,b){ openLesson(a,b) },ansMatch:function(a,b){ return ansMatch(a,b) },startSet:function(a,k){ startSet(a,k) },G:function(){ return G() },commit:function(k){ commit(k) },ensureMission:function(){ ensureMission() },GW:function(){ return GW },grGeo:function(sp,lo){ return grGeo(sp,lo) },byId:function(i){ return byId(i) },ansCheckable:function(it){ return ansCheckable(it) },ccNeed:function(u){ return ccNeed(u) },unitCodeOf:function(it){ return unitCodeOf(it) },S:function(){ return S },QS:function(){ return QS },renderQ:function(){ renderQ() },G:function(){ return G() },finishSet:function(){ finishSet() },dayStr:function(o){ return dayStr(o) }};
 var QS=null;   // 지금 문제의 풀이 상태 {try:1|2, hint:힌트를 먼저 봤는지}
 function renderQ(){
   var it=byId(S.ids[S.i]); if(!it){ return nextQ() }
@@ -3546,7 +3575,7 @@ function lsTrack(it,ok){
   var h=g.ch[k]=g.ch[k]||{a:[]}; h.a=h.a.concat([ok?1:0]).slice(-3); h.t=Date.now(); h.n=(window.LESSON&&LESSON.L[k])?LESSON.L[k].t:(cn?cn.name:it.unit); saveG();
   if(ok||h.a.filter(function(x){ return !x }).length<2) return false;
   if(window.LESSON&&LESSON.L[k]){
-    var l=(g.lsn||{})[k]; if(l&&l.d===isoDay(0)) return false;   // 하루에 한 번만
+    var l=(g.lsn||{})[k]; if(lsToday()) return false;   // 하루에 하나만
     if(l&&lsDays(l.d)<=21) l.f=(l.f||0)+1;                       // 배우고도 또 틀렸다
     h.a=[]; saveG(); openLesson(k,false,nextQ); return true;
   }
@@ -3556,15 +3585,18 @@ function lsTrack(it,ok){
 function openLesson(k,review,after){
   LESSON.open(k,{review:review,done:function(n){ var g=G(), l=(g.lsn=g.lsn||{})[k]||{f:0};
     if(n<2) l.f=(l.f||0)+1; else if(review) l.f=0;
-    l.st=n===2?(review?"done":"ok"):"re"; l.ok=n; l.d=isoDay(0); l.t=Date.now(); g.lsn[k]=l; saveG() },close:function(){ after?after():renderKid() }});
+    l.st=n===2?(review?"done":"ok"):"re"; l.ok=n; l.d=isoDay(0); l.t=Date.now(); l.n=LESSON.L[k].t; g.lsn[k]=l; saveG(); if(misClose()) toast("🎯 오늘 수학 미션 완료! 멋지다") },close:function(){ after?after():renderKid() }});
 }
-function lsDue(){   // 첫 화면에 띄울 교실(하루 하나): 다시 확인(3일 뒤) → 다시 배우기(다음 날) → 학원에서 연습하라고 한 개념 중 아직 안 배운 것
-  if(!window.LESSON) return []; var L=G().lsn||{}, o=[];
-  if(Object.keys(L).some(function(k){ return L[k].d===isoDay(0) })) return [];
-  Object.keys(L).forEach(function(k){ if(!LESSON.L[k]) return; if(L[k].st==="ok"&&lsDays(L[k].d)>=3) o.unshift({k:k,r:1}); else if(L[k].st==="re"&&lsDays(L[k].d)>=1) o.push({k:k}) });
-  var ac={}; Object.keys(acadCodes()).forEach(function(c){ var k=LESSON.keyOf(c); if(k&&!L[k]) ac[k]=1 }); ["rot","mul","div"].forEach(function(k){ if(ac[k]) o.push({k:k}) });
-  return o.slice(0,1);
+/* 오늘의 개념: 3일 지난 다시 확인 → 다시 배우기 → 학원에서 연습하라고 한 개념 → 많이 틀리는데 아직 안 배운 개념 → 배운 지 오래된 개념 */
+function dueLesson(){
+  if(!window.LESSON) return null; var L=G().lsn||{}, w={}, ac={};
+  items().forEach(function(it){ var k=LESSON.keyOf(CMAP[it.n]||""); if(k&&it.lamp==="again") w[k]=(w[k]||0)+1; else if(k&&it.lamp==="red") w[k]=(w[k]||0)+.2 });
+  Object.keys(acadCodes()).forEach(function(c){ ac[LESSON.keyOf(c)]=1 });
+  return Object.keys(LESSON.L).map(function(k,i){ var l=L[k], d=l?lsDays(l.d):0;
+    var r=l&&l.st==="ok"&&d>=3?0:l&&l.st==="re"&&d>=1?1:!l&&ac[k]?2:!l?3-Math.min(.9,(w[k]||0)/100):l.st==="done"?5-Math.min(.9,d/400):9;
+    return {k:k,r:l&&l.st!=="re"?1:0,s:r+i*1e-4} }).sort(function(a,b){ return a.s-b.s })[0];
 }
+function dayLesson(){ var d=dueLesson(); if(d) openLesson(d.k,!!d.r) }
 function nextQ(){
   S.i++;
   if(S.kind==="daily"){ G().mI=S.i; saveG() }
@@ -3580,12 +3612,7 @@ function finishSet(){
   if(S.kind==="daily"&&M_WE&&g.mPct==null&&g.mIds.length) g.mPct=Math.round(misOk()/g.mIds.length*100);   // 주말: 처음 푼 정답률
   if((S.kind==="daily"||S.kind==="mretry")&&!g.mDone&&misOk()<misNeed()){ fail=true; g.mI=g.mIds.length }
   if((S.kind==="daily"||S.kind==="mretry")&&!fail){
-    if(!g.mDone){
-      g.mDone=true; var t=dayStr(0);
-      if(g.lastDay===dayStr(-1)) g.streak=(g.streak||0)+1; else if(g.lastDay!==t) g.streak=1;
-      g.lastDay=t; g.best=Math.max(g.best||0,g.streak); g.mCount=(g.mCount||0)+1;
-      setTimeout(mathEarn,0);
-    }
+    if(!g.mDone){ g.mQ=dayStr(0); saveG(); misClose() }
   }
   if(S.kind==="spark"){
     var t2=dayStr(0);
@@ -3596,7 +3623,8 @@ function finishSet(){
       msg="🔥 불꽃 살렸다! "+g.streak+"일 연속";
     }
   }
-  if(!fail&&freeMission()){ g=G(); msg="🎯 오늘 수학 미션도 완료!"; setTimeout(mathEarn,0) }
+  if(!fail&&freeMission()){ g=G(); msg="🎯 오늘 수학 미션도 완료!" }
+  var needLs=!fail&&!g.mDone&&g.mQ===dayStr(0);
   if(fail){
     saveG();
     var okn=misOk(), need=misNeed(), left=misLeft();
@@ -3615,17 +3643,17 @@ function finishSet(){
   saveG();
   var cols=["#3bc9db","#ffbf2e","#4f9dff","#34c38f","#9d7bff"], conf="";
   for(var i=0;i<28;i++) conf+='<i class="k-conf" style="left:'+(Math.random()*100)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s"></i>';
-  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(S.kind==="daily"||S.kind==="mretry"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":S.kind==="notebk"?"📒 오답노트 "+S.ids.length+"문제 끝!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
+  $("kCBox").innerHTML=conf+'<h3 class="jua">'+(needLs?"문제 끝! 이제 하나만 더":S.kind==="daily"||S.kind==="mretry"?"미션 완료!":S.kind==="review"?"정복 복습 완료!":S.kind==="exam"?"📝 "+esc(S.unit)+" "+Math.ceil(EX.pos/EX_N)+"회차 끝!":S.kind==="spark"?"🔥 불꽃 지킴이!":S.kind==="notebk"?"📒 오답노트 "+S.ids.length+"문제 끝!":"세트 완료!")+'</h3><p>'+S.ids.length+'문제 중 맞힌 문제</p>'+
     '<div class="big2">'+S.right+' <span style="font-size:22px;color:#7a8099">/ '+S.ids.length+'</span></div>'+(msg?'<p style="color:#e8590c;font-weight:800">'+msg+'</p>':'')+(nb.length?'<div class="k-newb">새 배지! '+nb.map(function(b){ return b[1]+' '+b[2] }).join(' · ')+'</div>':'')+
     (S.kind==="exam"?(EX&&EX.pos<EX.q.length?'<p>이 단원에 '+(EX.q.length-EX.pos)+'문제가 더 있어요</p><button class="k-go" id="kExNext">다음 '+Math.min(EX_N,EX.q.length-EX.pos)+'문제 ▶</button>':'<p>🎉 이 단원 문제를 모두 풀었어요!</p>')+'<button class="k-ghost" id="kExBack">시험 준비로</button>'
-    :'<button class="k-go" id="kToCloset">내 기록 보기 📊</button><button class="k-ghost" id="kToHome">홈으로</button>');
+    :needLs?'<p style="font-weight:800;color:#7048e8">1분 개념 익히기까지 하면 오늘 수학 완료!</p><button class="k-go" id="kToCloset">🎓 1분 개념 익히기 ▶</button><button class="k-ghost" id="kToHome">나중에 할게요</button>':'<button class="k-go" id="kToCloset">내 기록 보기 📊</button><button class="k-ghost" id="kToHome">홈으로</button>');
   $("kCele").classList.remove("hidden");
   if(S.kind==="exam"){
     var nx=$("kExNext"); if(nx) nx.onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); nextExamRound() };
     $("kExBack").onclick=function(){ $("kCele").classList.add("hidden"); EX=null; closeMis(); kGoTab("exam") };
     return;
   }
-  $("kToCloset").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); kGoTab("rec") };
+  $("kToCloset").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); if(needLs) return dayLesson(); kGoTab("rec") };
   $("kToHome").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); kGoTab("home") };
 }
 

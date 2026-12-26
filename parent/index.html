@@ -255,16 +255,16 @@ function render(){
 /* 🎓 수학 개념 교실: 배운 것·다시 볼 것, 배우고도 두 번 넘게 틀리면 같이 봐 달라고 알린다 */
 const LSN={rot:["도형 돌리기","종이에 도형을 그려 위쪽에 점을 찍고, 종이를 직접 돌리며 “점이 지금 어느 쪽이야?” 하고 물어봐 줘."],mul:["곱셈 세로셈","곱셈보다 마지막 더하기를 봐 줘. 올라온 1을 작게 써 두는지 확인하면 돼."],div:["나눗셈 세로셈","빼기에서 10을 빌려준 자리를 1 줄였는지, 끝나고 나누는 수 × 몫 + 나머지로 검산하는지 봐 줘."]};
 function mathCard(){
-  const m=DATA.math||{}, L=(m.lsn||[]).filter(x=>LSN[x.k]), H=m.hard||[]; if(!L.length&&!H.length) return "";
+  const m=DATA.math||{}, L=(m.lsn||[]).filter(x=>x.d), H=m.hard||[]; if(!L.length&&!H.length) return "";
   const S={ok:"배웠음 · 3일 뒤 확인",re:"다시 배우는 중",done:"확실히 앎 ✓"};
   return '<div class="card"><div class="sh"><span style="font-size:20px">🎓</span><span class="nm">수학 개념 교실</span></div>'+
-    L.map(x=>'<div style="padding:10px 0;border-top:1px solid #f1f3f5"><b>'+LSN[x.k][0]+'</b> <span style="color:#868e96;font-size:14px">'+(S[x.st]||"")+' · '+esc((x.d||"").slice(5).replace("-","/"))+'</span>'+(x.f>=2?'<div style="margin-top:6px;background:#fff4e6;border-radius:12px;padding:10px;font-size:15px;line-height:1.5"><b style="color:#d9480f">🙋 이 개념은 같이 봐 주세요</b><br>'+LSN[x.k][1]+'</div>':"")+'</div>').join("")+
+    L.sort((a,b)=>(b.f>=2)-(a.f>=2)||(a.d<b.d?1:-1)).slice(0,8).map(x=>{ x.L=LSN[x.k]||[x.n||"개념","수아에게 이 개념을 말로 설명해 보게 하고, 막히는 곳에서 쉬운 숫자로 한 문제만 같이 풀어 줘."]; return x }).map(x=>'<div style="padding:10px 0;border-top:1px solid #f1f3f5"><b>'+esc(x.L[0])+'</b> <span style="color:#868e96;font-size:14px">'+(S[x.st]||"")+' · '+esc((x.d||"").slice(5).replace("-","/"))+'</span>'+(x.f>=2?'<div style="margin-top:6px;background:#fff4e6;border-radius:12px;padding:10px;font-size:15px;line-height:1.5"><b style="color:#d9480f">🙋 이 개념은 같이 봐 주세요</b><br>'+x.L[1]+'</div>':"")+'</div>').join("")+
     (H.length?'<div style="padding:10px 0;border-top:1px solid #f1f3f5;font-size:15px;line-height:1.6"><b>요즘 자주 틀리는 개념</b><br>'+H.map(x=>esc(x.n)).join(" · ")+'</div>':"")+'</div>';
 }
 function restCard(){
   const T=DATA.today, L=STUDY.REST.filter(x=>x[1]>=T), md=x=>(+x.slice(5,7))+"월 "+(+x.slice(8))+"일("+wd(x)+")", I='style="flex:1;min-width:130px;border:2px solid #e9ecef;border-radius:12px;padding:10px;font:inherit;font-size:15px;background:#fff"';
   return '<div class="card" id="restC"><div class="sh"><span style="font-size:20px">🏖</span><span class="nm">쉬는 날 정하기</span></div>'+
-    '<div class="det">공휴일이나 여행처럼 패드도 종이도 쉬는 날이에요.</div>'+
+    '<div class="det">패드도 종이도 쉬는 날이에요. 이름에 "여행"이 들어가면 패드 미션은 평소대로 나오고 종이만 쉬어요.</div>'+
     (L.length?'<div class="chips" style="margin:8px 0">'+L.map(x=>'<span>'+esc(x[2])+' · '+md(x[0])+(x[1]!==x[0]?' ~ '+md(x[1]):'')+' <b data-rdel="'+x[0]+'|'+x[1]+'" role="button" aria-label="빼기" style="cursor:pointer;color:#e03131;padding:4px 6px">✕</b></span>').join("")+'</div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input type="date" id="rA" aria-label="시작 날" value="'+T+'" '+I+'><span>~</span><input type="date" id="rB" aria-label="끝 날" value="'+T+'" '+I+'></div>'+
     '<div style="display:flex;gap:8px;margin-top:8px"><input id="rN" maxlength="20" placeholder="이름 (예: 설날, 제주 여행)" '+I+'><button id="rGo" class="out" style="background:#343a40;color:#fff">쉬는 날로 하기</button></div>'+

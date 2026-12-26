@@ -102,7 +102,7 @@ const WD="일월화수목금토";
 /* 토요일(말하지 않는 날) 안내 글 */
 const QT=window.STUDY&&STUDY.quiet&&STUDY.quiet()?{eng:"새 단어 5개 + 예전 단어 5개 듣고 써 보기",zh:"5문장 듣고 낱말 순서 맞추기"}:{};
 const APPS=[
-  ["math","수학","🔢","#3b5bdb","#2b44a8","/math","오답 3문제",6,"이번 주 틀린 문제 다시 풀기",6],
+  ["math","수학","🔢","#3b5bdb","#2b44a8","/math","오답 3문제 + 1분 개념",7,"이번 주 틀린 문제 + 1분 개념",7],
   ["eng","영어","🔤","#0ca678","#087f5b","/voca/","새 단어 5개 따라 읽기 + 예전 단어 5개 읽고 쓰기",8,"이번 주 단어 복습 퀴즈",5],
   ["zh","중국어","🀄","#e03131","#b02525","/chinese/","5문장 × 3번 따라 읽기",6,"이번 주 문장 뜻 맞히기",4],
   ["hj","한자","字","#7048e8","#5435b8","/hanja/","새 한자 3자 + 예전 한자 4자 써 보기",6,"이번 주 한자 복습 퀴즈",4],
@@ -123,7 +123,7 @@ let RW=null;
 function localState(k){   // 이 기기에 남은 오늘 진행 (다른 기기에서 끝낸 건 보상 장부로 본다)
   const t=T();
   try{
-    if(k==="math"){ const g=(J("suah-math-prog-v1")||{})._g||{}; const k0=t.replace(/-0/g,"-"), n0=((g.log||{})[k0]||{}).s||0; if(n0>=3&&!STUDY.isWeekend(t)) return {done:true,free:!(g.mDay===k0&&g.mDone)}; if(g.mDay!==k0) return {}; return {done:!!g.mDone,p:g.mI?`${Math.min(g.mI,(g.mIds||[]).length)}/${(g.mIds||[]).length}`:""} }
+    if(k==="math"){ const g=(J("suah-math-prog-v1")||{})._g||{}; const k0=t.replace(/-0/g,"-"), n0=((g.log||{})[k0]||{}).s||0; const ls0=Object.values(g.lsn||{}).some(x=>x&&x.d===t); if(n0>=3&&ls0&&!STUDY.isWeekend(t)) return {done:true,free:!(g.mDay===k0&&g.mDone)}; if(g.mDay!==k0) return {}; return {done:!!g.mDone,p:g.mQ===k0&&!g.mDone?"개념":g.mI?`${Math.min(g.mI,(g.mIds||[]).length)}/${(g.mIds||[]).length}`:""} }
     if(k==="eng"){ const d=J("daily")||{}; if(d.d!==t) return {}; return {done:!!d.stamp,p:(d.nw||0)+(d.qz||0)?"하는 중":""} }
     if(k==="zh"){ const d=J("zh-daily")||{}, st=J("zh-stars")||{}; if(d.d!==t) return {}; const n=(d.ids||[]).filter(id=>st[id]&&st[id].d===t).length; return {done:!!d.stamp,p:n&&!d.wk?`${n}/${(d.ids||[]).length}`:""} }
     if(k==="hj"){ const s=(J("hanja-suah")||{}).dy||{}; if(s.d!==t) return {}; return {done:!!s.stamp,p:s.step?"하는 중":""} }
@@ -156,8 +156,8 @@ function render(){
   const candy=((RW&&RW.ledger)||[]).filter(x=>x.d===t&&x.k!=="a").reduce((s,x)=>s+(x.n||0),0);
   let h=`<div class="top"><div class="ava">${IMG(isT?(total&&doneN>=total?"av_star":doneN>0?"av_cheer":we?"av_happy":"av"):(doneN>=total?"av_star":"av"))}</div><div class="hi">`+
     (isT?`<h1>${trip?(/여행/.test(trip)?"신나는 "+esc(trip)+"!":"오늘은 "+esc(trip)+"!"):we?"한 주 복습하는 날!":rest?"패드는 쉬는 날!":"수아의 오늘 할 일"}</h1>
-      <p>${dateTx} · ${!total?"<b>오늘은 푹 쉬어요</b>":doneN>=total?"<b>오늘 할 일 다 끝!</b>":`${apps.length?(padN?`패드 <b>${padN}개</b><span class="mn">(약 ${left}분)</span>`:"패드 끝 ✓")+" · ":""}${offLeft?`종이 <b>${offLeft}개</b>`:"종이 끝 ✓"}`}</p>`
-    :`<h1>${dateTx}</h1><p>${fut?(trip?"쉬는 날 · "+esc(trip):"아직 안 온 날이에요"):`${total?`<b>${doneN} / ${total}</b> 했어요`:"쉬는 날"}${candy?` · 🍬 ${candy}개 받았어요`:""}`}</p>`)+`</div>
+      <p>${dateTx} · ${!total?"<b>오늘은 푹 쉬어요</b>":doneN>=total?"<b>오늘 할 일 다 끝!</b>":`${apps.length?(padN?`패드 <b>${padN}개</b><span class="mn">(약 ${left}분)</span>`:"패드 끝 ✓")+" · ":""}${trip?"종이 공부는 쉬어요":offLeft?`종이 <b>${offLeft}개</b>`:"종이 끝 ✓"}`}</p>`
+    :`<h1>${dateTx}</h1><p>${fut?(trip?(rest?"쉬는 날 · ":"종이 공부는 쉬는 날 · ")+esc(trip):"아직 안 온 날이에요"):`${total?`<b>${doneN} / ${total}</b> 했어요`:"쉬는 날"}${candy?` · 🍬 ${candy}개 받았어요`:""}`}</p>`)+`</div>
       <a class="candy" href="/reward/">🍬 ${RW?RW.bal:"–"}</a><a class="gear" href="/parent/" aria-label="학부모">⚙️</a></div>
     <div class="week">${days}</div>`+
     (isT?"":`<button class="back" data-day="${T0}">← 오늘로 돌아가기</button>`)+

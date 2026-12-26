@@ -183,7 +183,9 @@
     setRest:function(L){ if(!Array.isArray(L)) return; STUDY.REST=L; try{ localStorage.setItem("studyRest",JSON.stringify(L)) }catch(e){} },
     dow:function(d){ return new Date((d||STUDY.ymd())+"T12:00:00Z").getUTCDay() },
     trip:function(d){ d=d||STUDY.ymd(); var r=STUDY.REST.filter(function(x){ return d>=x[0]&&d<=x[1] })[0]; return r?r[2]:"" },
-    plan:function(d){ d=d||STUDY.ymd(); if(d<STUDY.PLAN_FROM) return STUDY.ALL; if(STUDY.trip(d)) return []; return STUDY.SPECIAL[d]||STUDY.PLAN[STUDY.dow(d)] },
+    /* 여행: 패드를 들고 가므로 패드 미션은 평소대로, 종이 공부만 쉰다 */
+    away:function(d){ return /여행/.test(STUDY.trip(d)) },
+    plan:function(d){ d=d||STUDY.ymd(); if(d<STUDY.PLAN_FROM) return STUDY.ALL; if(STUDY.trip(d)&&!STUDY.away(d)) return []; return STUDY.SPECIAL[d]||STUDY.PLAN[STUDY.dow(d)] },
     /* 복습 퀴즈 날: 2026-12-24까지는 토·일, 그 뒤로는 일요일만 */
     isWeekend:function(d){ d=d||STUDY.ymd(); var w=STUDY.dow(d); return w===0||(w===6&&d<STUDY.PLAN_FROM) },
     /* 까먹을 때쯤(약 1주·3주·2달 전) 배운 것을 먼저, 없으면 5일 넘은 것 중에서 n개. list=[{id,d}] d=배운 날 */

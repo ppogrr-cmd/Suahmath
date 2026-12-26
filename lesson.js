@@ -128,7 +128,67 @@
   function divCheck(){ return [function(){ var x=gDiv(); typed("확인 1 · 빼 봐요",big(x.a+" − "+x.b*x.q),[["",x.r]],"10을 빌려준 자리는 1 작아져요. 다시 봐요") },
     function(){ var x=gDiv(); typed("확인 2 · 연습장에 풀고<br>몫과 나머지를 써요",big(x.a+" ÷ "+x.b),[["몫",x.q],["나머지",x.r]],"나머지가 "+x.b+"보다 작은지, "+x.b+" × 몫 + 나머지가 "+x.a+"인지 검산해 봐요") }] }
   var L={rot:{t:"도형 돌리기",all:function(){ return [rot1,rot2,rot3,rotQ(1),rotQ(2)] },chk:function(){ return [rotQ(1),rotQ(2)] }},mul:{t:"곱셈 세로셈",all:mulSteps,chk:mulCheck},div:{t:"나눗셈 세로셈",all:divSteps,chk:divCheck}};
-  window.LESSON={L:L,keyOf:function(c){ return MAP[c]||"" },open:function(k,o){ if(!L[k]) return; shut(); O=o||{}; score=0; si=-1; steps=O.review?L[k].chk():L[k].all();
+  /* ---------- 단원별 개념 교실: 핵심을 한 줄씩 보고 확인 3개. Q[단원]=[()=>[질문,정답,[오답…],설명], …]  핵심 글은 앱의 CCARD(LESSON.C)에서 온다 ---------- */
+  var one=function(a){ return a[rnd(0,a.length-1)] }, fq=function(a,b){ return '<span class="f"><i>'+a+'</i><i>'+b+'</i></span>' }, D=function(x){ return String(+x.toFixed(2)) };
+  var Q={
+  "3-2-1":[function(){ var a=rnd(21,58),b=rnd(2,6),c=rnd(3,8); return [a+" × "+J(""+b+c,"을")+" 나눠서 곱하면?",a+"×"+c+" + "+a+"×"+b*10,[a+"×"+c+" + "+a+"×"+b,a+"×"+b+" + "+c],"십의 자리 "+J(b,"은")+" "+b*10+"을 뜻해요"] },
+    function(){ var a=rnd(2,8),b=rnd(3,9); return [a*10+" × "+b*10+" = ?",a*b*100,[a*b*10,a*b*1000],a+"×"+b+"="+a*b+"에 0을 2개 붙여요"] },
+    function(){ var a=rnd(16,38),b=rnd(12,19); return ["한 상자에 "+a+"개씩 "+b+"상자면 모두 몇 개일까요?",a*b,[a*b-a,a*b+10],a+"×"+b+"="+a*b] }],
+  "3-2-2":[function(){ var b=rnd(4,9); return ["어떤 수를 "+b+"로 나눌 때 나머지가 될 수 <b>없는</b> 수는?",b,[b-1,1],"나머지는 나누는 수보다 항상 작아요"] },
+    function(){ var b=rnd(3,8),q=rnd(12,24),r=rnd(1,b-1); return ["□ ÷ "+b+" = "+q+" … "+r+" 일 때 □는?",b*q+r,[b*q,b*q-r],"나누는 수 × 몫 + 나머지 = "+b*q+" + "+r] },
+    function(){ var b=rnd(4,8),q=rnd(5,11),r=rnd(1,b-1); return ["구슬 "+(b*q+r)+"개를 "+b+"개씩 담아 모두 넣으려면 봉지는 적어도 몇 개 필요할까요?",q+1,[q,q+2],"남은 "+r+"개를 담을 봉지도 1개 더 필요해요"] }],
+  "3-2-3":[function(){ var r=rnd(3,12); return ["반지름이 "+r+" cm인 원의 지름은?",r*2+" cm",[r+" cm",r*3+" cm"],"지름 = 반지름 × 2"] },
+    function(){ var r=rnd(3,8),n=rnd(3,5); return ["반지름 "+r+" cm인 원 "+n+"개를 한 줄로 맞닿게 놓으면 전체 길이는?",r*2*n+" cm",[r*n+" cm",r*2*(n+1)+" cm"],"지름 "+r*2+" cm가 "+n+"개 들어가요"] },
+    function(){ return ["한 원에서 길이가 모두 같은 것은?","반지름",["원 위의 두 점을 이은 모든 선분","원의 둘레와 지름"],"중심에서 원까지는 어디서 재도 같아요"] }],
+  "3-2-4":[function(){ var b=rnd(3,8),k=rnd(2,6),a=rnd(2,b-1); return [b*k+"의 "+fq(a,b)+"은?",a*k,[k,b*k-a*k===a*k?a*k+1:b*k-a*k],b*k+"÷"+b+"="+k+", 그리고 ×"+a] },
+    function(){ var b=rnd(3,7),n=rnd(1,4),a=rnd(1,b-1); return [fq(n*b+a,b)+"를 대분수로 나타내면?",n+" "+fq(a,b),[(n+1)+" "+fq(a,b),a+" "+fq(n,b)],(n*b+a)+"÷"+b+"의 몫이 "+n+", 나머지가 "+a] },
+    function(){ var b=rnd(5,9); return ["다음 중 가분수는?",fq(b,b),[fq(b-1,b),fq(1,b)],"분자가 분모와 같거나 크면 가분수예요"] }],
+  "3-2-5":[function(){ var a=rnd(2,7),b=rnd(1,9)*10; return [a+" L "+b+" mL = □ mL",a*1000+b,[a*100+b,a*1000+b*10],"1 L = 1000 mL"] },
+    function(){ var a=rnd(4,8),b=rnd(1,3)*100,c=rnd(1,3),d=rnd(5,9)*100; return [a+" kg "+b+" g − "+c+" kg "+d+" g = ?",(a-c-1)+" kg "+(1000+b-d)+" g",[(a-c)+" kg "+(d-b)+" g",(a-c-1)+" kg "+(d-b)+" g"],"1 kg을 1000 g으로 바꿔 빌려 와요"] },
+    function(){ return one([["몸무게를 나타내기에 알맞은 단위는?","kg",["mL","t"],"사람의 몸무게는 kg으로 나타내요"],["종이컵의 들이로 알맞은 것은?","약 200 mL",["약 200 L","약 2 mL"],"종이컵은 우유 작은 갑과 비슷해요"]]) }],
+  "3-2-6":[function(){ var a=rnd(2,5),b=rnd(1,8); return ["큰 그림은 10명, 작은 그림은 1명이에요.<br>큰 그림 "+a+"개, 작은 그림 "+b+"개면?",a*10+b+"명",[a+b+"명",b*10+a+"명"],"10명씩 "+a+"개와 1명씩 "+b+"개"] },
+    function(){ var a=rnd(1,4),b=rnd(1,6); return ["큰 그림 100 kg, 작은 그림 10 kg일 때 "+(a*100+b*10)+" kg을 나타내려면?","큰 그림 "+a+"개, 작은 그림 "+b+"개",["큰 그림 "+b+"개, 작은 그림 "+a+"개","큰 그림 "+(a+b)+"개"],"100이 "+a+"개, 10이 "+b+"개"] },
+    function(){ return ["그림그래프를 볼 때 가장 먼저 확인할 것은?","그림 하나가 나타내는 수",["그림의 색깔","그림의 전체 개수"],"큰 그림과 작은 그림이 나타내는 수가 달라요"] }],
+  "4-1-1":[function(){ var a=rnd(2,9),b=rnd(11,89)*100; return [a+"억 "+b+"만을 수로 쓰면 0을 포함해 몇 자리 수일까요?","9자리 수",["8자리 수","10자리 수"],"만은 4칸, 억은 그 위 4칸. 억이 한 자리면 1+4+4=9자리예요"] },
+    function(){ var d=rnd(2,9); return ["3<b>"+d+"</b>70000에서 굵은 숫자가 나타내는 값은?",d+"00000",[d+"0000",d+"000000"],"십만의 자리 숫자예요"] },
+    function(){ var a=rnd(12,48); return [a+"0억에서 10억씩 3번 뛰어 센 수는?",(a+3)+"0억",[a+"3억",(a+30)+"0억"],"10억씩 뛰면 십억의 자리 숫자가 1씩 커져요"] }],
+  "4-1-2":[function(){ var a=rnd(4,8)*10,b=rnd(3,8)*10; return ["삼각형의 두 각이 "+a+"°, "+b+"°일 때 나머지 한 각은?",(180-a-b)+"°",[(360-a-b)+"°",(a+b)+"°"],"삼각형 세 각의 합은 180°예요"] },
+    function(){ var a=rnd(7,11)*10,b=rnd(6,9)*10,c=rnd(7,10)*10; return ["사각형의 세 각이 "+a+"°, "+b+"°, "+c+"°일 때 나머지 한 각은?",(360-a-b-c)+"°",[(360-a-b)+"°",(400-a-b-c)+"°"],"사각형 네 각의 합은 360°예요"] },
+    function(){ var a=one([95,110,135,160]),b=one([25,48,72,89]); return ["둔각은 어느 것일까요?",a+"°",[b+"°","90°"],"90°보다 크고 180°보다 작으면 둔각이에요"] }],
+  "4-1-5":[function(){ var k=one([2,4,5,10]),n=rnd(3,9); return ["눈금 5칸이 "+5*k+"명인 막대그래프에서 "+n+"칸짜리 막대는 몇 명?",k*n+"명",[n+"명",5*k+n+"명"],"한 칸은 "+5*k+"÷5="+k+"명이에요"] },
+    function(){ return ["가장 많은 것을 한눈에 찾기 좋은 것은?","막대그래프",["표","글"],"막대의 길이만 비교하면 돼요"] },
+    function(){ var m=one([34,38,46]); return ["가장 큰 값이 "+m+"명이고 눈금은 10칸까지 있어요. 한 칸을 몇 명으로 하면 좋을까요?","5명",["1명","2명"],"5명씩 10칸이면 50명까지 그릴 수 있어요"] }],
+  "4-1-6":[function(){ var a=rnd(2,9),d=rnd(3,8); return [[0,1,2,3].map(function(i){ return a+d*i }).join(", ")+", □ 에서 □는?",a+d*4,[a+d*3+1,a+d*5],d+"씩 커지는 규칙이에요"] },
+    function(){ var a=rnd(1,3),k=rnd(2,3); return [[0,1,2,3].map(function(i){ return a*Math.pow(k,i) }).join(", ")+", □ 에서 □는?",a*Math.pow(k,4),[a*Math.pow(k,3)+k,a*Math.pow(k,3)*2+1],k+"배씩 커지는 규칙이에요"] },
+    function(){ var a=rnd(12,28),b=rnd(12,24),c=rnd(3,9); return [a+" + "+b+" = "+(a+c)+" + □ 에서 □는?",b-c,[a+b,b+c],"등호 양쪽이 같아야 해요. 한쪽이 "+c+" 커지면 다른 쪽은 "+c+" 작아져요"] }],
+  "4-2-1":[function(){ var b=rnd(6,11),a=rnd(1,2),c=rnd(2,3); return [fq(a,b)+" + "+fq(c,b)+" = ?",fq(a+c,b),[fq(a+c,b*2),fq(a*c+b,b)],"분모는 그대로 두고 분자끼리 더해요"] },
+    function(){ var b=rnd(4,9),a=rnd(1,b-1),n=rnd(3,6); return [n+" − "+fq(a,b)+" = ?",(n-1)+" "+fq(b-a,b),[n+" "+fq(a,b),(n-1)+" "+fq(b,a)],J(n,"을")+" "+J(n-1,"과")+" "+fq(b,b)+" 로 바꿔서 빼요"] },
+    function(){ var b=rnd(5,9); return ["1과 크기가 같은 분수는?",fq(b,b),[fq(1,b),fq(b-1,b)],"분자와 분모가 같으면 1이에요"] }],
+  "4-2-2":[function(){ var a=rnd(1,7)*20; return ["이등변삼각형에서 길이가 같은 두 변 사이의 각이 "+a+"°예요. 나머지 두 각은 각각?",(180-a)/2+"°",[(180-a)+"°",a+"°"],"(180° − "+a+"°) ÷ 2"] },
+    function(){ var a=rnd(4,12); return ["정삼각형의 한 변이 "+a+" cm일 때 세 변의 길이의 합은?",a*3+" cm",[a*2+" cm",a*4+" cm"],"정삼각형은 세 변의 길이가 모두 같아요"] },
+    function(){ return one([["세 각이 100°, 50°, 30°인 삼각형은?","둔각삼각형",["예각삼각형","직각삼각형"],"둔각이 하나라도 있으면 둔각삼각형이에요"],["세 각이 70°, 60°, 50°인 삼각형은?","예각삼각형",["둔각삼각형","직각삼각형"],"세 각이 모두 예각이어야 예각삼각형이에요"]]) }],
+  "4-2-3":[function(){ var a=rnd(3,8); return ["더 큰 수는?","0."+a,["0."+(a-1)+"8"],J("0."+a,"은")+" 0."+a+"0과 같아요. 자릿수가 많다고 큰 게 아니에요"] },
+    function(){ var a=(rnd(2,5)*10+rnd(1,8))/10,b=rnd(105,195)/100; return [D(a)+" − "+D(b)+" = ?",D(a-b),[D(a-b+0.1),D(a-b+1)],"소수점을 맞추고 "+D(a)+"0으로 생각해서 빼요"] },
+    function(){ var a=rnd(12,48); return ["0.1이 "+a+"개인 수는?",D(a/10),[D(a/100),a],"0.1이 10개면 1이에요"] }],
+  "4-2-4":[function(){ var a=rnd(4,8)*10+5; return ["평행사변형의 한 각이 "+a+"°일 때 이웃한 각은?",(180-a)+"°",[a+"°",(360-a)+"°"],"이웃한 두 각의 합은 180°예요"] },
+    function(){ return ["네 변의 길이가 모두 같은 사각형은?","마름모",["사다리꼴","직사각형"],"마름모는 네 변이 모두 같아요"] },
+    function(){ return ["평행선 사이의 거리는 무엇의 길이일까요?","두 평행선에 수직인 선분",["비스듬한 선분","가장 긴 선분"],"수직으로 잰 길이가 가장 짧아요"] }],
+  "4-2-5":[function(){ return ["하루 동안 기온이 어떻게 변했는지 보기 좋은 그래프는?","꺾은선그래프",["막대그래프","그림그래프"],"시간에 따라 변하는 모습은 선으로 봐요"] },
+    function(){ return ["선이 가장 많이 기울어진 곳은 무엇을 뜻할까요?","가장 많이 변한 때",["가장 값이 큰 때","변하지 않은 때"],"기울어진 정도가 변한 크기예요"] },
+    function(){ var a=rnd(8,14),d=rnd(1,3)*2; return ["10시에 "+a+"°C, 12시에 "+(a+d)+"°C예요. 11시의 기온을 어림하면?","약 "+(a+d/2)+"°C",["약 "+a+"°C","약 "+(a+d*2)+"°C"],"두 점 사이의 가운데 값을 읽어요"] }],
+  "4-2-6":[function(){ var n=rnd(5,8); return ["변이 "+n+"개인 다각형의 이름은?",["","","","","","오각형","육각형","칠각형","팔각형"][n],[["","","","","","육각형","칠각형","팔각형","육각형"][n],"사각형"],"변의 수가 곧 이름이에요"] },
+    function(){ return one([["사각형의 대각선은 몇 개?","2개",["4개","1개"],"이웃하지 않는 두 꼭짓점을 이어요"],["오각형의 대각선은 모두 몇 개?","5개",["2개","10개"],"한 꼭짓점에서 2개씩, 겹치는 것을 빼면 5개예요"]]) },
+    function(){ var a=rnd(4,9),n=rnd(5,8); return ["한 변이 "+a+" cm인 정"+["","","","","","오","육","칠","팔"][n]+"각형의 둘레는?",a*n+" cm",[a*(n-1)+" cm",a+n+" cm"],"정다각형은 변의 길이가 모두 같아요"] }]
+  };
+  function qstep(q,lab,test){ return function(){ var x=q(), w=x[2].filter(function(v,i,a){ return String(v)!==String(x[1])&&a.indexOf(v)===i }); frame(lab,'<div style="font:800 24px/1.6 Pretendard Variable,sans-serif;color:#1f2a4d">'+x[0]+'</div>');
+    choose(shuf([["ok",x[1]]].concat(w.map(function(v,i){ return ["n"+i,v] }))),"ok",{test:test,ok:"맞아요! "+x[3],no:"힌트: "+x[3]}) } }
+  function unitSteps(u){ var c=(window.LESSON.C||{})[u]||{p:[]}, q=shuf(Q[u].slice()), i=0;
+    return [function(){ frame("핵심을 한 줄씩 봐요",'<div class="pts"></div><button class="rb">다음 줄 보기</button>'); var add=function(){ var d=document.createElement("div"); d.style.cssText="text-align:left;background:#edf2ff;border-radius:16px;padding:14px 16px;margin-bottom:10px;font-size:19px;font-weight:700;line-height:1.55;color:#1f2a4d"; d.textContent=(i+1)+". "+c.p[i]; $(".pts").appendChild(d); i++;
+          if(i>=c.p.length){ $(".rb").remove(); if(c.ex) $(".pts").insertAdjacentHTML("beforeend",'<div style="background:#fff9db;border-radius:16px;padding:14px;font-size:18px;font-weight:700;line-height:1.5;color:#1f2a4d"></div>'),$(".pts").lastChild.textContent="예) "+c.ex; ready("알겠어요 ▶") } }; $(".rb").onclick=add; add() },
+      qstep(q[0],"같이 해 봐요"+(c.wn?'<br><small style="font:700 16px/1.5 Pretendard Variable,sans-serif;color:#d9480f">⚠️ '+c.wn.replace(/</g,"&lt;")+'</small>':"")),qstep(q[1],"확인 1",1),qstep(q[2],"확인 2",1)] }
+  var UN={"3-2-1":"두 자리 수 곱셈","3-2-2":"나눗셈과 나머지","3-2-3":"원","3-2-4":"분수","3-2-5":"들이와 무게","3-2-6":"그림그래프","4-1-1":"큰 수","4-1-2":"각도","4-1-5":"막대그래프","4-1-6":"규칙 찾기","4-2-1":"분수의 덧셈과 뺄셈","4-2-2":"삼각형","4-2-3":"소수의 덧셈과 뺄셈","4-2-4":"사각형","4-2-5":"꺾은선그래프","4-2-6":"다각형"};
+  Object.keys(Q).forEach(function(u){ L["u"+u]={t:UN[u],all:function(){ return unitSteps(u) },chk:function(){ var q=shuf(Q[u].slice()); return [qstep(q[0],"확인 1",1),qstep(q[1],"확인 2",1)] }} });
+  window.LESSON={L:L,Q:Q,C:{},keyOf:function(c){ var u=String(c).split(":")[0]; return MAP[c]||(L["u"+u]?"u"+u:"") },open:function(k,o){ if(!L[k]) return; shut(); O=o||{}; score=0; si=-1; steps=O.review?L[k].chk():L[k].all();
     box=document.createElement("div"); box.className="gyo"; box.innerHTML='<div class="in"><div class="tp"><button class="x" aria-label="닫기">✕</button><div class="pb"></div></div><span class="tt">🎓 '+(O.review?"다시 확인":"1분 개념 교실")+' · '+L[k].t+'</span><div class="body"></div></div>'; document.body.appendChild(box);
     $(".x").onclick=function(){ var o2=O; O=null; shut(); o2&&o2.close&&o2.close() }; next() }, _:{gSub:gSub,info:info,gMul:gMul,gDiv:gDiv,SH:SH,step:function(){ return si },n:function(){ return steps.length }}};
 })();
