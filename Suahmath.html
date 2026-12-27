@@ -11,7 +11,8 @@
 <title>Study</title>
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
-<script src="/lesson.js?v=2"></script>
+<script src="/griddraw.js?v=1"></script>
+<script src="/lesson.js?v=3"></script>
 <script src="/video/qb.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -2074,12 +2075,30 @@ function hiddenSame(){ var h={}, P=function(n){ return prog["s"+n]||{} }, seen=f
   SAME.forEach(function(g){ var miss=g[0].some(function(n){ return (P(n).again||0)>0 }), extra=miss&&!g[1].some(seen);
     g[1].forEach(function(n){ if(seen(n)) return; if(extra){ extra=false; return } h[n]=1 }) });
   return h }
+/* ✏️ 모눈종이에 그리는 문제(평면도형의 이동). o=움직이기(F 좌우 V 상하 R1~R3 시계 90°씩), 여러 개면 [이름,움직이기]…
+   칸으로 된 도형은 문제 그림에서 읽고, 보기에서 번호를 고르던 문제도 직접 그리게 한다 */
+var DRW=(function(){ var L={cells:[[1,1],[1,2],[2,1]]}, H={poly:[[[1,2],[2,1],[3,2],[3,4],[1,4]]],open:[[[1.5,4],[1.5,3],[2.5,3],[2.5,4]]]};
+  return {466:{o:"R2"},469:{o:"F R2"},480:{o:[["왼쪽으로 뒤집기","F"],["오른쪽으로 뒤집기","F"]]},491:{o:"R3"},492:{o:"V R3"},493:{o:"R3"},502:{o:"R1"},510:{o:"F"},511:{o:"R1"},512:{o:"R3 F"},521:{o:"V"},522:{o:"R3"},529:{o:"V F"},530:{o:""},631:{o:"F R3"},
+    463:{n:4,b:L,o:[["위쪽","V"],["아래쪽","V"],["왼쪽","F"],["오른쪽","F"]]},465:{n:4,b:L,o:[["1번","F"],["2번",""],["3번","F"],["4번",""]]},467:{n:4,b:L,o:[["90°","R1"],["180°","R2"],["270°","R3"],["360°",""]]},
+    646:{n:4,b:H,snap:.5,o:[["시계 방향 270°","R3"],["시계 반대 방향 180°","R2"]]},775:{n:5,b:{poly:[[[2,0],[2,2],[4,3],[0,4]]]},o:"V"},778:{n:5,b:{poly:[[[2,1],[4,2],[1,4]]]},o:"R2"},
+    776:{sp:{N:[14,6],P:[{show:{poly:[[[1,1],[3,1],[3,5],[1,5]]]},a:{poly:[[[9,2],[11,2],[11,6],[9,6]]]},fix:1}]}},471:{sp:{N:[10,3],P:[{dots:[[10,2]],point:[3,2],fix:1}]}},
+    868:{sp:{N:[6,6],free:1,P:[{dots:[[2,1,"ㄱ"],[1,4,"ㄴ"],[4,3,"ㄷ"],[4,2,"ㄹ"]]}]}},875:{sp:{N:[6,2],free:1,snap:.5,P:[{show:{poly:[[[0,0],[1,.5],[0,1]]]}}]}}} })();
+var DRC={};
+function drItem(s){   // {sp:답안지, q:문제 글, fig:처음 도형 그림}
+  var d=DRW[s.n]; if(!d||!window.GD) return null; if(DRC[s.n]) return DRC[s.n];
+  var tx=s.q.replace(/<svg[\s\S]*?<\/svg>/g,"").replace(/찾아 번호를 써 보세요/,"그려 보세요").replace("가운데 도형을","도형을"), sv=(s.q.match(/<svg[\s\S]*?<\/svg>/)||[""])[0], r;
+  if(d.sp) r={sp:d.sp,q:tx,fig:"",big:GD.svg(d.sp,"show")};
+  else { var N=d.n||5, b=d.b, c=[]; if(!b){ sv.replace(/<rect x="(\d+)" y="(\d+)" width="16"/g,function(_,x,y){ c.push([(y-10)/16,(x-10)/16]) }); b={cells:c} }
+    var O=typeof d.o==="string"?[["",d.o]]:d.o;
+    r={sp:{N:[N,N],snap:d.snap||1,P:O.map(function(o){ return {t:o[0],a:GD.move(b,N,o[1])} })},q:tx,fig:d.b?GD.svg({N:[N,N],P:[{t:s.n===778?"돌린 도형":"처음 도형",show:b}]},"show"):sv}; r.big=r.fig }
+  return DRC[s.n]=r }
+
 function items(){
   var HS=hiddenSame();
   return SEED.filter(function(s){ return !HS[s.n] }).map(function(s){
     var id="s"+s.n, p=prog[id]||{}, X=EXTRA[s.n]||{}, st=p.status||"wrong", ag=p.again||0;
-    var q0=s.fg?grFigs(s.q,s.fg):s.q;
-    return {id:id,n:s.n,sem:s.m||SEED_SEM,unit:s.u,title:s.t,src:s.s,q:s.gr?q0+grSVG(s.gr,s.gr.fix?s.gr.a:null):q0,q0:q0,gr:s.gr||null,fig:!!s.g,hint:X.h||"",ans:X.a||"",mis:X.w||"",ansFig:X.af||(s.gr?grSVG(s.gr,s.gr.a,grAnsLo(s.gr)):""),
+    var dr=drItem(s), q0=dr?dr.q+dr.fig:s.fg?grFigs(s.q,s.fg):s.q;
+    return {id:id,n:s.n,sem:s.m||SEED_SEM,unit:s.u,title:s.t,src:s.s,q:dr?dr.q+dr.big:s.gr?q0+grSVG(s.gr,s.gr.fix?s.gr.a:null):q0,q0:q0,gr:s.gr||null,dr:dr?dr.sp:null,fig:!!s.g,hint:X.h||"",ans:dr&&/^[①②③④]|번호|^왼쪽으로 뒤집은 도형 ①/.test(X.a||"")?"아래 그림처럼 그려요":X.a||"",mis:X.w||"",ansFig:X.af||(dr&&!dr.sp.free?GD.svg(dr.sp,"a"):s.gr?grSVG(s.gr,s.gr.a,grAnsLo(s.gr)):""),
       status:st,again:ag,note:p.note||0,lamp:lampOf(st,ag,p.last),wrongCount:p.wrongCount||1,last:p.last||0,
       order:(UNITS.indexOf(s.u)+1)*100000+s.n};
   }).sort(function(a,b){ return a.order-b.order });
@@ -3338,7 +3357,7 @@ function ansToks(a,strict){
   if(strict&&(!t.length||t.length>4)) return null;
   return t;
 }
-function ansCheckable(it){ return !!ansToks(it.ans,true) }
+function ansCheckable(it){ if(it.dr) return !it.dr.free; return !!ansToks(it.ans,true) }
 function ansMatch(mine,ans){
   var K=ansToks(ans,true), m=ansToks(mine,false); if(!K||!m||!m.length) return false;
   function eq(a,b){ return a.length===b.length&&a.every(function(x,i){ return x===b[i] }) }
@@ -3474,10 +3493,11 @@ function renderQ(){
   $("kProg").innerHTML=S.ids.map(function(_,i){ return '<i class="'+(i<S.i?"ok":(i===S.i?"now":""))+'"></i>' }).join("");
   $("kQBody").innerHTML='<div class="k-q"><div class="k-qm"><span>'+esc(it.unit)+'</span><span>'+(S.i+1)+'번째 문제</span>'+
     (it.lamp==="again"?'<span class="re">다시 도전!</span>':(it.lamp==="green"?'<span class="re">⭐ 정복 도전</span>':(it.lamp==="done"?'<span class="re">⭐ 정복 복습</span>':'')))+'</div>'+
-    '<div class="q">'+(it.gr?it.q0:it.q)+'</div>'+(it.gr?'<div class="k-gr" id="kGr"></div>':'')+
-    '<div class="k-tools"><span class="k-paper">📝 종이 연습장에 풀고, 답만 여기에 써요</span><button id="kPadB" aria-label="화면 연습장">✏️ 화면에 쓰기</button></div>'+
+    '<div class="q">'+(it.gr||it.dr?it.q0:it.q)+'</div>'+(it.gr?'<div class="k-gr" id="kGr"></div>':'')+
+    (it.dr?'<div class="k-insub" style="font-size:16px;color:#364fc7;margin:12px 0 10px">✏️ 모눈종이에 손가락이나 펜으로 그려 봐요</div><div id="kDr"></div>':'')+
+    '<div class="k-tools"'+(it.dr?' style="display:none"':'')+'><span class="k-paper">📝 종이 연습장에 풀고, 답만 여기에 써요</span><button id="kPadB" aria-label="화면 연습장">✏️ 화면에 쓰기</button></div>'+
     '<div class="k-pad hidden" id="kPadW"><canvas id="kPadC"></canvas><div class="bar"><button id="kPadU">↶ 한 획 되돌리기</button><button id="kPadX">🗑 지우기</button><button id="kPadH">접기</button></div></div>'+
-    (it.gr?'<div class="k-insub">그래프를 다 그리고 <b>답 확인하기</b>를 누르면 바로 채점해 줘요.</div>':
+    (it.dr?'<div class="k-insub">'+(it.dr.free?'다 그리고 정답과 비교해서 스스로 채점해요.':'다 그리고 <b>답 확인하기</b>를 누르면 바로 채점해 줘요. 도형을 색칠하지 않아도 돼요.')+'</div>':it.gr?'<div class="k-insub">그래프를 다 그리고 <b>답 확인하기</b>를 누르면 바로 채점해 줘요.</div>':
     '<div class="k-in"><label for="kIn">내 답</label><input id="kIn" autocomplete="off" placeholder="'+(chk?'답을 쓰면 바로 채점해 줘요':'(써도 되고 안 써도 돼요)')+'"></div>'+
     '<div class="k-insub">'+(chk?'단위나 ㉠ 같은 기호는 빼고 숫자만 써도 돼요.':'이 문제는 정답을 보고 스스로 채점해요.')+'</div>')+
     '<div id="kFb"></div>'+
@@ -3488,7 +3508,7 @@ function renderQ(){
   $("kMis").scrollTop=0; bindNoteBtns(it);
   $("kPadB").onclick=function(){ padOpen($("kPadW").classList.contains("hidden")) };
   $("kPadU").onclick=function(){ PAD&&PAD.undo() }; $("kPadX").onclick=function(){ PAD&&PAD.clear() }; $("kPadH").onclick=function(){ padOpen(false) };
-  GW=it.gr?grInit($("kGr"),it.gr):null;
+  GW=it.gr?grInit($("kGr"),it.gr):it.dr?GD.init($("kDr"),it.dr):null;
   if($("kIn")) $("kIn").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); $("kCheck").click() } };
   // 개념 카드: 이 세트에서 이 단원을 처음 만났을 때, 처음 푸는 단원이거나 다시 틀린 문제가 많으면
   var uc=unitCodeOf(it); S.cc=S.cc||{};
@@ -3522,6 +3542,13 @@ function verdictWrong(it){
 }
 $("kCheck").onclick=function(){
   var it=byId(S.ids[S.i]); if(!it) return;
+  if(it.dr&&GW){   // 모눈종이에 그리기
+    var dg=GW.check(); if(dg.need){ toast("✏️ "+dg.need); return }
+    if(dg.free){ QS.auto=false; $("kA").classList.remove("hidden"); dock(2); setTimeout(function(){ $("kA").scrollIntoView({behavior:"smooth",block:"center"}) },50); return }
+    QS.auto=true; GW.mark(dg); if(dg.ok) return verdictRight(it);
+    verdictWrong(it); if(QS.wrong) GW.showAns();
+    return;
+  }
   if(it.gr&&GW){   // 그래프 그리기: 점·물결선을 바로 채점
     var gr=GW.check(); if(gr.need){ toast("✏️ "+gr.need); return }
     QS.auto=true; if(gr.ok) return verdictRight(it);

@@ -64,9 +64,18 @@
     t.onpointermove=function(e){ if(st0===null) return; var d=ang(e)-st0; while(d>180) d-=360; while(d<-180) d+=360; a=a0+d; t.style.transform="rotate("+a+"deg)" };
     t.onpointerup=t.onpointercancel=function(){ if(st0===null) return; st0=null; a=Math.round(a/90)*90; t.style.transition="transform .25s"; t.style.transform="rotate("+a+"deg)"; var q=((a/90)%4+4)%4;
       if(q===3){ end=1; fb("잘 돌렸어요! 시계 <b>반대</b> 방향 90°는 시계 방향 <b>270°</b>와 같아요."); ready() } else if(q===1) fb("그건 시계 방향이에요. 반대로 돌려 봐요",1); else if(q) fb("너무 많이 돌았어요. 주황 점을 왼쪽에 맞춰요",1); else fb("조금 더 크게 돌려 봐요",1) } }
+  function drawQ(s,a,f){   // 고르지 않고 모눈종이에 직접 그린다
+    var up=function(x){ return x.map(function(p){ return [p[0]+1,p[1]+1] }) }, sp={N:[5,5],P:[{a:{cells:up(a)}}]}, tries=0;
+    $(".cd2").innerHTML=GD.svg({N:[5,5],P:[{t:"처음 도형",show:{cells:up(s)}}]},"show",22)+'<div style="font-weight:800;color:#364fc7;margin:4px 0 10px">✏️ 움직인 도형을 모눈종이에 그려요</div><div class="dw"></div><button class="rb">답 확인</button>';
+    var g=GD.init($(".dw"),sp);
+    $(".rb").onclick=function(){ var r=g.check(); if(r.need) return fb(r.need,1); g.mark(r);
+      if(r.ok){ if(!tries) score++; $(".rb").remove(); fb("맞았어요! 정확하게 그렸어요 👏"); return ready() }
+      tries++; if(tries<2) return fb(f?"먼저 뒤집은 모양을 떠올리고, 그다음에 돌려서 그려요":"도형의 위쪽이 어느 쪽으로 가는지 보고 다시 그려요",1);
+      g.showAns(); $(".rb").remove(); fb("초록색이 정답이에요. 내 그림과 어디가 다른지 찾아봐요",1); ready() } }
   function rotQ(lv){ return function(){ var s=turn(SH[rnd(0,SH.length-1)],rnd(0,3)), M=lv===1?[[1,"시계 방향으로 90°"],[2,"시계 방향으로 180°"]]:[[3,"시계 반대 방향으로 90°"],["f1","오른쪽으로 뒤집고 시계 방향으로 90°"],["f2","오른쪽으로 뒤집고 시계 방향으로 180°"]], m=M[rnd(0,M.length-1)];
     var f=typeof m[0]==="string", k=f?+m[0].slice(1):m[0], base=f?fl(s):s, a=turn(base,k), all=[a,turn(base,(k+2)%4),turn(base,(k+1)%4),turn(f?s:fl(s),k)];
     frame("확인 "+lv+" · 이 도형을 <b>"+m[1]+"</b> 돌리면?",'<div style="display:inline-block">'+pic(s,150,lv===1?0:null)+'</div>');
+    if(lv===2&&window.GD) return drawQ(s,a,f);
     var ops=shuf(all.map(function(x){ return [key(x),pic(x,112)] })), why={}; why[key(all[3])]=f?"뒤집기를 빼먹은 모양이에요":"이건 거울에 비친 모양이에요. 뒤집지 말고 돌려야 해요";
     choose(ops,key(a),{pic:1,test:1,why:why,no:f?"먼저 뒤집은 모양을 그려 보고, 그다음에 돌려요":"도형의 위쪽이 어느 쪽으로 가는지 따라가 봐요"}) } }
   /* ---------- 세로셈 ---------- */
