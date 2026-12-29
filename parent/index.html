@@ -223,6 +223,7 @@ function render(){
   let h='<div class="top2"><h1>👨‍👩‍👧 수아 학습 리포트</h1><button class="out" id="out">잠그기</button></div>'+
     '<p class="lead">날짜를 눌러 그날 무엇을, 얼마나, 어떻게 했는지 볼 수 있어요.</p>'+
     '<div class="strip" id="strip">'+strip+'</div>'+
+    paperCard()+weekCard()+
     '<div class="dnav"><button id="pv">◀</button><div class="dt">'+title+'</div><button id="nx"'+(d>=T?" disabled":"")+'>▶</button>'+(d!==T?'<button class="td" id="td">오늘</button>':'')+'</div>';
   h+='<div class="card"><div class="sum"><div class="face">'+I.face+'</div><div class="grade" style="color:'+I.col+'">'+I.grade+'<small>'+(I.act?"태도 점수 "+Math.max(0,I.sc)+"점":"이날은 앱에 남은 기록이 없어요")+'</small></div></div>';
   if(I.act){
@@ -246,6 +247,7 @@ function render(){
   app.innerHTML=h;
   bindCandy();
   $("strip").onclick=e=>{ const b=e.target.closest("[data-d]"); if(b){ SEL=b.dataset.d; render() } };
+  if($("wkC")) $("wkC").onclick=e=>{ const b=e.target.closest("[data-wk]"); if(b){ WOFF=Math.max(0,WOFF+ +b.dataset.wk); const y=scrollY; render(); scrollTo(0,y) } };
   $("pv").onclick=()=>{ SEL=addDay(d,-1); render() };
   $("nx").onclick=()=>{ if(d<T){ SEL=addDay(d,1); render() } };
   if($("td")) $("td").onclick=()=>{ SEL=T; render() };
@@ -254,7 +256,59 @@ function render(){
 }
 /* ---------- 쉬는 날 (공휴일·여행) ---------- */
 /* 🎓 수학 개념 교실: 배운 것·다시 볼 것, 배우고도 두 번 넘게 틀리면 같이 봐 달라고 알린다 */
-const LSN={rot:["도형 돌리기","종이에 도형을 그려 위쪽에 점을 찍고, 종이를 직접 돌리며 “점이 지금 어느 쪽이야?” 하고 물어봐 줘."],mul:["곱셈 세로셈","곱셈보다 마지막 더하기를 봐 줘. 올라온 1을 작게 써 두는지 확인하면 돼."],div:["나눗셈 세로셈","빼기에서 10을 빌려준 자리를 1 줄였는지, 끝나고 나누는 수 × 몫 + 나머지로 검산하는지 봐 줘."]};
+const LSN={rot:["도형 돌리기","종이에 도형을 그려 위쪽에 점을 찍고, 종이를 직접 돌리며 “점이 지금 어느 쪽이야?” 하고 물어봐 주세요."],mul:["곱셈 세로셈","곱셈보다 마지막 더하기를 봐 주세요. 올라온 1을 작게 써 두는지 확인하면 돼요."],div:["나눗셈 세로셈","빼기에서 10을 빌려준 자리를 1 줄였는지, 끝나고 나누는 수 × 몫 + 나머지로 검산하는지 봐 주세요."],
+  prot:["각도기 읽기","각도기에 두 변을 대고 “두 숫자를 같은 줄에서 읽었어?” 하고 물어봐 주세요. 큰 수에서 작은 수를 빼면 돼요."],many:["여러 번 뒤집고 돌리기","“2번 뒤집으면 어떻게 되지?”, “90°를 4번 돌리면?”부터 물어보고, 남는 횟수만 세게 해 주세요."],times:["몇 배인 각 구하기","㉡이 ㉠의 3배면 블록이 모두 몇 개인지 그림으로 그리게 해 주세요. 3개가 아니라 4개인 게 핵심이에요."],rem:["나머지가 가장 큰 수","“7로 나누면 나머지는 최대 얼마야?”부터 물어보고, 나누는 수 × 몫 + 나머지를 직접 쓰게 해 주세요."],
+  zero:["0에서 빌려 오는 뺄셈","500 − 237을 풀게 하고, 가운데 0이 9로 바뀌는 걸 말로 설명하게 해 주세요."],tri:["겹친 삼각형의 숨은 각","그림에서 작은 삼각형 하나를 색칠하게 하고, 그 삼각형의 두 각부터 찾게 해 주세요."],qpos:["몫이 몇 자리일까","나누기 전에 “앞의 두 자리로 나눌 수 있어?” 하고 물어보고, 몫이 몇 자리인지 먼저 말하게 해 주세요."],near:["가장 가까운 수 만들기","작은 쪽과 큰 쪽에서 하나씩 만들고, 차를 비교하게 해 주세요."],
+  flip:["도형 뒤집기","종이에 그린 도형을 창문에 대고 뒤에서 보게 해 주세요. 옆으로 뒤집으면 위아래는 그대로예요."],back:["처음 도형 거꾸로 찾기","“나중에 한 것부터 되돌리자”를 양말과 신발로 설명해 주고, 한 단계씩 그리게 해 주세요."],story:["곱할까, 나눌까","식을 쓰기 전에 “답이 이 수보다 커야 해, 작아야 해?” 하고 먼저 물어봐 주세요."],jump:["10배와 뛰어 세기","화살표를 그려 몇 번 뛰는지 세게 해 주세요."]};
+/* 📄 종이 시험지 만들기·채점은 수학 화면(/math?paper=1)에서 한다 — 문제가 모두 거기에 있어서 */
+function paperCard(){
+  const P=((DATA.math||{}).pp)||[], wait=P.filter(x=>!x.g).length, L=P.filter(x=>x.g).sort((a,b)=>a.g.d<b.g.d?1:-1)[0];
+  return '<a class="card" href="/math?paper=1" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit"><span style="font-size:30px">📄</span><span style="flex:1"><b style="font-size:17px">종이 시험지 만들기·채점</b><br><span style="color:var(--sub);font-size:14px">'+
+    (wait?'채점할 시험지가 <b style="color:#d9480f">'+wait+'장</b> 있어요':L?esc(L.n)+' '+L.g.r+' / '+L.q+(L.g.wn.length?' · 틀린 개념 '+esc(L.g.wn[0])+(L.g.wn.length>1?' 외 '+(L.g.wn.length-1):''):''):'약한 개념 위주로 A4 문제지를 뽑고, 틀린 번호만 눌러 채점해요')+'</span></span><span style="color:var(--sub);font-size:20px">›</span></a>';
+}
+/* 📊 한 주 리포트: 는 것 · 막힌 것 · 같이 볼 것. 월요일에는 지난주 것을 보여 준다 */
+let WOFF=0;
+function weekSum(mon,max){
+  const T=DATA.today, D=[]; for(let i=0;i<(max||7);i++){ const d=addDay(mon,i); if(d<=T) D.push(d) }
+  const o={mon,D,sec:0,q:0,ok:0,need:0,done:0,fast:0,s:{},c:0,nw:0,hz:new Set(),act:0};
+  D.forEach(d=>{ const I=dayInfo(d), X=(DATA.days||{})[d]||{}; if(I.act) o.act++; o.sec+=I.sec; o.fast+=I.fast;
+    I.PL.forEach(k=>{ const dn=I.S.some(x=>x.s===k&&x.done); if(d<T||dn) o.need++; if(dn) o.done++; const y=o.s[k]||(o.s[k]={q:0,ok:0,need:0,done:0}); if(d<T||dn) y.need++; if(dn) y.done++ });
+    I.S.forEach(x=>{ if(!MIS.includes(x.s)) return; const y=o.s[x.s]||(o.s[x.s]={q:0,ok:0,need:0,done:0}); if(x.s!=="zh"){ y.q+=x.q; y.ok+=x.ok; o.q+=x.q; o.ok+=x.ok } });
+    if(X.math&&X.math.log) o.c+=X.math.log.c||0; if(X.eng&&X.eng.dy) o.nw+=X.eng.dy.nw||0; if(X.hj&&X.hj.cs) X.hj.cs.forEach(c=>o.hz.add(c)) });
+  return o }
+const SUBTIP={math:"틀린 문제 하나를 골라, 수아가 선생님이 되어 아빠에게 설명하게 해 주세요.",eng:"이번 주 단어 5개를 골라, 뜻을 말해 주고 단어를 맞히게 해 주세요.",hj:"이번 주 한자 3개를 종이에 크게 써 보게 해 주세요.",eo:"이번 주 낱말 2개를 저녁 대화에서 일부러 써 주세요.",tg:"이번 주에 읽은 이야기 중 가장 신기했던 것을 물어봐 주세요.",zh:"이번 주 문장 2개를 엄마와 번갈아 말해 보게 해 주세요."};
+function weekLines(W,B){
+  const m=DATA.math||{}, a=W.mon, z=addDay(W.mon,6), inw=d=>d>=a&&d<=z, nm=k=>SUB.find(s=>s[0]===k)[1], up=[], G=[];
+  const PP=(m.pp||[]).filter(x=>x.g&&inw(x.g.d)), les=(m.lsn||[]).filter(x=>x.d&&inw(x.d)&&x.st!=="re"), pc=PP.reduce((s,x)=>s+x.g.c,0);
+  MIS.forEach(k=>{ const x=W.s[k], y=B.s[k]; if(x&&y&&x.q>=15&&y.q>=15){ const p=pct(x.ok,x.q), r=pct(y.ok,y.q); if(p-r>=5) up.push([p-r,nm(k)+" 정답률이 "+r+"%에서 <b>"+p+"%</b>로 올랐어요"]) } });
+  up.sort((x,y)=>y[0]-x[0]); if(up[0]) G.push(up[0][1]);
+  if(W.c+pc>=3) G.push("수학 문제 <b>"+(W.c+pc)+"개</b>를 정복했어요");
+  if(les.length) G.push("수학 개념 <b>"+les.slice(0,2).map(x=>esc((LSN[x.k]||[x.n])[0])).join(", ")+"</b>"+(les.length>2?" 등 "+les.length+"개":"")+" 교실을 마쳤어요");
+  if(W.nw>=5) G.push("영어 새 단어 <b>"+W.nw+"개</b>를 배웠어요"); if(W.hz.size>=3) G.push("한자 <b>"+W.hz.size+"자</b>를 써 봤어요");
+  // 막힌 것 → 같이 볼 것
+  let bad="", tip="", f=(m.lsn||[]).filter(x=>x.f>=2&&x.st!=="done").sort((x,y)=>x.d<y.d?1:-1)[0], cnt={}; PP.forEach(x=>x.g.wn.forEach(n=>cnt[n]=(cnt[n]||0)+1));
+  const wn=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0], byN=n=>Object.values(LSN).find(x=>x[0]===n), H=WOFF?null:(m.hard||[])[0];
+  const low=MIS.filter(k=>W.s[k]&&W.s[k].q>=10).map(k=>[pct(W.s[k].ok,W.s[k].q),k]).sort((x,y)=>x[0]-y[0])[0], miss=MIS.filter(k=>W.s[k]&&W.s[k].need>=2&&W.s[k].done<W.s[k].need/2).sort((x,y)=>W.s[x].done/W.s[x].need-W.s[y].done/W.s[y].need)[0];
+  const T2=n=>(byN(n)||[])[1]||"이 개념을 수아가 말로 설명하게 하고, 막히는 곳에서 쉬운 숫자로 한 문제만 같이 풀어 주세요.";
+  if(f&&!WOFF){ const n=(LSN[f.k]||[f.n])[0]; bad="수학 <b>"+esc(n)+"</b> — 배우고도 "+f.f+"번 더 헷갈렸어요"; tip="<b>"+esc(n)+"</b>: "+T2(n) }
+  else if(wn){ bad="종이 시험지에서 <b>"+esc(wn)+"</b>에 막혔어요"; tip="<b>"+esc(wn)+"</b>: "+T2(wn) }
+  else if(H){ bad="수학 <b>"+esc(H.n)+"</b> 문제를 자주 틀렸어요"; tip="<b>"+esc(H.n)+"</b>: "+T2(H.n) }
+  else if(low&&low[0]<70){ bad=nm(low[1])+" 정답률이 <b>"+low[0]+"%</b>로 가장 낮았어요"; tip=SUBTIP[low[1]] }
+  else if(miss){ bad=nm(miss)+" 미션을 "+W.s[miss].need+"번 중 <b>"+W.s[miss].done+"번</b>만 했어요"; tip=nm(miss)+" 미션을 시작할 때 처음 5분만 옆에 같이 앉아 주세요. 시작이 가장 어려운 과목일 수 있어요." }
+  else { bad="크게 막힌 곳은 없었어요"; tip=SUBTIP[(low||[0,"math"])[1]] }
+  if(W.fast>=5) bad+=". 읽지 않고 빨리 찍은 답도 "+W.fast+"개 있었어요";
+  return [G.slice(0,2).join(". ")||"아직 뚜렷하게 는 것을 말하기엔 기록이 적어요",bad,tip];
+}
+function weekCard(){
+  const T=DATA.today, y=addDay(T,-1), t=new Date(y+"T12:00:00Z"), mon=addDay(addDay(y,-((t.getUTCDay()+6)%7)),WOFF*-7), W=weekSum(mon), B=weekSum(addDay(mon,-7),W.D.length), md=d=>(+d.slice(5,7))+"/"+(+d.slice(8));
+  const w=new Date(T+"T12:00:00Z").getUTCDay(), head='<div class="sh"><span style="font-size:20px">📊</span><span class="nm">한 주 리포트</span><span style="margin-left:auto;font-size:13px;color:var(--sub);font-weight:700">'+md(mon)+' ~ '+md(addDay(mon,6))+'</span></div>';
+  const nav='<div style="display:flex;gap:8px;margin-top:12px"><button class="out" data-wk="1">◀ 앞 주</button>'+(WOFF?'<button class="out" data-wk="-1">다음 주 ▶</button>':'')+'</div>';
+  if(W.act<2) return '<div class="card" id="wkC">'+head+'<div class="det">이 주에는 공부한 날이 '+W.act+'일뿐이라 리포트를 만들기에 일러요.</div>'+nav+'</div>';
+  const L=weekLines(W,B), row=(i,c,n,x)=>'<div style="display:flex;gap:10px;padding:11px 0;border-top:1px solid #f1f3f5"><span style="font-size:20px">'+i+'</span><div style="font-size:15px;line-height:1.55"><b style="color:'+c+';font-size:13.5px">'+n+'</b><br>'+x+'</div></div>';
+  const cmp=(a,b,u)=>B.act<2?"":a===b?(W.D.length<7?" · 지난주 이맘때와 같아요":" · 지난주와 같아요"):(W.D.length<7?" · 지난주 이맘때보다 ":" · 지난주보다 ")+(a>b?"▲":"▼")+u(Math.abs(a-b));
+  return '<div class="card" id="wkC">'+head+'<div style="margin-top:8px">'+row("🌱","#2b8a3e","는 것",L[0])+row("🧱","#d9480f","막힌 것",L[1])+row("🤝","#1864ab",W.D.length===7?"다음 주 같이 볼 것 하나":"같이 볼 것 하나",L[2])+'</div>'+
+    '<p class="note">미션 '+W.done+' / '+W.need+'개 · 공부 '+mins(W.sec)+cmp(Math.round(W.sec/60),Math.round(B.sec/60),x=>x+"분")+(W.q?' · 정답률 '+pct(W.ok,W.q)+'%':'')+(W.D.length<7?' · 이번 주는 아직 진행 중이에요':'')+'</p>'+nav+'</div>';
+}
 function mathCard(){
   const m=DATA.math||{}, L=(m.lsn||[]).filter(x=>x.d), H=m.hard||[]; if(!L.length&&!H.length) return "";
   const S={ok:"배웠음 · 3일 뒤 확인",re:"다시 배우는 중",done:"확실히 앎 ✓"};

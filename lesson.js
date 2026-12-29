@@ -322,7 +322,7 @@
   function keyFor(c,t){ c=String(c); t=String(t||""); var u=c.split(":")[0], h=function(r){ return r.test(t) };
     if(u==="4-1-1"){ if(h(/가까운 수/)) return "near"; if(h(/뛰어|10배/)) return "jump" }
     if(u==="4-1-2"){ if(h(/배일 때|배인/)) return "times"; if(c==="4-1-2:AG2") return "prot"; if(h(/겹쳐|겹친/)) return "tri" }
-    if(u==="4-1-3"){ if(h(/나머지가 가장 큰/)) return "rem"; if(h(/책꽂이|몇 (상자|봉지|대)/)) return "story" }
+    if(u==="4-1-3"){ if(h(/나머지가 가장 큰/)) return "rem"; if(h(/책꽂이|몇 (상자|봉지|대)|바르게 나누기|나무 수/)) return "story"; if(h(/가장 큰 자연수/)) return "qpos" }
     if(u==="4-1-4"){ if(h(/거꾸로|처음 도형/)) return "back"; if(c==="4-1-4:MV2") return "flip"; if(c==="4-1-4:MV4") return "many" }
     return MAP[c]||(L["u"+u]?"u"+u:"") }
   window.LESSON={L:L,Q:Q,C:{},keyOf:keyFor,UL:{"4-1-1":["u4-1-1","near","jump"],"4-1-2":["u4-1-2","prot","times","tri"],"4-1-3":["mul","div","qpos","rem","zero","story"],"4-1-4":["rot","flip","many","back"]},FIRST:["prot","many","times","rem","zero","tri","qpos","near","flip","back","story","jump"],open:function(k,o){ if(!L[k]) return; shut(); O=o||{}; score=0; si=-1; steps=O.review?L[k].chk():L[k].all();

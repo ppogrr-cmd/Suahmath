@@ -83,6 +83,7 @@ function mergeG(a,b){
   if(a.bseen||b.bseen){ var s={}; (a.bseen||[]).concat(b.bseen||[]).forEach(function(x){ s[x]=1 }); o.bseen=Object.keys(s) }
   if(a.lsn||b.lsn){ o.lsn={}; [a.lsn||{},b.lsn||{}].forEach(function(W){ for(var k in W) if(!o.lsn[k]||(W[k].t||0)>(o.lsn[k].t||0)) o.lsn[k]=W[k] }) }   // 1분 개념 교실
   if(a.ch||b.ch){ o.ch={}; [a.ch||{},b.ch||{}].forEach(function(W){ for(var k in W) if(!o.ch[k]||(W[k].t||0)>(o.ch[k].t||0)) o.ch[k]=W[k] }) }   // 개념별 최근 3번
+  if(a.pp||b.pp){ o.pp=[]; [a.pp||[],b.pp||[]].forEach(function(L){ L.forEach(function(x){ var i=o.pp.findIndex(function(y){ return y.id===x.id }); if(i<0) o.pp.push(x); else if((x.t||0)>(o.pp[i].t||0)) o.pp[i]=x }) }); o.pp.sort(function(x,y){ return (y.c||0)-(x.c||0) }); o.pp=o.pp.slice(0,40) }   // 종이 시험지와 채점
   if(a.wkw||b.wkw){ o.wkw={}; [a.wkw||{},b.wkw||{}].forEach(function(W){ for(var d in W){ var L=o.wkw[d]||(o.wkw[d]=[]); (W[d]||[]).forEach(function(x){ if(L.indexOf(x)<0) L.push(x) }) } }) }
   if(ma===mb){ var pc=[a.mPct,b.mPct].filter(function(x){ return x!=null }); if(pc.length) o.mPct=Math.max.apply(null,pc); else delete o.mPct } else if(win.mPct!=null) o.mPct=win.mPct; else delete o.mPct;
   o.last=Math.max(a.last||0,b.last||0);

@@ -36,7 +36,9 @@ function mathHelp(v) {
   const g = (parse(v) || {})._g || {};
   const lsn = Object.entries(g.lsn || {}).map(([k, x]) => ({ k, d: x.d, st: x.st, f: x.f || 0, n: x.n || "" }));
   const hard = Object.entries(g.ch || {}).filter(([k, x]) => (x.a || []).filter((y) => !y).length >= 2 && !(g.lsn || {})[k]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 5).map(([k, x]) => ({ k, n: x.n || k }));
-  return { lsn, hard };
+  // 종이 시험지: 채점 전 개수와 최근 채점 결과
+  const pp = (Array.isArray(g.pp) ? g.pp : []).slice(0, 15).map((x) => ({ id: x.id, n: x.n, d: x.d, q: (x.q || []).length, g: x.g ? { d: x.g.d, r: x.g.r || 0, w: (x.g.w || []).length, c: x.g.c || 0, wn: (x.g.wn || []).slice(0, 6) } : null }));
+  return { lsn, hard, pp };
 }
 
 function summarize(vals) {

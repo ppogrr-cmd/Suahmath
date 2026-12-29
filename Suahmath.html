@@ -12,7 +12,8 @@
 <script src="/nav.js"></script>
 <script src="/plog.js?v=3"></script>
 <script src="/griddraw.js?v=2"></script>
-<script src="/lesson.js?v=4"></script>
+<script src="/lesson.js?v=5"></script>
+<script src="/mock.js?v=1"></script>
 <script src="/video/qb.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -2107,12 +2108,14 @@ function drItem(s){   // {sp:답안지, q:문제 글, fig:처음 도형 그림}
     r={sp:{N:[N,N],snap:d.snap||1,P:O.map(function(o){ return {t:o[0],a:GD.move(b,N,o[1])} })},q:tx,fig:d.b?GD.svg({N:[N,N],P:[{t:d.l||(s.n===778?"돌린 도형":"처음 도형"),show:b}]},"show"):sv}; r.big=r.fig }
   return DRC[s.n]=r }
 
+/* 종이 모의고사 문제(mock.js): 채점에서 틀렸다고 한 문제만 보인다. off = 채점을 고쳐 다시 숨긴 것 */
+var MOCKQ=(window.MOCK||{}).Q||[]; if(window.MOCK){ Object.assign(EXTRA,MOCK.X); Object.assign(CMAP,MOCK.C) }
 function items(){
   var HS=hiddenSame();
-  return SEED.filter(function(s){ return !HS[s.n] }).map(function(s){
+  return SEED.filter(function(s){ return !HS[s.n] }).concat(MOCKQ.filter(function(s){ var p=prog["s"+s.n]; return p&&!p.off })).map(function(s){
     var id="s"+s.n, p=prog[id]||{}, X=EXTRA[s.n]||{}, st=p.status||"wrong", ag=p.again||0;
     var dr=drItem(s), q0=dr?dr.q+dr.fig:s.fg?grFigs(s.q,s.fg):s.q;
-    return {id:id,n:s.n,sem:s.m||SEED_SEM,unit:s.u,title:s.t,src:s.s,q:dr?dr.q+dr.big:s.gr?q0+grSVG(s.gr,s.gr.fix?s.gr.a:null):q0,q0:q0,gr:s.gr||null,dr:dr?dr.sp:null,fig:!!s.g,hint:X.h||"",ans:dr&&/^[①②③④]|번호|^왼쪽으로 뒤집은 도형 ①/.test(X.a||"")?"아래 그림처럼 그려요":X.a||"",mis:X.w||"",ansFig:X.af||(dr&&!dr.sp.free?GD.svg(dr.sp,"a"):s.gr?grSVG(s.gr,s.gr.a,grAnsLo(s.gr)):""),
+    return {id:id,n:s.n,sem:s.m||SEED_SEM,unit:s.u,title:s.t,src:s.s,q:dr?dr.q+dr.big:s.gr?q0+grSVG(s.gr,s.gr.fix?s.gr.a:null):q0,q0:q0,gr:s.gr||null,dr:dr?dr.sp:null,fig:!!s.g,hint:X.h||"",ans:dr&&/^[①②③④]|번호|^왼쪽으로 뒤집은 도형 ①/.test(X.a||"")?"아래 그림처럼 그려요":X.a||"",mis:X.w||"",sol:X.s||"",ansFig:X.af||(dr&&!dr.sp.free?GD.svg(dr.sp,"a"):s.gr?grSVG(s.gr,s.gr.a,grAnsLo(s.gr)):""),
       status:st,again:ag,note:p.note||0,lamp:lampOf(st,ag,p.last),wrongCount:p.wrongCount||1,last:p.last||0,
       order:(UNITS.indexOf(s.u)+1)*100000+s.n};
   }).sort(function(a,b){ return a.order-b.order });
@@ -2174,24 +2177,27 @@ function mergeG(a,b){
   // 이번 주 틀린 문제(일요일 복습용): 날짜별로 합친다 · 주말 첫 정답률은 같은 미션 날이면 남긴다
   if(a.lsn||b.lsn){ o.lsn={}; [a.lsn||{},b.lsn||{}].forEach(function(W){ for(var k in W) if(!o.lsn[k]||(W[k].t||0)>(o.lsn[k].t||0)) o.lsn[k]=W[k] }) }   // 1분 개념 교실
   if(a.ch||b.ch){ o.ch={}; [a.ch||{},b.ch||{}].forEach(function(W){ for(var k in W) if(!o.ch[k]||(W[k].t||0)>(o.ch[k].t||0)) o.ch[k]=W[k] }) }   // 개념별 최근 3번
+  if(a.pp||b.pp){ o.pp=[]; [a.pp||[],b.pp||[]].forEach(function(L){ L.forEach(function(x){ var i=o.pp.findIndex(function(y){ return y.id===x.id }); if(i<0) o.pp.push(x); else if((x.t||0)>(o.pp[i].t||0)) o.pp[i]=x }) }); o.pp.sort(function(x,y){ return (y.c||0)-(x.c||0) }); o.pp=o.pp.slice(0,40) }   // 종이 시험지와 채점
   if(a.wkw||b.wkw){ o.wkw={}; [a.wkw||{},b.wkw||{}].forEach(function(W){ for(var d in W){ var L=o.wkw[d]||(o.wkw[d]=[]); (W[d]||[]).forEach(function(x){ if(L.indexOf(x)<0) L.push(x) }) } }) }
   if(ma===mb){ var pc=[a.mPct,b.mPct].filter(function(x){ return x!=null }); if(pc.length) o.mPct=Math.max.apply(null,pc); else delete o.mPct } else if(win.mPct!=null) o.mPct=win.mPct; else delete o.mPct;
   o.last=Math.max(a.last||0,b.last||0);
   return o;
 }
+function absorb(j){   // 서버 기록을 이 기기 기록에 합친다
+  var got=0;
+  if(j&&j.data) for(var id in j.data){
+    var r=j.data[id]||{}, l=prog[id];
+    if(id==="_g"){ var mg=mergeG(l,r); if(JSON.stringify(mg)!==JSON.stringify(l)){ prog._g=mg; got++ } continue }
+    if(!l||(r.last||0)>(l.last||0)){ prog[id]=r; got++ }
+  }
+  if(got) saveProg(); return got }
 function pullNow(cb){
   if(!syncOn()||pulling) return cb&&cb();
   pulling=true;
   fetch("/api/sync?code="+encodeURIComponent(cfg.code))
     .then(function(r){ if(!r.ok) throw 0; return r.json() })
     .then(function(j){
-      var got=0;
-      if(j&&j.data) for(var id in j.data){
-        var r=j.data[id]||{}, l=prog[id];
-        if(id==="_g"){ var mg=mergeG(l,r); if(JSON.stringify(mg)!==JSON.stringify(l)){ prog._g=mg; got++ } continue }
-        if(!l||(r.last||0)>(l.last||0)){ prog[id]=r; got++ }
-      }
-      if(got) saveProg();
+      var got=absorb(j);
       cfg.at=Date.now(); saveCfg(); pulling=false;
       if($("syncWhen")) $("syncWhen").textContent="방금 "+clock(cfg.at);
       renderHome(); cb&&cb(got);
@@ -2725,6 +2731,7 @@ function conStats(){
   function O(c){ return m[c]||(m[c]={t:0,red:0,again:0,green:0,done:0,ok:0,list:[],recs:[]}) }
   items().forEach(function(it){ var c=CMAP[it.n]; if(!c) return; var o=O(c); o.t++; o[it.lamp]++; o.list.push(it) });
   CORRECT.forEach(function(r){ var o=O(r[0]); o.ok+=r[1]; o.recs.push(r) });
+  (G().pp||[]).forEach(function(x){ if(!x.mock||!x.g) return; var k={}; x.q.forEach(function(id){ var c=CMAP[+id.slice(1)]; if(c&&x.g.w.indexOf(id)<0&&x.g.b.indexOf(id)<0) k[c]=(k[c]||0)+1 }); Object.keys(k).forEach(function(c){ var o=O(c); o.ok+=k[c]; o.recs.push([c,k[c],x.g.d,x.n]) }) });   // 종이 모의고사에서 맞힌 문제
   // 3학년 2학기까지는 틀린 문제만 올렸으므로, 오답이 없는 개념은 다 맞힌 것으로 본다.
   // 4학년 1학기부터는 맞힌 문제까지 올리므로 실제 기록만 쓴다.
   m._studied={}; CONCEPTS.forEach(function(u){ if(conAssume(u[0])) m._studied[u[0]]=1 });
@@ -3535,7 +3542,7 @@ function dock(n){ ["kStep1","kStep2","kStep3"].forEach(function(id,i){ $(id).cla
 function fb(html){ $("kFb").innerHTML=html; setTimeout(function(){ var e=$("kFb").firstChild||$("kA"); e&&e.scrollIntoView({behavior:"smooth",block:"center"}) },50) }
 $("kHint").onclick=function(){ var h=$("kH"); h.classList.toggle("hidden"); if(!h.classList.contains("hidden")&&QS&&QS.try===1) QS.hint=true };
 function solHTML(it){ var c=ccData(unitCodeOf(it),it);
-  return '<div class="k-box sol"><b>간단한 풀이</b>'+esc(it.hint||c.tip)+(it.mis?'<br><span style="color:#b4541a">수아가 헷갈린 곳: '+esc(it.mis)+'</span>':'')+'</div>' }
+  return '<div class="k-box sol"><b>간단한 풀이</b>'+esc(it.sol||it.hint||c.tip)+(it.mis?'<br><span style="color:#b4541a">수아가 헷갈린 곳: '+esc(it.mis)+'</span>':'')+'</div>' }
 /* 맞힘·틀림 판정 뒤 처리 */
 function verdictRight(it){
   var first=QS.try===1&&!QS.hint;
@@ -3629,7 +3636,7 @@ function lsTrack(it,ok){
 function openLesson(k,review,after){
   LESSON.open(k,{review:review,done:function(n){ var g=G(), l=(g.lsn=g.lsn||{})[k]||{f:0};
     if(n<2) l.f=(l.f||0)+1; else if(review) l.f=0;
-    l.st=n===2?(review?"done":"ok"):"re"; l.ok=n; l.d=isoDay(0); l.t=Date.now(); l.n=LESSON.L[k].t; g.lsn[k]=l; saveG(); if(misClose()) toast("🎯 오늘 수학 미션 완료! 멋지다") },close:function(){ after?after():renderKid() }});
+    l.st=n===2?(review?"done":"ok"):"re"; l.ok=n; l.d=isoDay(0); l.t=Date.now(); l.n=LESSON.L[k].t; g.lsn[k]=l; if(g.ch&&g.ch[k]){ g.ch[k].a=[]; g.ch[k].t=Date.now() } saveG(); if(misClose()) toast("🎯 오늘 수학 미션 완료! 멋지다") },close:function(){ after?after():renderKid() }});
 }
 /* 오늘의 개념: 3일 지난 다시 확인 → 다시 배우기 → 학원에서 연습하라고 한 개념 → 많이 틀리는데 아직 안 배운 개념 → 배운 지 오래된 개념 */
 function dueLesson(){
@@ -3639,6 +3646,7 @@ function dueLesson(){
   var FI=isoDay(0)<="2027-01-16"?LESSON.FIRST:[];   // 4-1 시험(1/9) 전후에는 집중 교실부터
   return Object.keys(LESSON.L).map(function(k,i){ var l=L[k], d=l?lsDays(l.d):0;
     var r=l&&l.st==="ok"&&d>=3?0:l&&l.st==="re"&&d>=1?1:!l&&FI.indexOf(k)>=0?2+(FI.indexOf(k)+1)*.01:!l&&ac[k]?2:!l?3-Math.min(.9,(w[k]||0)/100):l.st==="done"?5-Math.min(.9,d/400):9;
+    var bad=((G().ch||{})[k]||{a:[]}).a.filter(function(x){ return !x }).length>=2; if(bad&&!(l&&d<1)) return {k:k,r:0,s:-1+i*1e-4};   // 종이 채점까지 합쳐 요즘 2번 넘게 틀린 개념
     return {k:k,r:l&&l.st!=="re"?1:0,s:r+i*1e-4} }).sort(function(a,b){ return a.s-b.s })[0];
 }
 function dayLesson(){ var d=dueLesson(); if(d) openLesson(d.k,!!d.r) }
@@ -3702,6 +3710,8 @@ function finishSet(){
   $("kToHome").onclick=function(){ $("kCele").classList.add("hidden"); closeMis(); kGoTab("home") };
 }
 
+/* 📄 종이 시험지 (학부모 탭에서 /math?paper=1 로 연다. 코드는 paper.js) */
+if(/[?&]paper=1/.test(location.search)){ var ps=document.createElement("script"); ps.src="/paper.js?v=1"; ps.onload=function(){ PAPER({items:items,prog:function(){ return prog },G:G,saveProg:saveProg,absorb:absorb,key:SYNC_KEY,CMAP:CMAP,EXTRA:EXTRA,conceptOf:conceptOf,acadCodes:acadCodes,acadOn:acadOn,isoDay:isoDay,dayStr:dayStr,hardness:hardness,esc:esc,byId:byId}) }; document.body.appendChild(ps) }
 renderHome();
 kGoTab("home");
 migrateSync(function(){ pullNow(function(){ pushNow() }) });
