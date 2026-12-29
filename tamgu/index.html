@@ -16,6 +16,7 @@
 <script src="/tamgu/data4.js?v=2"></script>
 <script src="/tamgu/data56.js?v=2"></script>
 <script src="/tamgu/data_fun.js?v=6"></script>
+<script src="/tamgu/data_trip.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -78,6 +79,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 /* 공부 화면 */
 .ms{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#e3fafc,#fbffff);overflow-y:auto}
 .ms[hidden]{display:none}
+.go[hidden]{display:none!important}
 .mtop{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 6px;display:flex;align-items:center;gap:10px}
 .mtop .x{width:46px;height:46px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 2px 10px rgba(31,42,77,.1);flex:none}
 .prog{flex:1;display:flex;gap:4px}.prog i{flex:1;height:10px;border-radius:5px;background:#c5f6fa}.prog i.on{background:var(--subj)}.prog i.now{background:#fff;box-shadow:0 0 0 2px var(--subj) inset}
@@ -201,7 +203,10 @@ function nextCard(sub,skip,exUnit){
          shuffle(Object.keys(CARDS).filter(id=>CARDS[id].u.sub===sub&&!skip.includes(id)))[0];
 }
 /* 오늘 읽을 카드 2장: 교과는 과학 1 + 사회 1, 💡 호기심 상식은 서로 다른 테마에서 1장씩 */
+const TRIPU=[[/나고야/,"f-nagoya"]];   // 여행 가는 날에는 여행 카드가 먼저 나온다
+function tripUnit(d){ const n=window.STUDY&&STUDY.away&&STUDY.away(d)?STUDY.trip(d):"", x=TRIPU.find(y=>y[0].test(n)); return x?UNITS.find(u=>u.id===x[1]):null }
 function pickPair(skip){
+  const tu=tripUnit(ymd()); if(tu){ const L=tu.cards.map((c,i)=>tu.id+"-"+i).filter(id=>!S.dn[id]&&!skip.includes(id)); if(L.length>1) return L.slice(0,2) }
   if((cfg.mg||"34")==="fun"){ const a=nextCard("상식",skip); return [a,nextCard("상식",skip.concat([a]),a&&CARDS[a].u.id)] }
   const a=nextCard("과학",skip); return [a,nextCard("사회",skip.concat([a]))];
 }
@@ -253,7 +258,7 @@ function render(){
 function openUnit(uid){
   const u=UNITS.find(x=>x.id===uid); if(!u) return;
   $("popBox").innerHTML='<div class="story"><span class="tag '+subCls(u.sub)+'">'+(u.g?u.sub+' · '+gName(u):'💡 호기심 상식')+'</span></div><h3>'+u.ic+' '+esc(u.t)+'</h3>'+
-    '<p class="tip">카드를 눌러 읽고 확인 퀴즈 5문제를 풀어요. (미리 보기는 사탕 없이 진도만 올라가요)</p>'+
+    '<p class="tip">카드를 눌러 읽고 확인 퀴즈를 풀어요. (미리 보기는 사탕 없이 진도만 올라가요)</p>'+
     '<div class="clist">'+u.cards.map((c,i)=>{ const id=u.id+"-"+i, d=S.dn[id]; return '<button data-c="'+id+'" class="'+(d?"ok":"")+'"><span class="n">'+(d?"✓":i+1)+'</span><span>'+esc(c.t)+'</span>'+(d?'<span class="st">'+(d.ok!=null?d.ok+'/'+c.q.length+' 맞힘':'')+'</span>':'')+'</button>' }).join("")+'</div>'+
     '<button class="go sub" id="popX">닫기</button>';
   $("pop").hidden=false;
@@ -352,6 +357,7 @@ function finish(){
 }
 render();
 rewardCatchUp();
+{ const u=new URLSearchParams(location.search).get("u"); if(u) openUnit(u) }
 </script>
 </body>
 </html>

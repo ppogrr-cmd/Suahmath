@@ -172,6 +172,10 @@ function render(){
       ${isT&&we&&!done?`<span class="badge">🍬 최대 2</span>`:""}
       <div class="ic">${IMG(a[0])}</div><h3>${a[1]}</h3><div class="what">${esc(we?a[8]:QT[a[0]]||a[6])}</div><div class="tm">${isT?(done?"오늘 끝!":`약 ${we?a[9]:a[7]}분`):""}</div>
       ${go?`<span class="go">${go}</span>`:""}</${tag}>` }).join("")+`</div>`;
+  const tm=new Date(T0+"T12:00:00Z"); tm.setUTCDate(tm.getUTCDate()+1);
+  if(isT&&/나고야/.test((STUDY.away(t)?trip:"")+(STUDY.away(tm.toISOString().slice(0,10))?STUDY.trip(tm.toISOString().slice(0,10)):""))){
+    const dn=(J("tamgu-suah")||{}).dn||{}, n=Array.from({length:12},(_,i)=>dn["f-nagoya-"+i]?1:0).reduce((a,b)=>a+b,0);
+    h+=`<a href="/tamgu/?u=f-nagoya" class="all" style="text-decoration:none"><span class="em" style="font-size:40px">🧳</span><span>${n>=12?"나고야 이야기 카드를 다 읽었어요! 이제 진짜로 찾아봐요":"나고야 이야기 카드 12장 · 가기 전이나 이동할 때 읽어 봐요"}<br><small>${n} / 12장 읽었어요 ▶</small></span></a>` }
   h+=`<h2>📒 종이·밖에서 하는 공부 <small>${isT?"다 하면 스스로 체크 · 하나에 🍬1 · 잘못 눌렀으면 오늘 안에 다시 눌러서 취소":"이날 체크한 것 · 지난 날은 바꿀 수 없어요"}</small></h2><div class="og">`+
     OFF.filter(o=>paper(o)||offDone(o[0],t)).map(o=>{ const dn=offDone(o[0],t), wk=o[5]?offWeek(o[0],t):0, full=o[5]&&!dn&&wk>=o[5];
       return `<button class="off ${dn?"done":""} ${full?"full":""} ${!isT?"past":""}" data-off="${o[0]}"><span class="oi">${IMG(o[0])}</span><span class="ot"><b>${esc(o[2])}</b><small>${esc(o[3])}${o[5]?` · 그 주 ${wk}/${o[5]}`.replace("그 주",isT?"이번 주":"그 주"):""}</small></span><span class="ck">✓</span></button>` }).join("")+`</div>`;
